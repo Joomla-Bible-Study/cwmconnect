@@ -15,6 +15,7 @@ namespace CWM\Component\Cwmconnect\Site\Model;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Helper\ActionLog;
 use CWM\Component\Cwmconnect\Administrator\Helper\PcLockedFields;
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
 use CWM\Component\Cwmconnect\Administrator\Service\Search\FinderSearchIndex;
@@ -206,6 +207,17 @@ class MyprofileModel extends FormModel
                     $index->memberChanged($memberId);
                 }
             }
+        }
+
+        // A member's own choices take effect at once, and nobody is notified;
+        // the change is only logged.
+        if ((string) ($item->hidden_fields ?? '') !== (string) $table->hidden_fields
+            || (int) $item->display_in_directory !== (int) $table->display_in_directory) {
+            ActionLog::add('COM_CWMCONNECT_ACTIONLOG_CHOICES_CHANGED', [
+                'id'       => (int) $item->id,
+                'title'    => (string) $item->name,
+                'itemlink' => 'index.php?option=com_cwmconnect&task=member.edit&id=' . (int) $item->id,
+            ], 'com_cwmconnect.member');
         }
 
         return true;

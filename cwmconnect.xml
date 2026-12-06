@@ -70,6 +70,9 @@
             <menu link="option=com_cwmconnect&amp;view=members"
                   view="members"
                   alt="Cwmconnect/Members">COM_CWMCONNECT_MEMBERS</menu>
+            <menu link="option=com_cwmconnect&amp;view=requests"
+                  view="requests"
+                  alt="Cwmconnect/Directory Requests">COM_CWMCONNECT_REQUESTS</menu>
             <menu link="option=com_categories&amp;extension=com_cwmconnect"
                   view="categories"
                   alt="Cwmconnect/Categories">COM_CWMCONNECT_CATEGORIES</menu>

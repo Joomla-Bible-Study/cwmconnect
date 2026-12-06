@@ -190,7 +190,16 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
             $this->groupSync->reconcile((int) $row->user_id);
         }
 
-        $this->searchIndex?->membersRemoved(array_map(static fn(object $row): int => (int) $row->id, $rows));
+        $memberIds = array_map(static fn(object $row): int => (int) $row->id, $rows);
+
+        // So do the directory requests about them, which say something about them.
+        $query = $this->db->createQuery()
+            ->delete($this->db->quoteName('#__cwmconnect_requests'))
+            ->whereIn($this->db->quoteName('member_id'), $memberIds);
+
+        $this->db->setQuery($query)->execute();
+
+        $this->searchIndex?->membersRemoved($memberIds);
 
         return $deleted;
     }

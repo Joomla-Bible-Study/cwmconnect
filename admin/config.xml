@@ -157,10 +157,12 @@
 		       default="2"
 		/>
 		<field name="member_group"
-		       type="usergroup"
+		       type="usergrouplist"
 		       label="COM_CWMCONNECT_FIELD_MEMBER_GROUP_LABEL"
 		       description="COM_CWMCONNECT_FIELD_MEMBER_GROUP_DESC"
-		/>
+		>
+			<option value="">JNONE</option>
+		</field>
 		<field name="member_group_note"
 		       type="note"
 		       label="COM_CWMCONNECT_FIELD_MEMBER_GROUP_NOTE_LABEL"
@@ -183,11 +185,13 @@
 		       showon="access_code_enabled:1"
 		/>
 		<field name="access_code_group"
-		       type="usergroup"
+		       type="usergrouplist"
 		       label="COM_CWMCONNECT_FIELD_ACCESS_CODE_GROUP_LABEL"
 		       description="COM_CWMCONNECT_FIELD_ACCESS_CODE_GROUP_DESC"
 		       showon="access_code_enabled:1"
-		/>
+		>
+			<option value="">JNONE</option>
+		</field>
 		<field name="access_code_expires"
 		       type="calendar"
 		       translateformat="true"
@@ -204,11 +208,20 @@
 		       class="alert alert-warning"
 		       showon="access_code_enabled:1"
 		/>
+		<field name="request_notify_group"
+		       type="usergrouplist"
+		       label="COM_CWMCONNECT_FIELD_REQUEST_NOTIFY_GROUP_LABEL"
+		       description="COM_CWMCONNECT_FIELD_REQUEST_NOTIFY_GROUP_DESC"
+		>
+			<option value="">JNONE</option>
+		</field>
 		<field name="protectedaccess"
-		       type="usergroup"
+		       type="usergrouplist"
 		       label="COM_CWMCONNECT_FIELD_MEMBER_PROTECTED_ACCESS_LABEL"
 		       description="COM_CWMCONNECT_FIELD_MEMBER_PROTECTED_ACCESS_DESC"
-		/>
+		>
+			<option value="">JNONE</option>
+		</field>
 		<field name="teamleaders"
 		       type="sql"
 		       query="SELECT id , name FROM #__cwmconnect_position where published=1"

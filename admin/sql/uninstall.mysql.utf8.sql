@@ -8,3 +8,5 @@ DROP TABLE IF EXISTS `#__cwmconnect_position`;
 DROP TABLE IF EXISTS `#__cwmconnect_update`;
 DROP TABLE IF EXISTS `#__cwmconnect_verified_emails`;
 DROP TABLE IF EXISTS `#__cwmconnect_privacy_suppressions`;
+DROP TABLE IF EXISTS `#__cwmconnect_requests`;
+DELETE FROM `#__mail_templates` WHERE `extension` = 'com_cwmconnect';
