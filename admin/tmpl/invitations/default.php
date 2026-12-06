@@ -22,7 +22,7 @@ use Joomla\CMS\Router\Route;
 $listOrder = (string) $this->state->get('list.ordering');
 $listDirn  = (string) $this->state->get('list.direction');
 $now       = Factory::getDate()->toSql();
-$date      = static fn (string $sql): string => HTMLHelper::_('date', $sql, Text::_('DATE_FORMAT_LC4'));
+$date      = static fn(string $sql): string => HTMLHelper::_('date', $sql, Text::_('DATE_FORMAT_LC4'));
 ?>
 <form action="<?php echo Route::_('index.php?option=com_cwmconnect&view=invitations'); ?>"
       method="post" name="adminForm" id="adminForm">

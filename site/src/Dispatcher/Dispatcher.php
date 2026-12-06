@@ -149,14 +149,20 @@ class Dispatcher extends ComponentDispatcher
         $input  = $this->input;
         $view   = (string) $input->getCmd('view', '');
         $format = (string) $input->getCmd('format', 'html');
+        $task   = (string) $input->getCmd('task', '');
 
-        foreach (self::PUBLIC_ROUTES as $route) {
-            if ($route['view'] === $view && $route['format'] === $format) {
-                return false;
+        // A task decides what runs, whatever the view says, so a public view
+        // is exempt only when no task comes with it. Tasks are exempt only by
+        // name, below.
+        if ($task === '') {
+            foreach (self::PUBLIC_ROUTES as $route) {
+                if ($route['view'] === $view && $route['format'] === $format) {
+                    return false;
+                }
             }
         }
 
-        if (\in_array((string) $input->getCmd('task', ''), self::PUBLIC_TASKS, true)) {
+        if (\in_array($task, self::PUBLIC_TASKS, true)) {
             return false;
         }
 

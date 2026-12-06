@@ -155,7 +155,7 @@ final class Invitations
      */
     public function eligible(array $memberIds): array
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $memberIds), static fn (int $id): bool => $id > 0)));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $memberIds), static fn(int $id): bool => $id > 0)));
 
         if ($ids === []) {
             return [];
@@ -386,7 +386,7 @@ final class Invitations
      */
     public function deleteForMembers(array $memberIds): void
     {
-        $ids = array_values(array_filter(array_map('intval', $memberIds), static fn (int $id): bool => $id > 0));
+        $ids = array_values(array_filter(array_map('intval', $memberIds), static fn(int $id): bool => $id > 0));
 
         if ($ids === []) {
             return;

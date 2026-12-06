@@ -10,6 +10,7 @@
 \defined('_JEXEC') or die;
 
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
+use CWM\Component\Cwmconnect\Administrator\Service\Invitations\Invitations;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\DatabaseMemberPairing;
 use CWM\Component\Cwmconnect\Administrator\Service\Requests\DirectoryRequests;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
@@ -42,6 +43,7 @@ return new class implements ServiceProviderInterface {
                     $pairing,
                     new FeedTokenService($db),
                     new DirectoryRequests($db),
+                    new Invitations($db),
                 );
                 $plugin->setApplication(Factory::getApplication());
 
