@@ -35,6 +35,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `member_access_e2e.py` | hand-entered members get the member view level: on update, when added, and when Options change |
 | `deleted_account_e2e.py` | a deleted Joomla account lets go of its member |
 | `requests_e2e.py` | requests to hide an entry or link an account wait for an administrator |
+| `privacy_export_e2e.py` | a privacy export finds an entry by email only when the address can't mean anyone else's, and the privacy request form points members to My Profile |
 
 The others:
 
