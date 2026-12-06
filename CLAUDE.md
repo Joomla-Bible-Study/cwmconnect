@@ -167,6 +167,13 @@ libraries/vendor/bin/cwm-site-remove cwmconnect-j6 --yes
 - **Add `builder.installs = j5dev, j6dev` to `build.properties` before the first `cwm-site-create`.** The tool appends each new site to that line but never creates it, and the `builder.<id>.path` key it writes flips install discovery to path-only, silently dropping j5dev/j6dev from `composer link`.
 - **Pass `--db-port`.** The tool's free-port check misses ports DDEV reserves for stopped projects; on this machine 33061–33063 belong to the Proclaim test sites.
 
+**Live tests** are in [build/e2e/](build/e2e/README.md). These Python scripts use a test site the way members, leaders and administrators do, through HTTP, its database and its Mailpit.
+- `build/e2e/build_install.sh <site>...` builds the package and installs it on each site as an update.
+- `build/e2e/regress.sh <site>` runs the regression set, then both install checks.
+- Every script refuses a site whose `builder.<site>.role` isn't `test`.
+
+Keep scripts there, not in the session scratchpad: macOS clears `/private/tmp`, and that wiped the scripts once.
+
 ## Things to watch out for
 
 - **PHP: develop on 8.5, ship for 8.4.** Composer's platform pin and CI use 8.5. The package floor (`MIN_PHP_VERSION`, `script.php`, `<php minimum>`, the update feed) is 8.4, so don't use 8.5-only syntax or functions such as the pipe operator (`|>`), `clone()` with properties, or `array_first()` / `array_last()`.
