@@ -17,6 +17,7 @@ namespace CWM\Plugin\User\Cwmconnect\Extension;
 
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberPairingInterface;
+use CWM\Component\Cwmconnect\Administrator\Service\Invitations\Invitations;
 use CWM\Component\Cwmconnect\Administrator\Service\Requests\DirectoryRequests;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\EventInterface;
@@ -87,6 +88,8 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *                                                are revoked from. Null leaves them.
      * @param   DirectoryRequests|null   $requests    Directory requests, which a deleted account's
      *                                                are deleted from. Null leaves them.
+     * @param   Invitations|null         $invitations Invitations, which those a deleted account
+     *                                                accepted are deleted from. Null leaves them.
      *
      * @since   __DEPLOY_VERSION__
      */
@@ -95,6 +98,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
         private readonly MemberPairingInterface $pairing,
         private readonly ?FeedTokenService $feedTokens = null,
         private readonly ?DirectoryRequests $requests = null,
+        private readonly ?Invitations $invitations = null,
     ) {
         parent::__construct($config);
     }
@@ -205,8 +209,8 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
     /**
      * Let go of what the directory held for a deleted account: its proven
      * email, the pairing of its member, who can then pair with another
-     * account, its map feeds, which had stopped working with it, and the
-     * directory requests it made.
+     * account, its map feeds, which had stopped working with it, the
+     * directory requests it made and the invitations it accepted.
      *
      * @param   EventInterface  $event  The after-delete event.
      *
@@ -234,6 +238,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
         $this->pairing->unpairUser($userId);
         $this->feedTokens?->revokeAllForUser($userId);
         $this->requests?->deleteForUser($userId);
+        $this->invitations?->deleteForUser($userId);
     }
 
     /**

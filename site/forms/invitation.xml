@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The account an invitation makes. Its email is the address the invitation
+    went to, so it isn't a field. Username and password follow the site's own
+    rules, as Joomla's registration form does.
+-->
+<form>
+	<fieldset name="account">
+		<field
+			name="name"
+			type="text"
+			label="COM_CWMCONNECT_INVITATION_FIELD_NAME"
+			filter="string"
+			required="true"
+			size="30"
+			autocomplete="name"
+		/>
+		<field
+			name="username"
+			type="text"
+			label="COM_CWMCONNECT_INVITATION_FIELD_USERNAME"
+			class="validate-username"
+			filter="username"
+			message="COM_CWMCONNECT_INVITATION_USERNAME_TAKEN"
+			required="true"
+			size="30"
+			validate="username"
+			autocomplete="username"
+		/>
+		<field
+			name="password1"
+			type="password"
+			label="COM_CWMCONNECT_INVITATION_FIELD_PASSWORD"
+			required="true"
+			autocomplete="new-password"
+			class="validate-password"
+			field="password1"
+			size="30"
+			validate="password"
+			strengthmeter="true"
+			rules="true"
+			force="on"
+			filter="raw"
+		/>
+		<field
+			name="password2"
+			type="password"
+			label="COM_CWMCONNECT_INVITATION_FIELD_PASSWORD2"
+			autocomplete="new-password"
+			class="validate-password"
+			field="password1"
+			filter="raw"
+			message="COM_CWMCONNECT_INVITATION_PASSWORDS_DIFFER"
+			size="30"
+			validate="equals"
+			required="true"
+		/>
+	</fieldset>
+</form>

@@ -16,6 +16,7 @@ namespace CWM\Plugin\Privacy\Cwmconnect\Extension;
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
+use CWM\Component\Cwmconnect\Administrator\Service\Invitations\Invitations;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\DatabaseMemberPairing;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedPhotos;
@@ -37,16 +38,17 @@ use Joomla\Event\SubscriberInterface;
  * Handles two privacy events:
  *  - **Export**: collects all member data linked to the requesting user
  *    (via user_id FK), any feed tokens they own, the email address the
- *    account proved for pairing, and the directory requests it made. An
- *    account linked to no entry, or a request with no account, gets the one
- *    entry with the request's address, if no other entry has it and no other
- *    account is linked to it (see {@see ExportByEmail}); otherwise a note says
- *    why no entry is included. Removal never goes by address.
+ *    account proved for pairing, the directory requests it made and the
+ *    invitations it accepted. An account linked to no entry, or a request
+ *    with no account, gets the one entry with the request's address, if no
+ *    other entry has it and no other account is linked to it (see
+ *    {@see ExportByEmail}); otherwise a note says why no entry is included.
+ *    Removal never goes by address.
  *  - **Remove**: erases the member (see {@see MemberErasure}): the row is
  *    blanked and archived, the Planning Center sync stops refilling it, and
  *    the person's custom-field values and cached photos go. It also revokes
  *    all feed tokens, forgets the proven email address and deletes the
- *    account's directory requests.
+ *    account's directory requests and accepted invitations.
  *
  * @since  __DEPLOY_VERSION__
  */
@@ -210,6 +212,24 @@ final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
             $domains[] = $requestDomain;
         }
 
+        $invitationQuery = $db->createQuery()
+            ->select($db->quoteName(['email', 'created', 'expires', 'accepted']))
+            ->from($db->quoteName('#__cwmconnect_invitations'))
+            ->where($db->quoteName('user_id') . ' = :userId')
+            ->bind(':userId', $user->id, ParameterType::INTEGER);
+
+        $accepted = $db->setQuery($invitationQuery)->loadObjectList();
+
+        if ($accepted !== []) {
+            $invitationDomain = $this->createDomain('cwmconnect_invitations', 'plg_privacy_cwmconnect_invitation_data');
+
+            foreach ($accepted as $invitation) {
+                $invitationDomain->addItem($this->createItemFromArray((array) $invitation));
+            }
+
+            $domains[] = $invitationDomain;
+        }
+
         if ($domains !== []) {
             $event->addResult($domains);
         }
@@ -262,8 +282,10 @@ final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
 
         new FeedTokenService($db)->revokeAllForUser($userId);
 
-        // What they asked about directory entries goes with them.
+        // What they asked about directory entries goes with them, and so do
+        // the invitations they accepted, which hold an address.
         new DirectoryRequests($db)->deleteForUser($userId);
+        new Invitations($db)->deleteForUser($userId);
 
         $groupSync = MemberGroupSync::configured($db);
 
