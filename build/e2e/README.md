@@ -36,6 +36,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `deleted_account_e2e.py` | a deleted Joomla account lets go of its member |
 | `requests_e2e.py` | requests to hide an entry or link an account wait for an administrator |
 | `privacy_export_e2e.py` | a privacy export finds an entry by email only when the address can't mean anyone else's, and the privacy request form points members to My Profile |
+| `invitations_e2e.py` | invitations go only to members with an address of their own, and their link makes or links an account once, checked again at every step |
 
 The others:
 
