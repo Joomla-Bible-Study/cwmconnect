@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+	<fields name="filter">
+		<field name="search"
+		       type="text"
+		       label="COM_CWMCONNECT_FILTER_SEARCH_LABEL"
+		       hint="JSEARCH_FILTER"
+		       inputmode="search"/>
+
+		<field name="status"
+		       type="list"
+		       label="COM_CWMCONNECT_INVITATION_HEADING_STATUS"
+		       default="none"
+		       onchange="this.form.submit();">
+			<option value="">COM_CWMCONNECT_INVITATION_STATUS_ALL</option>
+			<option value="none">COM_CWMCONNECT_INVITATION_STATUS_NONE</option>
+			<option value="waiting">COM_CWMCONNECT_INVITATION_STATUS_WAITING</option>
+			<option value="expired">COM_CWMCONNECT_INVITATION_STATUS_EXPIRED</option>
+		</field>
+	</fields>
+
+	<fields name="list">
+		<field name="fullordering"
+		       type="list"
+		       label="JGLOBAL_SORT_BY"
+		       default="d.name ASC"
+		       onchange="this.form.submit();">
+			<option value="">JGLOBAL_SORT_BY</option>
+			<option value="d.name ASC">COM_CWMCONNECT_INVITATION_SORT_NAME_ASC</option>
+			<option value="d.name DESC">COM_CWMCONNECT_INVITATION_SORT_NAME_DESC</option>
+			<option value="i.created ASC">COM_CWMCONNECT_INVITATION_SORT_SENT_ASC</option>
+			<option value="i.created DESC">COM_CWMCONNECT_INVITATION_SORT_SENT_DESC</option>
+		</field>
+
+		<field name="limit"
+		       type="limitbox"
+		       label="JGLOBAL_LIST_LIMIT"
+		       default="50"
+		       onchange="this.form.submit();"/>
+	</fields>
+</form>

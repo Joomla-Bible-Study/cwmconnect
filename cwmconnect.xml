@@ -73,6 +73,9 @@
             <menu link="option=com_cwmconnect&amp;view=requests"
                   view="requests"
                   alt="Cwmconnect/Directory Requests">COM_CWMCONNECT_REQUESTS</menu>
+            <menu link="option=com_cwmconnect&amp;view=invitations"
+                  view="invitations"
+                  alt="Cwmconnect/Directory Invitations">COM_CWMCONNECT_INVITATIONS</menu>
             <menu link="option=com_categories&amp;extension=com_cwmconnect"
                   view="categories"
                   alt="Cwmconnect/Categories">COM_CWMCONNECT_CATEGORIES</menu>
