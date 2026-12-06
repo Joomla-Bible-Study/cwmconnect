@@ -326,6 +326,56 @@ final class Invitations
     }
 
     /**
+     * The entry an account is linked to.
+     *
+     * @param   int  $userId  The account.
+     *
+     * @return  int  The entry's id, or 0 for none.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function entryOf(int $userId): int
+    {
+        if ($userId <= 0) {
+            return 0;
+        }
+
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__cwmconnect_details'))
+            ->where($this->db->quoteName('user_id') . ' = :userId')
+            ->bind(':userId', $userId, ParameterType::INTEGER);
+
+        return (int) $this->db->setQuery($query, 0, 1)->loadResult();
+    }
+
+    /**
+     * The account whose email is this address, ignoring case.
+     *
+     * @param   string  $email  The address.
+     *
+     * @return  int  The account's id, or 0 for none.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function accountWith(string $email): int
+    {
+        $address = mb_strtolower(trim($email));
+
+        if ($address === '') {
+            return 0;
+        }
+
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName('id'))
+            ->from($this->db->quoteName('#__users'))
+            ->where('LOWER(' . $this->db->quoteName('email') . ') = :address')
+            ->bind(':address', $address);
+
+        return (int) $this->db->setQuery($query, 0, 1)->loadResult();
+    }
+
+    /**
      * Delete the invitations to these entries.
      *
      * @param   array<int, int>  $memberIds  Entry ids.

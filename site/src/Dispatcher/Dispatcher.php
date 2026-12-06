@@ -54,6 +54,10 @@ class Dispatcher extends ComponentDispatcher
         // It grants nothing by being visible — the controller still requires a
         // session and the correct code.
         ['view' => 'redeem', 'format' => 'html'],
+        // An invitation's link is for someone who isn't a member yet, often
+        // without an account. The page shows an entry only for a link that
+        // still works, and changes nothing by being opened.
+        ['view' => 'invitation', 'format' => 'html'],
     ];
 
     /**
@@ -77,6 +81,9 @@ class Dispatcher extends ComponentDispatcher
         // the wall would otherwise reject. RedeemController does its own
         // session + CSRF + rate-limit checks.
         'redeem.submit',
+        // The invitation page's form posts here. InvitationController checks
+        // the CSRF token and the invitation itself before changing anything.
+        'invitation.accept',
     ];
 
     #[\Override]
