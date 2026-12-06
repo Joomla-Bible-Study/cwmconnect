@@ -1,0 +1,61 @@
+# Live tests
+
+These scripts check the installed package on a real Joomla site the way members, leaders and administrators use it. They drive the site over HTTP, read its database, read mail in its Mailpit and run PHP inside its container. The unit tests under `tests/unit/` can't see any of that.
+
+## Test sites only
+
+The scripts create and delete users, members, settings and schema rows. Each one refuses a site that isn't a DDEV test site made with `cwm-site-create --role test`, which records `builder.<site-id>.role = test` in `build.properties`. Never point them at a site holding real members' data.
+
+## Running them
+
+Make the test sites first, as "Test-installing the built package" in `CLAUDE.md` describes. Then, from the repository root:
+
+```bash
+build/e2e/build_install.sh cwmconnect-j6 cwmconnect-j5   # build the package, install it on each site
+build/e2e/regress.sh cwmconnect-j6                       # the regression set, then the install checks
+python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
+```
+
+- Each script prints a PASS or FAIL line per check and ends with `N passed, M failed`.
+- They read each site's URL, folder and administrator login from `build.properties`: `builder.<site-id>.url`, `.path`, `.admin_user` and `.admin_pass`.
+- They test what is installed on the site, not the working tree. Run `build_install.sh` after changing the code.
+- Some take options, listed in the usage line at the top of each script. For example, `pdf_download_e2e.py --install` installs the built package itself, `privacy_e2e.py --finder` adds the Smart Search checks, and `photo_thumb_e2e.py --exif-on` runs on a site that has exif.
+
+## The scripts
+
+`regress.sh` runs these:
+
+| Script | Checks that |
+|---|---|
+| `visibility_e2e.py` | members choose what the general membership sees, and leaders still see everything |
+| `portal_e2e.py` | a My Profile save goes through the form's filters and rules |
+| `privacy_e2e.py` | a privacy removal erases a member's personal details everywhere they are kept |
+| `smart_search_e2e.py` | Smart Search follows every way a member is written |
+| `pdf_download_e2e.py` | the administrator's directory PDFs are never stored where anyone could download them |
+| `member_access_e2e.py` | hand-entered members get the member view level: on update, when added, and when Options change |
+| `deleted_account_e2e.py` | a deleted Joomla account lets go of its member |
+| `requests_e2e.py` | requests to hide an entry or link an account wait for an administrator |
+
+The others:
+
+| Script | Checks that | Before running it |
+|---|---|---|
+| `e2e_pairing.py` | an account is paired to its member only with proof of the email: registration, activation, profile edits, password reset, admin saves and privacy requests | |
+| `member_group_e2e.py` | every way of pairing grants the member group, and every way of ending one takes it away | |
+| `custom_fields_e2e.py` | the sync writes mapped custom fields with no one signed in, as a scheduled sync runs | |
+| `lock_e2e.py` | the admin member form keeps a synced member's Planning Center fields | |
+| `probe_member_save.py` | every admin member and household save, and My Profile, saves as a browser sends it | |
+| `photo_thumb_e2e.py` | member photos work on a host without ext-exif | Disable the exif functions in a `.ddev/php` ini and `ddev restart`, or pass `--exif-on`. |
+| `pdf_buffer_e2e.py` | a directory PDF that fails part-way leaves nothing of itself in the reply | Disable `imagecreatetruecolor()` in a `.ddev/php` ini and `ddev restart`. |
+| `tz_roundtrip.py` | birthdays and anniversaries survive every save on a site that isn't on UTC | Set the site's time zone, for example to America/Chicago. |
+
+## Things to know
+
+- **Shared helpers.** Most scripts run the top of `smart_search_e2e.py`, which runs the top of `e2e_pairing.py`. A change there reaches every script.
+- **Schema rollbacks.** `member_access_e2e.py` and `deleted_account_e2e.py` set the component's schema version back and reinstall the package, so an update file runs again. First they drop the columns that later update files add (`for column in (...)`).
+  - When an update file adds a column, add it to that tuple in both scripts.
+  - Otherwise the reinstall fails on a duplicate column and leaves the site's schema behind. `build_install.sh` won't repair that; restore a database export instead.
+- **Leftovers.** Most scripts remove their test users and members when they end, even after a failure, but a script stopped part-way can leave rows behind.
+  - Before a long run, export the database to somewhere outside the site's folder, because that folder is the web root: `ddev export-db --file=$HOME/<site-id>-before.sql.gz`.
+  - `ddev import-db --file=$HOME/<site-id>-before.sql.gz` puts the site back.
+- **Files that never reach the container.** A check failing with "Could not open input file", or on a photo that isn't there, usually means DDEV's file sync stopped. Look at `ddev mutagen status`. Docker Desktop can lose its access to an external drive: macOS → Privacy & Security → Files & Folders → Docker → Removable Volumes.

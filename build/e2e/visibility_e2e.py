@@ -1,0 +1,414 @@
+#!/usr/bin/env python3
+"""Live check that members choose what the general membership sees.
+
+Ann hides her email, home phone, address and photo; Bob shares her household,
+so her phone and address choices cover him too; Cal is an ordinary member in
+another household; Lea is church leadership (a group given "See all member
+details"); Dee hid herself. Checks the members list and search, profiles,
+vCards, the contact form, households and the map feed from each side, then
+sets and clears the choice through My Profile and the admin's edit form.
+Usage: visibility_e2e.py <site-id>
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+
+here = os.path.dirname(os.path.abspath(__file__))
+SITE_ARG = sys.argv[1]
+sys.argv = ['smart_search_e2e.py', SITE_ARG]
+ns = {'__file__': os.path.join(here, 'smart_search_e2e.py'), '__name__': 'harness'}
+exec(open(ns['__file__']).read().split('plugins = sql(')[0], ns)
+if ns['props'].get(f'builder.{SITE_ARG}.role', '').strip() != 'test':
+    sys.exit(f'{SITE_ARG} is not a test site (builder.{SITE_ARG}.role=test); refusing to run.')
+globals().update({k: ns[k] for k in ('sql', 't', 'php', 'link', 'REMOVE', 'admin_login', 'site_login', 'admin_save_user', 'user_id',
+                                     'messages', 'form_token', 'PW', 'SITE_ID', 'SITE', 'SITE_DIR', 'ADMIN_USER', 'ADMIN_PASS')})
+
+USERS = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-lea', 'vz-sam')
+ALIASES = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-dee', 'vz-sam', 'vz-eve', 'vz-fay', 'vz-gus', 'vz-hal', 'vz-ivy', 'vz-kit', 'vz-lou')
+HOUSEHOLDS = ('vz-h1', 'vz-h2', 'vz-h3', 'vz-h4')
+FINDER = "type = 'plugin' AND ((folder = 'finder' AND element = 'cwmconnect') OR (folder = 'content' AND element = 'finder'))"
+SAM_PC = 990888
+ANN_EMAIL, ANN_PHONE, ANN_STREET = 'vz-ann-dir@example.com', '555-0142', '42 Quince Lane'
+BOB_EMAIL, BOB_PHONE, BOB_STREET = 'vz-bob-dir@example.com', '555-0177', '7 Quince Lane'
+LEADERS = 5  # Publisher: given the permission for the test, then taken back
+PHOTOS = 'media/com_cwmconnect/photos'
+COMPONENT = "element = 'com_cwmconnect' AND type = 'component'"
+CHOICE = 'jform[hidden_fields][]'
+results = []
+
+SYNC_ONE = r"""
+use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\Client;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseMemberRepository;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\MemberRepositoryInterface;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\PersonMapper;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\SyncEngine;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\UpsertOutcome;
+
+[$script, $pcId] = $argv;
+$page = ['data' => [['type' => 'Person', 'id' => $pcId, 'attributes' => ['first_name' => 'Sam', 'last_name' => 'Syncedson',
+         'membership' => 'Member', 'status' => 'active'], 'relationships' => []]], 'included' => [], 'links' => []];
+$client = new class ($page) extends Client {
+    public function __construct(private array $page) {}
+    public function getJson(string $path, array $query = []): array { return $this->page; }
+    public function getJsonAbsolute(string $url): array { return ['data' => [], 'included' => [], 'links' => []]; }
+};
+// The real repository, but its sweep is held back: this run sees one person.
+$real = new DatabaseMemberRepository($db, MemberGroupSync::configured($db));
+$repo = new class ($real) implements MemberRepositoryInterface {
+    public function __construct(private MemberRepositoryInterface $inner) {}
+    public function upsertByPcPersonId(array $attrs): UpsertOutcome { return $this->inner->upsertByPcPersonId($attrs); }
+    public function deleteMissingPcPersonIds(array $seen): int { return 0; }
+    public function findIdByPcPersonId(int $id): ?int { return $this->inner->findIdByPcPersonId($id); }
+    public function updateImageByPcPersonId(int $id, string $path, string $hash): void { $this->inner->updateImageByPcPersonId($id, $path, $hash); }
+    public function findImageHashByPcPersonId(int $id): ?string { return $this->inner->findImageHashByPcPersonId($id); }
+};
+$report = new SyncEngine($client, $repo, new PersonMapper())->run([], includePhotos: false);
+echo json_encode($report->toArray());
+"""
+
+
+def check(label, ok, detail=''):
+    results.append(ok)
+    print(('  PASS ' if ok else '  FAIL ') + label + (f'  [{detail}]' if detail else ''), flush=True)
+
+
+def ctr(*cmd):
+    return subprocess.run(['ddev', 'exec', '--raw', *cmd], cwd=SITE_DIR, capture_output=True, text=True).stdout.strip()
+
+
+def q(value):
+    return "'" + str(value).replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def member(alias, name, household, uid, email, phone, street, hidden='', display=1, image='', pc='NULL', birthdate=None, anniversary=None, child=0):
+    return int(sql(f"INSERT INTO {t('cwmconnect_details')} (name, lname, alias, email_to, telephone, mobile, address, suburb, state, postcode, "
+                   f"image, funitid, user_id, pc_person_id, hidden_fields, birthdate, anniversary, is_child, params, sortname1, sortname2, sortname3, created_by_alias, metakey, metadesc, metadata, "
+                   f"xreference, lat, lng, attribs, published, access, display_in_directory, created, modified) VALUES ({q(name)}, 'Vizier', {q(alias)}, "
+                   f"{q(email)}, {q(phone)}, '555-0199', {q(street)}, 'Zanzibar', 'TN', '37212', {q(image)}, {household}, {uid}, {pc}, {q(hidden)}, {q(birthdate) if birthdate else 'DEFAULT'}, {q(anniversary) if anniversary else 'DEFAULT'}, {child}, '{{}}', "
+                   f"'', '', '', '', '', '', '{{}}', '', 36.1, -86.8, '', 1, 2, {display}, UTC_TIMESTAMP(), UTC_TIMESTAMP()); SELECT LAST_INSERT_ID();")[0][0])
+
+
+def household(alias, name, image=''):
+    return int(sql(f"INSERT INTO {t('cwmconnect_familyunit')} (name, alias, description, image, published, metakey, metadesc, metadata, params, "
+                   f"checked_out_time, modified, created, publish_up, publish_down) VALUES ({q(name)}, {q(alias)}, '', {q(image)}, 1, '', '', '', '{{}}', "
+                   f"UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP(), '2099-01-01 00:00:00'); SELECT LAST_INSERT_ID();")[0][0])
+
+
+def token(uid, label):
+    cleartext = hashlib.sha256(f'{label}-{uid}'.encode()).hexdigest()
+    sql(f"INSERT INTO {t('cwmconnect_feed_tokens')} (user_id, token_hash, label, created_at) "
+        f"VALUES ({uid}, '{hashlib.sha256(cleartext.encode()).hexdigest()}', {q(label)}, UTC_TIMESTAMP())")
+    return cleartext
+
+
+def stored(mid):
+    # Wrapped, or an empty choice would come back as no row at all.
+    return sql(f"SELECT CONCAT('[', hidden_fields, ']') FROM {t('cwmconnect_details')} WHERE id = {mid}")[0][0][1:-1]
+
+
+def page(c, query):
+    url = SITE + '/index.php?option=com_cwmconnect&' + query
+    if c is None:
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                return r.status, r.read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode('utf-8', 'replace')
+    _, status, body = c.get(url)
+    return status, body
+
+
+def shows_photo(body, mid):
+    return re.search(r'<img[^>]+src="[^"]*photo\.serve[^"]*id=' + str(mid) + r'\b', body) is not None
+
+
+def household_photo(body, hid):
+    item = re.search(r'filter_household_id=' + str(hid) + r'".*?</li>', body, re.S)
+    return item is not None and '<img' in item.group(0)
+
+
+def served(c, query):
+    """The checksum of what a photo link returns, as a client or a guest."""
+    op = c.op if c is not None else urllib.request.build_opener()
+    try:
+        with op.open(urllib.request.Request(SITE + '/index.php?option=com_cwmconnect&' + query), timeout=60) as r:
+            return hashlib.md5(r.read()).hexdigest()
+    except urllib.error.HTTPError as e:
+        return f'HTTP {e.code}'
+
+
+INDEX = r"""
+foreach (array_slice($argv, 1) as $id) {
+    $index->memberChanged((int) $id);
+}
+echo json_encode(['indexed' => count($argv) - 1]);
+"""
+
+
+def indexed(mid):
+    """Every term Smart Search holds for a member."""
+    return {r[0] for r in sql(f"SELECT t.term FROM {t('finder_links_terms')} lt JOIN {t('finder_terms')} t ON t.term_id = lt.term_id "
+                              f"JOIN {t('finder_links')} l ON l.link_id = lt.link_id "
+                              f"WHERE l.url LIKE '%option=com_cwmconnect&view=member&id={mid}'")}
+
+
+def holds(mid, word):
+    return any(word in term for term in indexed(mid))
+
+
+def pdf_of(c):
+    """The members PDF a client downloads, as (filename, text)."""
+    jar = next(h.cookiejar for h in c.op.handlers if isinstance(h, urllib.request.HTTPCookieProcessor))
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    with op.open(SITE + '/index.php?option=com_cwmconnect&view=members&format=pdf', timeout=180) as r:
+        name, body = r.headers.get('Content-Disposition', ''), r.read()
+    # A file of its own, so runs on two sites at once can't remove each other's.
+    with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as fh:
+        fh.write(body)
+        path = fh.name
+    text = subprocess.run(['pdftotext', '-layout', path, '-'], capture_output=True, text=True).stdout
+    os.remove(path)
+    return name, ' '.join(text.split())
+
+
+def params(change):
+    sql(f"UPDATE {t('extensions')} SET params = JSON_SET(IF(JSON_VALID(params), params, '{{}}'), {change}) WHERE {COMPONENT}")
+
+
+def cleanup():
+    ids = [r[0] for r in sql(f"SELECT id FROM {t('cwmconnect_details')} WHERE alias IN {ALIASES} OR pc_person_id = {SAM_PC}")]
+    ids = [i for i in ids if link(int(i)) is not None]
+    if ids:
+        php(REMOVE, *ids)
+    names = '(' + ', '.join(q(u) for u in USERS) + ')'
+    sql(f"DELETE f FROM {t('cwmconnect_feed_tokens')} f JOIN {t('users')} u ON u.id = f.user_id WHERE u.username IN {names}; "
+        f"DELETE m FROM {t('user_usergroup_map')} m JOIN {t('users')} u ON u.id = m.user_id WHERE u.username IN {names}; "
+        f"DELETE v FROM {t('cwmconnect_verified_emails')} v JOIN {t('users')} u ON u.id = v.user_id WHERE u.username IN {names}; "
+        f"DELETE FROM {t('users')} WHERE username IN {names}; "
+        f"DELETE FROM {t('cwmconnect_details')} WHERE alias IN {ALIASES} OR pc_person_id = {SAM_PC}; "
+        f"DELETE FROM {t('cwmconnect_familyunit')} WHERE alias IN {HOUSEHOLDS}; "
+        f"DELETE m, mm FROM {t('modules')} m LEFT JOIN {t('modules_menu')} mm ON mm.moduleid = m.id WHERE m.title = 'VZ birthdays'")
+    ctr('bash', '-c', f'rm -rf images/vz {PHOTOS}/households/vz-family.jpg')
+
+
+original_params = sql(f"SELECT params FROM {t('extensions')} WHERE {COMPONENT}")[0][0]
+original_rules = sql(f"SELECT rules FROM {t('assets')} WHERE name = 'com_cwmconnect'")[0][0]
+had_households = ctr('bash', '-c', f'test -d {PHOTOS}/households && echo yes') == 'yes'
+plugins = sql(f"SELECT extension_id, enabled FROM {t('extensions')} WHERE {FINDER}")
+month = ctr('date', '+%m')
+cleanup()
+try:
+    print(f'== {SITE_ID}: setting up Ann, Bob, Cal, Lea and Dee')
+    admin = admin_login()
+    for name in USERS:
+        admin_save_user(admin, 0, name=name, username=name, email=f'{name}@example.com', password=PW, password2=PW)
+    uid = {name: int(user_id(name)) for name in USERS}
+    sql(f"INSERT INTO {t('user_usergroup_map')} (user_id, group_id) VALUES ({uid['vz-lea']}, {LEADERS})")
+    sql(f"UPDATE {t('assets')} SET rules = JSON_SET(rules, '$.\"cwmconnect.directory.full\"', JSON_OBJECT('{LEADERS}', 1)) WHERE name = 'com_cwmconnect'")
+    params("'$.allow_vcard', '1', '$.show_email_form', '1'")
+    ctr('mkdir', '-p', 'images/vz', f'{PHOTOS}/households')
+    ctr('php', '-r', '$i = imagecreatetruecolor(400, 400); imagefill($i, 0, 0, imagecolorallocate($i, 90, 40, 160)); '
+                     f'imagejpeg($i, "images/vz/ann.jpg"); imagejpeg($i, "{PHOTOS}/households/vz-family.jpg");')
+    h1, h2 = household('vz-h1', 'Vizier household', 'vz-family.jpg'), household('vz-h2', 'Other household')
+    ann = member('vz-ann', 'Ann Vizier', h1, uid['vz-ann'], ANN_EMAIL, ANN_PHONE, ANN_STREET, 'email,phone,address,photo', image='images/vz/ann.jpg')
+    bob = member('vz-bob', 'Bob Vizier', h1, uid['vz-bob'], BOB_EMAIL, BOB_PHONE, BOB_STREET)
+    cal = member('vz-cal', 'Cal Other', h2, uid['vz-cal'], 'vz-cal-dir@example.com', '555-0155', '1 Elm St')
+    dee = member('vz-dee', 'Deirdra Hidden', 0, 'NULL', 'vz-dee-dir@example.com', '555-0166', '2 Elm St', display=0)
+    sam = member('vz-sam', 'Sam Synced', 0, uid['vz-sam'], 'vz-sam-dir@example.com', '555-0133', '3 Elm St', 'email,mobile', pc=SAM_PC)
+    day = lambda d: f'1980-{month}-{d:02d}'
+    sql(f"UPDATE {t('cwmconnect_details')} SET birthdate = '{day(9)}' WHERE id = {dee}")
+    member('vz-eve', 'Eve Birthday', 0, 'NULL', 'vz-eve@example.com', '', '4 Elm St', 'birthdate', birthdate=day(5))
+    member('vz-fay', 'Fay Shown', 0, 'NULL', 'vz-fay@example.com', '', '5 Elm St', birthdate=day(6))
+    h3, h4 = household('vz-h3', 'Grove household'), household('vz-h4', 'Ivy household')
+    member('vz-gus', 'Gus Grove', h3, 'NULL', 'vz-gus@example.com', '', '6 Elm St', 'anniversary', anniversary=f'2001-{month}-07')
+    member('vz-hal', 'Hal Grove', h3, 'NULL', 'vz-hal@example.com', '', '6 Elm St', anniversary=f'2001-{month}-07')
+    member('vz-ivy', 'Ivy Open', h4, 'NULL', 'vz-ivy@example.com', '', '8 Elm St', anniversary=f'2002-{month}-08')
+    member('vz-kit', 'Kitzia Vizier', h1, 'NULL', '', '', ANN_STREET, display=0, child=1)
+    member('vz-lou', 'Louvain Vizier', h1, 'NULL', '', '', ANN_STREET, child=1)
+    mod = int(sql(f"INSERT INTO {t('modules')} (title, note, content, ordering, position, published, module, access, showtitle, params, client_id, language) "
+                  f"VALUES ('VZ birthdays', '', '', 1, 'sidebar-right', 1, 'mod_birthdayanniversary', 1, 1, '{{\"month\":\"\",\"catid\":\"0\"}}', 0, '*'); "
+                  f"SELECT LAST_INSERT_ID();")[0][0])
+    sql(f"INSERT INTO {t('modules_menu')} (moduleid, menuid) VALUES ({mod}, 0)")
+    sql(f"UPDATE {t('extensions')} SET enabled = 1 WHERE {FINDER}")
+    php(INDEX, ann, bob, cal)
+    who = {name: site_login(name, PW) for name in USERS}
+    feed = {name: token(uid[name], name) for name in ('vz-cal', 'vz-lea')}
+
+    print("== Cal, an ordinary member, sees only what Ann shows")
+    _, body = page(who['vz-cal'], f'view=profile&id={ann}')
+    check("Ann's profile shows none of her hidden details", 'Ann Vizier' in body and not any(s in body for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET))
+          and not shows_photo(body, ann), str([s for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET) if s in body]))
+    check('... and offers no contact form', 'profile.submit' not in body)
+    _, body = page(who['vz-cal'], f'view=profile&id={bob}')
+    check("Bob's profile hides the phone and address his household shares, not his email",
+          BOB_EMAIL in body and BOB_PHONE not in body and BOB_STREET not in body, str([s for s in (BOB_EMAIL, BOB_PHONE, BOB_STREET) if s in body]))
+    _, body = page(who['vz-cal'], f'view=profile&format=vcf&id={ann}')
+    check("Ann's vCard has none of them either", 'Ann Vizier' in body and not re.search(r'^(EMAIL|TEL;TYPE=VOICE|ADR)', body, re.M), body[:200])
+    _, body = page(who['vz-cal'], 'view=members&limit=100&filter_search=' + urllib.parse.quote(ANN_EMAIL))
+    check("searching for Ann's email doesn't find her", 'Ann Vizier' not in body)
+    _, body = page(who['vz-cal'], 'view=members&limit=100&filter_search=' + urllib.parse.quote(BOB_EMAIL))
+    check("... while searching for Bob's does find him", 'Bob Vizier' in body)
+    _, body = page(who['vz-cal'], 'view=myprofile')
+    _, status, body = who['vz-cal'].post(SITE + f'/index.php?option=com_cwmconnect&task=profile.submit&id={ann}',
+                                         [('jform[cwmconnect_name]', 'Cal'), ('jform[cwmconnect_email]', 'vz-cal@example.com'),
+                                          ('jform[cwmconnect_subject]', 'Hello'), ('jform[cwmconnect_message]', 'Hello Ann'), (form_token(body), '1')])
+    check("a message posted to Ann's contact form is refused", any("can't be contacted" in m for m in messages(body)), str(messages(body)))
+    _, body = page(who['vz-cal'], 'view=households&limit=100')
+    check("the Vizier household's photo is left out, since Ann hides hers", not household_photo(body, h1) and f'filter_household_id={h1}' in body)
+    status, body = page(who['vz-cal'], f'view=profile&id={dee}')
+    check("Dee, who hid herself, can't be opened", status == 404, f'HTTP {status}')
+    _, body = page(who['vz-cal'], 'view=members&limit=100&filter_search=')
+    check('... nor is she on the list', 'Deirdra Hidden' not in body and 'Ann Vizier' in body)
+    _, body = page(None, f'view=members&format=kml&token={feed["vz-cal"]}')
+    check("Cal's map feed has his own pin, but none for Ann or Bob, whose shared address is hidden",
+          'Cal Other' in body and 'Ann Vizier' not in body and 'Bob Vizier' not in body, body[:120])
+    check('... and none of their hidden details', not any(s in body for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET, BOB_PHONE, BOB_STREET)),
+          str([s for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET, BOB_PHONE, BOB_STREET) if s in body]))
+
+    print('== Lea, church leadership, sees everything')
+    _, body = page(who['vz-lea'], f'view=profile&id={ann}')
+    check("Ann's profile shows all her details and photo", all(s in body for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET)) and shows_photo(body, ann),
+          str([s for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET) if s not in body]))
+    _, body = page(who['vz-lea'], f'view=profile&format=vcf&id={ann}')
+    check("... and so does her vCard", all(re.search(p, body, re.M) for p in (r'^EMAIL', r'^TEL;TYPE=VOICE', r'^ADR')), body[:200])
+    _, body = page(who['vz-lea'], 'view=members&limit=100&filter_search=' + urllib.parse.quote(ANN_EMAIL))
+    check("searching for Ann's email finds her", 'Ann Vizier' in body)
+    _, body = page(who['vz-lea'], 'view=households&limit=100')
+    check("the Vizier household's photo is there", household_photo(body, h1))
+    status, body = page(who['vz-lea'], f'view=profile&id={dee}')
+    check('Dee, who hid herself, opens', status == 200 and 'Deirdra Hidden' in body, f'HTTP {status}')
+    _, body = page(who['vz-lea'], 'view=members&limit=100&filter_search=')
+    check('... and is on the list', 'Deirdra Hidden' in body)
+    _, body = page(None, f'view=members&format=kml&token={feed["vz-lea"]}')
+    check("Lea's map feed has Ann, with her details", 'Ann Vizier' in body and ANN_EMAIL in body and ANN_PHONE in body)
+
+    print("== photo links follow the choice too")
+    ann_photo = ctr('md5sum', 'images/vz/ann.jpg').split()[0]
+    family_photo = ctr('md5sum', f'{PHOTOS}/households/vz-family.jpg').split()[0]
+    check("Cal asking for Ann's photo directly gets the placeholder", served(who['vz-cal'], f'task=photo.serve&id={ann}') != ann_photo)
+    check('... so does his map feed\'s token', served(None, f'task=photo.serve&id={ann}&token={feed["vz-cal"]}') != ann_photo)
+    check("... and asking for the Vizier household's photo gets the placeholder", served(who['vz-cal'], f'task=photo.servehousehold&id={h1}') != family_photo)
+    check("Lea gets Ann's photo, by her session and by her token", served(who['vz-lea'], f'task=photo.serve&id={ann}') == ann_photo
+          and served(None, f'task=photo.serve&id={ann}&token={feed["vz-lea"]}') == ann_photo)
+    check("... and the household's", served(who['vz-lea'], f'task=photo.servehousehold&id={h1}') == family_photo)
+    check('Ann gets her own', served(who['vz-ann'], f'task=photo.serve&id={ann}') == ann_photo)
+
+    print('== Ann and her household see all of her')
+    for name in ('vz-ann', 'vz-bob'):
+        _, body = page(who[name], f'view=profile&id={ann}')
+        check(f"{name[3:].title()} sees Ann's hidden details", all(s in body for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET)),
+              str([s for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET) if s not in body]))
+
+    print("== the site's Super User sees everything too")
+    _, body = page(site_login(ADMIN_USER, ADMIN_PASS), f'view=profile&id={ann}')
+    check("Ann's hidden details", all(s in body for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET)), str([s for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET) if s not in body]))
+
+    print('== Sam, synced from Planning Center, keeps his choice')
+    out, _ = php(SYNC_ONE, SAM_PC)
+    name = sql(f"SELECT name FROM {t('cwmconnect_details')} WHERE id = {sam}")[0][0]
+    check('a sync updates him and leaves his choice alone', name == 'Sam Syncedson' and stored(sam) == 'email,mobile' and out['errorCount'] == 0,
+          f"name {name!r}, choice {stored(sam)!r}, errors {out['errors']}")
+    form = who['vz-sam'].form(SITE + '/index.php?option=com_cwmconnect&view=myprofile', lambda f: 'myprofile.save' in f.action)
+    ticked = sorted(v for n, v in form.fields if n == CHOICE)
+    form.fields = [f for f in form.fields if f[0] != CHOICE] + [[CHOICE, 'address']]
+    _, _, body = who['vz-sam'].submit(form)
+    check('My Profile shows his choice and changes it, though his synced fields are locked', ticked == ['email', 'mobile'] and stored(sam) == 'address',
+          f"ticked {ticked}, now {stored(sam)!r} {messages(body)}")
+    f = admin.form(SITE + f'/administrator/index.php?option=com_cwmconnect&task=member.edit&id={sam}', lambda f: f.attrs.get('name') == 'adminForm')
+    f.fields = [x for x in f.fields if x[0] != CHOICE]
+    f.set('task', 'member.save')
+    _, _, body = admin.submit(f)
+    check('... and so does his edit form', stored(sam) == '', f"{stored(sam)!r} {messages(body)}")
+
+    print('== Smart Search holds nothing a member keeps from the general membership')
+    check("Ann is in the index, without her hidden email, phone or address", holds(ann, 'vizier') and not holds(ann, 'ann-dir')
+          and not holds(ann, '0142') and not holds(ann, 'quince'), str(sorted(x for x in indexed(ann) if 'quince' in x or 'ann-dir' in x or '0142' in x)))
+    check("... and Bob's entry leaves out the phone and address his household shares, not his email", holds(bob, 'bob-dir')
+          and not holds(bob, '0177') and not holds(bob, 'quince'), str(sorted(x for x in indexed(bob) if 'quince' in x or '0177' in x)))
+
+    print("== the members PDF")
+    name, text = pdf_of(who['vz-cal'])
+    check("Cal's PDF is an ordinary copy, without anyone's hidden details", 'staff' not in name and 'STAFF COPY' not in text
+          and not any(x in text for x in (ANN_EMAIL, ANN_PHONE, ANN_STREET)), name)
+    check('... nor the child or adult who hid themselves, but with the child who didn\'t', 'Kitzia' not in text and 'Deirdra Hidden' not in text
+          and 'Louvain' in text, str([x for x in ('Kitzia', 'Deirdra Hidden', 'Louvain') if x in text]))
+    name, text = pdf_of(who['vz-lea'])
+    check("Lea's PDF says STAFF COPY, by name and on its pages", 'staff-copy' in name and 'STAFF COPY' in text, name)
+    check('... and has everyone, hidden details included', all(x in text for x in (ANN_PHONE, 'Kitzia', 'Deirdra Hidden', 'Louvain')),
+          str([x for x in (ANN_PHONE, 'Kitzia', 'Deirdra Hidden', 'Louvain') if x not in text]))
+
+    print("== the birthday and anniversary module")
+    _, _, body = who['vz-cal'].get(SITE + '/index.php')
+    check("Cal sees the birthdays and anniversaries nobody hid", 'Fay Shown' in body and 'Ivy household' in body)
+    check('... but not a hidden birthday, one who hid themselves, or a household\'s hidden anniversary',
+          not any(x in body for x in ('Eve Birthday', 'Deirdra Hidden', 'Grove household')),
+          str([x for x in ('Eve Birthday', 'Deirdra Hidden', 'Grove household') if x in body]))
+    _, _, body = who['vz-lea'].get(SITE + '/index.php')
+    check('Lea sees them all', all(x in body for x in ('Fay Shown', 'Eve Birthday', 'Deirdra Hidden', 'Grove household', 'Ivy household')),
+          str([x for x in ('Fay Shown', 'Eve Birthday', 'Deirdra Hidden', 'Grove household', 'Ivy household') if x not in body]))
+
+    print('== the vCard option is respected')
+    params("'$.allow_vcard', '0'")
+    status, _ = page(who['vz-lea'], f'view=profile&format=vcf&id={ann}')
+    check('with vCards off, asking for one directly is refused', status == 404, f'HTTP {status}')
+    params("'$.allow_vcard', '1'")
+
+    print('== Ann changes her choice in My Profile')
+    form = who['vz-ann'].form(SITE + '/index.php?option=com_cwmconnect&view=myprofile', lambda f: 'myprofile.save' in f.action)
+    ticked = sorted(v for n, v in form.fields if n == CHOICE)
+    check('her current choice is ticked', ticked == ['address', 'email', 'phone', 'photo'], str(ticked))
+    _, status, body = who['vz-ann'].submit(form)
+    check('saving My Profile as a browser sends it keeps her choice', stored(ann) == 'email,phone,address,photo', f"{stored(ann)!r} {messages(body)}")
+    form = who['vz-ann'].form(SITE + '/index.php?option=com_cwmconnect&view=myprofile', lambda f: 'myprofile.save' in f.action)
+    form.fields = [f for f in form.fields if f[0] != CHOICE]
+    _, status, body = who['vz-ann'].submit(form)
+    check('unticking every box clears it', stored(ann) == '', f"{stored(ann)!r} {messages(body)}")
+    _, body = page(who['vz-cal'], f'view=profile&id={ann}')
+    check('... and Cal sees her details again', all(s in body for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET)) and shows_photo(body, ann))
+    check('... Smart Search re-indexes her, and her household with her', holds(ann, 'ann-dir') and holds(ann, 'quince') and holds(bob, 'quince'),
+          f"ann {holds(ann, 'ann-dir')}/{holds(ann, 'quince')}, bob {holds(bob, 'quince')}")
+    form = who['vz-ann'].form(SITE + '/index.php?option=com_cwmconnect&view=myprofile', lambda f: 'myprofile.save' in f.action)
+    form.fields += [[CHOICE, 'mobile'], [CHOICE, 'email']]
+    who['vz-ann'].submit(form)
+    check('ticking two hides those two, stored in a fixed order', stored(ann) == 'email,mobile', repr(stored(ann)))
+
+    form = who['vz-ann'].form(SITE + '/index.php?option=com_cwmconnect&view=myprofile', lambda f: 'myprofile.save' in f.action)
+    shown = form.get('jform[display_in_directory]')
+    form.set('jform[display_in_directory]', '0')
+    who['vz-ann'].submit(form)
+    hidden = sql(f"SELECT display_in_directory FROM {t('cwmconnect_details')} WHERE id = {ann}")[0][0]
+    check('"Show me in the directory" is part of the form, and turning it off is saved', shown == '1' and hidden == '0', f'shown {shown}, now {hidden}')
+    sql(f"UPDATE {t('cwmconnect_details')} SET display_in_directory = 1 WHERE id = {ann}")
+
+    print("== an admin changes it on the member's edit form")
+    f = admin.form(SITE + f'/administrator/index.php?option=com_cwmconnect&task=member.edit&id={ann}', lambda f: f.attrs.get('name') == 'adminForm')
+    ticked = sorted(v for n, v in f.fields if n == CHOICE)
+    check('the edit form shows her choice', ticked == ['email', 'mobile'], str(ticked))
+    f.fields = [x for x in f.fields if x[0] != CHOICE] + [[CHOICE, 'birthdate'], [CHOICE, 'address'], [CHOICE, 'not-a-detail']]
+    f.set('task', 'member.save')
+    _, _, body = admin.submit(f)
+    check('saving two boxes stores just those, ignoring anything else posted', stored(ann) == 'address,birthdate', f"{stored(ann)!r} {messages(body)}")
+    f = admin.form(SITE + f'/administrator/index.php?option=com_cwmconnect&task=member.edit&id={ann}', lambda f: f.attrs.get('name') == 'adminForm')
+    f.fields = [x for x in f.fields if x[0] != CHOICE]
+    f.set('task', 'member.save')
+    _, _, body = admin.submit(f)
+    check('unticking both clears it', stored(ann) == '', f"{stored(ann)!r} {messages(body)}")
+finally:
+    sql(f"UPDATE {t('extensions')} SET params = {q(original_params)} WHERE {COMPONENT}")
+    sql(f"UPDATE {t('assets')} SET rules = {q(original_rules)} WHERE name = 'com_cwmconnect'")
+    cleanup()
+    for ext_id, enabled in plugins:
+        sql(f"UPDATE {t('extensions')} SET enabled = {enabled} WHERE extension_id = {ext_id}")
+    if not had_households:
+        ctr('rm', '-rf', f'{PHOTOS}/households')
+
+print(f'{sum(results)} passed, {len(results) - sum(results)} failed')
+sys.exit(0 if all(results) else 1)
