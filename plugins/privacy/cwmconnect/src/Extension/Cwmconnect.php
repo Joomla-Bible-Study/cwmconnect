@@ -20,11 +20,13 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pairing\DatabaseMemberPairing
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedPhotos;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\DatabasePrivacySuppressions;
+use CWM\Component\Cwmconnect\Administrator\Service\Privacy\ExportByEmail;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\MemberErasure;
 use CWM\Component\Cwmconnect\Administrator\Service\Requests\DirectoryRequests;
 use CWM\Component\Cwmconnect\Administrator\Service\Search\FinderSearchIndex;
 use Joomla\CMS\Event\Privacy\ExportRequestEvent;
 use Joomla\CMS\Event\Privacy\RemoveDataEvent;
+use Joomla\CMS\Language\Text;
 use Joomla\Component\Privacy\Administrator\Plugin\PrivacyPlugin;
 use Joomla\Database\ParameterType;
 use Joomla\Event\SubscriberInterface;
@@ -35,7 +37,11 @@ use Joomla\Event\SubscriberInterface;
  * Handles two privacy events:
  *  - **Export**: collects all member data linked to the requesting user
  *    (via user_id FK), any feed tokens they own, the email address the
- *    account proved for pairing, and the directory requests it made.
+ *    account proved for pairing, and the directory requests it made. An
+ *    account linked to no entry, or a request with no account, gets the one
+ *    entry with the request's address, if no other entry has it and no other
+ *    account is linked to it (see {@see ExportByEmail}); otherwise a note says
+ *    why no entry is included. Removal never goes by address.
  *  - **Remove**: erases the member (see {@see MemberErasure}): the row is
  *    blanked and archived, the Planning Center sync stops refilling it, and
  *    the person's custom-field values and cached photos go. It also revokes
@@ -71,22 +77,52 @@ final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
      */
     public function onPrivacyExportRequest(ExportRequestEvent $event): void
     {
-        $user = $event->getUser();
+        $user  = $event->getUser();
+        $email = trim((string) ($event->getRequest()->email ?? ''));
 
-        if (!$user) {
+        if (!$user && $email === '') {
             return;
         }
 
         $domains = [];
         $db      = $this->getDatabase();
+        $items   = [];
 
-        $query = $db->createQuery()
-            ->select('*')
-            ->from($db->quoteName('#__cwmconnect_details'))
-            ->where($db->quoteName('user_id') . ' = :userId')
-            ->bind(':userId', $user->id, ParameterType::INTEGER);
+        if ($user) {
+            $query = $db->createQuery()
+                ->select('*')
+                ->from($db->quoteName('#__cwmconnect_details'))
+                ->where($db->quoteName('user_id') . ' = :userId')
+                ->bind(':userId', $user->id, ParameterType::INTEGER);
 
-        $items = $db->setQuery($query)->loadObjectList();
+            $items = $db->setQuery($query)->loadObjectList();
+        }
+
+        // An account linked to no entry, or no account at all: the request's
+        // address finds an entry only when no other entry has it.
+        if ($items === []) {
+            $match = new ExportByEmail($db)->find($email, (int) ($user->id ?? 0));
+
+            if ($match['member'] !== null) {
+                $memberId = $match['member'];
+                $query    = $db->createQuery()
+                    ->select('*')
+                    ->from($db->quoteName('#__cwmconnect_details'))
+                    ->where($db->quoteName('id') . ' = :memberId')
+                    ->bind(':memberId', $memberId, ParameterType::INTEGER);
+
+                $items = $db->setQuery($query)->loadObjectList();
+            } elseif ($match['reason'] !== '') {
+                $note = $this->createDomain('cwmconnect_member', 'plg_privacy_cwmconnect_member_data');
+                $note->addItem($this->createItemFromArray([
+                    'note' => Text::_($match['reason'] === ExportByEmail::SHARED
+                        ? 'PLG_PRIVACY_CWMCONNECT_EXPORT_ADDRESS_SHARED'
+                        : 'PLG_PRIVACY_CWMCONNECT_EXPORT_ADDRESS_LINKED'),
+                ]));
+
+                $domains[] = $note;
+            }
+        }
 
         if ($items !== []) {
             $domain = $this->createDomain('cwmconnect_member', 'plg_privacy_cwmconnect_member_data');
@@ -97,6 +133,15 @@ final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
 
             $domains[] = $domain;
             $domains[] = $this->createCustomFieldsDomain('com_cwmconnect.member', $items);
+        }
+
+        // Everything below belongs to an account.
+        if (!$user) {
+            if ($domains !== []) {
+                $event->addResult($domains);
+            }
+
+            return;
         }
 
         $tokenQuery = $db->createQuery()

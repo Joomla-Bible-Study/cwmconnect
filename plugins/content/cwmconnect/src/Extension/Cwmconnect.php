@@ -17,9 +17,12 @@ namespace CWM\Plugin\Content\Cwmconnect\Extension;
 
 use CWM\Component\Cwmconnect\Administrator\Service\Access\MemberViewLevel;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberPairingInterface;
+use CWM\Component\Cwmconnect\Site\Helper\MemberAccess;
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Router\Route;
 use Joomla\Event\EventInterface;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
@@ -43,6 +46,9 @@ use Joomla\Registry\Registry;
  * after validating the form, and so after loading content plugins. When the
  * save changes the member view level, the members at the old level move to
  * the new one: see {@see MemberViewLevel}.
+ *
+ * And it adds a note to the site's privacy request form, pointing to where
+ * members choose what the directory shows about them.
  *
  * @since  2.0.0
  */
@@ -91,9 +97,50 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
     {
         return [
             'onContentAfterSave'    => 'onContentAfterSave',
+            'onContentPrepareForm'  => 'onContentPrepareForm',
             'onExtensionBeforeSave' => 'onExtensionBeforeSave',
             'onExtensionAfterSave'  => 'onExtensionAfterSave',
         ];
+    }
+
+    /**
+     * Point the site's privacy request form to the directory's own choices.
+     *
+     * People ask for their data to be removed when all they want is for other
+     * members to stop seeing some of it, and that they choose themselves, in My
+     * Profile. Someone who can't open the directory is told to ask the church
+     * office instead, since My Profile would turn them away.
+     *
+     * @param   EventInterface  $event  onContentPrepareForm.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function onContentPrepareForm(EventInterface $event): void
+    {
+        $form = method_exists($event, 'getForm')
+            ? $event->getForm()
+            : $event->getArgument('subject', null);
+
+        $app = $this->getApplication();
+
+        if (!$form instanceof Form || $form->getName() !== 'com_privacy.request' || !$app->isClient('site')) {
+            return;
+        }
+
+        $description = MemberAccess::userHas($app->getIdentity())
+            ? Text::sprintf('PLG_CONTENT_CWMCONNECT_PRIVACY_NOTE_PROFILE', Route::_('index.php?option=com_cwmconnect&view=myprofile'))
+            : Text::_('PLG_CONTENT_CWMCONNECT_PRIVACY_NOTE_OFFICE');
+
+        $note = new \SimpleXMLElement('<field/>');
+        $note->addAttribute('name', 'cwmconnect_directory');
+        $note->addAttribute('type', 'note');
+        $note->addAttribute('class', 'alert alert-info');
+        $note->addAttribute('label', 'PLG_CONTENT_CWMCONNECT_PRIVACY_NOTE_LABEL');
+        $note->addAttribute('description', $description);
+
+        $form->setField($note);
     }
 
     /**
