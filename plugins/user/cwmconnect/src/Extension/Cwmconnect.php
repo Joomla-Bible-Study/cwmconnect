@@ -17,6 +17,7 @@ namespace CWM\Plugin\User\Cwmconnect\Extension;
 
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberPairingInterface;
+use CWM\Component\Cwmconnect\Administrator\Service\Requests\DirectoryRequests;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\EventInterface;
 use Joomla\Event\SubscriberInterface;
@@ -84,6 +85,8 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      * @param   MemberPairingInterface   $pairing     Identity-binding service.
      * @param   FeedTokenService|null    $feedTokens  Map feed tokens, which a deleted account's
      *                                                are revoked from. Null leaves them.
+     * @param   DirectoryRequests|null   $requests    Directory requests, which a deleted account's
+     *                                                are deleted from. Null leaves them.
      *
      * @since   __DEPLOY_VERSION__
      */
@@ -91,6 +94,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
         array $config,
         private readonly MemberPairingInterface $pairing,
         private readonly ?FeedTokenService $feedTokens = null,
+        private readonly ?DirectoryRequests $requests = null,
     ) {
         parent::__construct($config);
     }
@@ -201,7 +205,8 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
     /**
      * Let go of what the directory held for a deleted account: its proven
      * email, the pairing of its member, who can then pair with another
-     * account, and its map feeds, which had stopped working with it.
+     * account, its map feeds, which had stopped working with it, and the
+     * directory requests it made.
      *
      * @param   EventInterface  $event  The after-delete event.
      *
@@ -228,6 +233,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
         $this->pairing->forgetVerifiedEmail($userId);
         $this->pairing->unpairUser($userId);
         $this->feedTokens?->revokeAllForUser($userId);
+        $this->requests?->deleteForUser($userId);
     }
 
     /**

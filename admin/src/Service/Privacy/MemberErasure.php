@@ -27,8 +27,8 @@ use Joomla\Database\ParameterType;
  * Planning Center member from, and the sync is kept from refilling it (see
  * {@see PrivacySuppressionsInterface}). Everything that says who the person is
  * goes: every personal column, their custom-field values, the versions
- * content history kept of the row, their geocoding status and their cached
- * photos.
+ * content history kept of the row, their geocoding status, the directory
+ * requests made about them and their cached photos.
  *
  * @since  __DEPLOY_VERSION__
  */
@@ -204,6 +204,14 @@ final readonly class MemberErasure
 
         $query = $this->db->createQuery()
             ->delete($this->db->quoteName('#__cwmconnect_geoupdate'))
+            ->where($this->db->quoteName('member_id') . ' = :id')
+            ->bind(':id', $memberId, ParameterType::INTEGER);
+
+        $this->db->setQuery($query)->execute();
+
+        // What anyone asked about them says something about them too.
+        $query = $this->db->createQuery()
+            ->delete($this->db->quoteName('#__cwmconnect_requests'))
             ->where($this->db->quoteName('member_id') . ' = :id')
             ->bind(':id', $memberId, ParameterType::INTEGER);
 

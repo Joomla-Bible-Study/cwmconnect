@@ -21,6 +21,7 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedPhotos;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\DatabasePrivacySuppressions;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\MemberErasure;
+use CWM\Component\Cwmconnect\Administrator\Service\Requests\DirectoryRequests;
 use CWM\Component\Cwmconnect\Administrator\Service\Search\FinderSearchIndex;
 use Joomla\CMS\Event\Privacy\ExportRequestEvent;
 use Joomla\CMS\Event\Privacy\RemoveDataEvent;
@@ -33,12 +34,13 @@ use Joomla\Event\SubscriberInterface;
  *
  * Handles two privacy events:
  *  - **Export**: collects all member data linked to the requesting user
- *    (via user_id FK), any feed tokens they own, and the email address the
- *    account proved for pairing.
+ *    (via user_id FK), any feed tokens they own, the email address the
+ *    account proved for pairing, and the directory requests it made.
  *  - **Remove**: erases the member (see {@see MemberErasure}): the row is
  *    blanked and archived, the Planning Center sync stops refilling it, and
  *    the person's custom-field values and cached photos go. It also revokes
- *    all feed tokens and forgets the proven email address.
+ *    all feed tokens, forgets the proven email address and deletes the
+ *    account's directory requests.
  *
  * @since  __DEPLOY_VERSION__
  */
@@ -143,6 +145,26 @@ final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
             $domains[] = $verifiedDomain;
         }
 
+        $requestQuery = $db->createQuery()
+            ->select($db->quoteName(['r.id', 'r.type', 'r.hide_entry', 'r.hidden_fields', 'r.message', 'r.status', 'r.created', 'r.reviewed_at', 'r.review_note']))
+            ->select($db->quoteName('m.name', 'entry'))
+            ->from($db->quoteName('#__cwmconnect_requests', 'r'))
+            ->join('LEFT', $db->quoteName('#__cwmconnect_details', 'm'), $db->quoteName('m.id') . ' = ' . $db->quoteName('r.member_id'))
+            ->where($db->quoteName('r.user_id') . ' = :userId')
+            ->bind(':userId', $user->id, ParameterType::INTEGER);
+
+        $requests = $db->setQuery($requestQuery)->loadObjectList();
+
+        if ($requests !== []) {
+            $requestDomain = $this->createDomain('cwmconnect_requests', 'plg_privacy_cwmconnect_request_data');
+
+            foreach ($requests as $request) {
+                $requestDomain->addItem($this->createItemFromArray((array) $request));
+            }
+
+            $domains[] = $requestDomain;
+        }
+
         if ($domains !== []) {
             $event->addResult($domains);
         }
@@ -194,6 +216,9 @@ final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
         }
 
         new FeedTokenService($db)->revokeAllForUser($userId);
+
+        // What they asked about directory entries goes with them.
+        new DirectoryRequests($db)->deleteForUser($userId);
 
         $groupSync = MemberGroupSync::configured($db);
 

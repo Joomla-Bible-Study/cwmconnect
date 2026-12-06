@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 \defined('_JEXEC') or die;
 
+use CWM\Component\Cwmconnect\Administrator\Service\Requests\DirectoryRequests;
+use CWM\Component\Cwmconnect\Administrator\Service\Visibility\MemberVisibility;
 use CWM\Component\Cwmconnect\Site\Helper\Layout;
 use CWM\Component\Cwmconnect\Site\Helper\SocialLinks;
 use Joomla\CMS\HTML\HTMLHelper;
@@ -155,5 +157,66 @@ if ($this->enquiryForm !== null) {
 				<?php echo Text::plural('COM_CWMCONNECT_PROFILE_HOUSEHOLD_OTHERS_N', $this->hiddenHouseholdCount); ?>
 			</p>
 		<?php endif; ?>
+	<?php endif; ?>
+
+	<?php if ($this->requestOffers !== []) : ?>
+		<?php $requestUrl = Route::_('index.php?option=com_cwmconnect'); ?>
+		<hr class="my-4">
+		<details class="card com-cwmconnect-request">
+			<summary class="card-header"><?php echo Text::_('COM_CWMCONNECT_REQUEST_HEADING'); ?></summary>
+			<div class="card-body">
+				<?php if (in_array(DirectoryRequests::TYPE_LINK, $this->requestOffers, true)) : ?>
+					<h2 class="h6"><?php echo Text::_('COM_CWMCONNECT_REQUEST_LINK_HEADING'); ?></h2>
+					<?php if (in_array(DirectoryRequests::TYPE_LINK, $this->pendingRequests, true)) : ?>
+						<p class="text-muted"><?php echo Text::_('COM_CWMCONNECT_REQUEST_WAITING_LINK'); ?></p>
+					<?php else : ?>
+						<p><?php echo Text::_('COM_CWMCONNECT_REQUEST_LINK_INTRO'); ?></p>
+						<form action="<?php echo $requestUrl; ?>" method="post" class="mb-4">
+							<div class="mb-3">
+								<label class="form-label" for="cwm-request-link-message"><?php echo Text::_('COM_CWMCONNECT_REQUEST_MESSAGE_LABEL'); ?></label>
+								<textarea class="form-control" id="cwm-request-link-message" name="message" rows="2" maxlength="<?php echo DirectoryRequests::TEXT_LENGTH; ?>"
+									placeholder="<?php echo $this->escape(Text::_('COM_CWMCONNECT_REQUEST_MESSAGE_HINT_LINK')); ?>"></textarea>
+							</div>
+							<button type="submit" class="btn btn-primary"><?php echo Text::_('COM_CWMCONNECT_REQUEST_LINK_BUTTON'); ?></button>
+							<input type="hidden" name="task" value="request.submit">
+							<input type="hidden" name="type" value="<?php echo DirectoryRequests::TYPE_LINK; ?>">
+							<input type="hidden" name="id" value="<?php echo (int) $item->id; ?>">
+							<?php echo HTMLHelper::_('form.token'); ?>
+						</form>
+					<?php endif; ?>
+				<?php endif; ?>
+
+				<h2 class="h6"><?php echo Text::_('COM_CWMCONNECT_REQUEST_HIDE_HEADING'); ?></h2>
+				<?php if (in_array(DirectoryRequests::TYPE_HIDE, $this->pendingRequests, true)) : ?>
+					<p class="text-muted mb-0"><?php echo Text::_('COM_CWMCONNECT_REQUEST_WAITING_HIDE'); ?></p>
+				<?php else : ?>
+					<p><?php echo Text::_('COM_CWMCONNECT_REQUEST_HIDE_INTRO'); ?></p>
+					<form action="<?php echo $requestUrl; ?>" method="post">
+						<fieldset class="mb-3">
+							<legend class="form-label fs-6"><?php echo Text::_('COM_CWMCONNECT_REQUEST_HIDE_LEGEND'); ?></legend>
+							<?php foreach (array_keys(MemberVisibility::DETAILS) as $detail) : ?>
+								<div class="form-check">
+									<input class="form-check-input" type="checkbox" name="details[]" value="<?php echo $detail; ?>" id="cwm-request-<?php echo $detail; ?>">
+									<label class="form-check-label" for="cwm-request-<?php echo $detail; ?>"><?php echo Text::_('COM_CWMCONNECT_DETAIL_' . strtoupper($detail)); ?></label>
+								</div>
+							<?php endforeach; ?>
+							<div class="form-check">
+								<input class="form-check-input" type="checkbox" name="hide_entry" value="1" id="cwm-request-entry">
+								<label class="form-check-label" for="cwm-request-entry"><?php echo Text::_('COM_CWMCONNECT_REQUEST_HIDE_ENTRY'); ?></label>
+							</div>
+						</fieldset>
+						<div class="mb-3">
+							<label class="form-label" for="cwm-request-hide-message"><?php echo Text::_('COM_CWMCONNECT_REQUEST_MESSAGE_LABEL'); ?></label>
+							<textarea class="form-control" id="cwm-request-hide-message" name="message" rows="2" maxlength="<?php echo DirectoryRequests::TEXT_LENGTH; ?>"></textarea>
+						</div>
+						<button type="submit" class="btn btn-outline-primary"><?php echo Text::_('COM_CWMCONNECT_REQUEST_HIDE_BUTTON'); ?></button>
+						<input type="hidden" name="task" value="request.submit">
+						<input type="hidden" name="type" value="<?php echo DirectoryRequests::TYPE_HIDE; ?>">
+						<input type="hidden" name="id" value="<?php echo (int) $item->id; ?>">
+						<?php echo HTMLHelper::_('form.token'); ?>
+					</form>
+				<?php endif; ?>
+			</div>
+		</details>
 	<?php endif; ?>
 </div>

@@ -19,6 +19,12 @@ interface DatabaseInterface
 
     public function loadObjectList(): array;
 
+    public function loadColumn(int $offset = 0): array;
+
+    public function insertObject(string $table, object &$object, ?string $key = null): bool;
+
+    public function getAffectedRows(): int;
+
     public function execute(): bool;
 
     public function quoteName(string|array $name, string|array|null $as = null): string|array;
