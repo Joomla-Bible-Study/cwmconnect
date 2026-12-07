@@ -11,6 +11,7 @@
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Service\Search\FinderSearchIndex;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Language\Text;
@@ -116,6 +117,10 @@ class Com_cwmconnectInstallerScript
             $this->removePublicExports();
         }
 
+        if ($route === 'update') {
+            $this->removeChildrenFromSearch();
+        }
+
         if ($route === 'install') {
             Factory::getApplication()->enqueueMessage(
                 'CWM Connect 2.0.0 has been installed successfully.',
@@ -157,6 +162,40 @@ class Com_cwmconnectInstallerScript
         }
 
         @rmdir($folder);
+    }
+
+    /**
+     * Take children out of Smart Search. Earlier versions indexed them like
+     * every other member, but a child is shown only to their own household,
+     * and the index serves everyone who searches. Removing an entry that
+     * isn't there changes nothing, so this runs on every update. A failure
+     * here must not fail the update: Clear Index, then Index, does the same.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function removeChildrenFromSearch(): void
+    {
+        try {
+            $db    = Factory::getContainer()->get('DatabaseDriver');
+            $query = $db->createQuery()
+                ->select($db->quoteName('id'))
+                ->from($db->quoteName('#__cwmconnect_details'))
+                ->where($db->quoteName('is_child') . ' = 1');
+
+            $children = array_map('intval', $db->setQuery($query)->loadColumn());
+
+            if ($children !== [] && class_exists(FinderSearchIndex::class)) {
+                new FinderSearchIndex($db)->membersRemoved($children);
+            }
+        } catch (\Throwable $e) {
+            Factory::getApplication()->enqueueMessage(
+                'Children could not be taken out of Smart Search: ' . $e->getMessage()
+                . ' Run Smart Search, Clear Index, then Index, to do it.',
+                'warning'
+            );
+        }
     }
 
     /**
