@@ -17,7 +17,6 @@ namespace CWM\Component\Cwmconnect\Administrator\Table;
 
 use Joomla\CMS\Application\ApplicationHelper;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Table\Table;
 use Joomla\Database\DatabaseInterface;
@@ -61,12 +60,6 @@ class DirheaderTable extends Table
      * @since 2.0.0
      */
     public ?string $section = '0';
-
-    /**
-     * @var string|null
-     * @since 2.0.0
-     */
-    public ?string $webpage = '';
 
     /**
      * @var string|null
@@ -285,29 +278,13 @@ class DirheaderTable extends Table
     #[\Override]
     public function check(): bool
     {
-        if (InputFilter::checkAttribute(['href', $this->webpage ?? ''])) {
-            $this->setError(Text::_('COM_CWMCONNECT_WARNING_PROVIDE_VALID_URL'));
-
-            return false;
-        }
-
-        if (
-            $this->webpage !== null
-            && $this->webpage !== ''
-            && stripos($this->webpage, 'http://') === false
-            && stripos($this->webpage, 'https://') === false
-            && stripos($this->webpage, 'ftp://') === false
-        ) {
-            $this->webpage = 'http://' . $this->webpage;
-        }
-
         if (trim((string) $this->name) === '') {
             $this->setError(Text::_('COM_CWMCONNECT_WARNING_PROVIDE_VALID_NAME'));
 
             return false;
         }
 
-        $db    = $this->getDbo();
+        $db    = $this->getDatabase();
         $query = $db->createQuery()
             ->select($db->quoteName('id'))
             ->from($db->quoteName('#__cwmconnect_dirheader'))

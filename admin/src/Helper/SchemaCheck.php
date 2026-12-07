@@ -17,6 +17,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Helper;
 
 use Joomla\CMS\Factory;
 use Joomla\CMS\Schema\ChangeSet;
+use Joomla\Database\DatabaseInterface;
 
 /**
  * Lightweight schema-drift check used by the cpanel banner. When this returns
@@ -45,7 +46,7 @@ final class SchemaCheck
             return false;
         }
 
-        $changeSet = ChangeSet::getInstance(Factory::getDbo(), $folder);
+        $changeSet = ChangeSet::getInstance(Factory::getContainer()->get(DatabaseInterface::class), $folder);
 
         return $changeSet->check() !== [];
     }

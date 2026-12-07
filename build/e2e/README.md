@@ -37,6 +37,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `requests_e2e.py` | requests to hide an entry or link an account wait for an administrator |
 | `privacy_export_e2e.py` | a privacy export finds an entry by email only when the address can't mean anyone else's, and the privacy request form points members to My Profile |
 | `invitations_e2e.py` | invitations go only to members with an address of their own, and their link makes or links an account once, checked again at every step |
+| `tables_e2e.py` | every admin table checks a record, and the schema check runs, without a PHP warning or notice |
 
 The others:
 
