@@ -16,9 +16,9 @@
     stream, where ARS publishes each release's changelog URL;
     cwm-ars-publish sets that from `changelog.url` in cwm-build.config.json
     on every publish. A release without one falls back to its web page, and
-    the Update screen shows an empty changelog. cwmconnect does not publish
-    to ARS yet (ars.categoryId is 0), so for now only Extensions → Manage
-    reads this file.
+    the Update screen shows an empty changelog. Until cwmconnect's first
+    release is published to ARS (category 2, update stream 3), only
+    Extensions → Manage reads this file.
 -->
 <changelogs>
 
