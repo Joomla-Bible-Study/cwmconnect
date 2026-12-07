@@ -7,8 +7,8 @@
     <author>CWM Team</author>
     <authorEmail>info@christianwebministries.org</authorEmail>
     <authorUrl>https://www.christianwebministries.org</authorUrl>
-    <copyright>(C) 2026 CWM Team All rights reserved.</copyright>
-    <license>GPL-2.0-or-later</license>
+    <copyright>mPDF (C) Ian Back, Matěj Humpál and contributors; packaged for Joomla by the CWM Team</copyright>
+    <license>GPL-2.0-only</license>
     <description>LIB_MPDF_XML_DESCRIPTION</description>
 
     <files folder="libraries/mpdf">
