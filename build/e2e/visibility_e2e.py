@@ -34,9 +34,10 @@ globals().update({k: ns[k] for k in ('sql', 't', 'php', 'link', 'REMOVE', 'admin
                                      'messages', 'form_token', 'PW', 'SITE_ID', 'SITE', 'SITE_DIR', 'ADMIN_USER', 'ADMIN_PASS')})
 
 USERS = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-lea', 'vz-sam')
-ALIASES = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-dee', 'vz-sam', 'vz-eve', 'vz-fay', 'vz-gus', 'vz-hal', 'vz-ivy', 'vz-kit', 'vz-lou', 'vz-mo', 'vz-ned')
-HOUSEHOLDS = ('vz-h1', 'vz-h2', 'vz-h3', 'vz-h4', 'vz-h5', 'vz-h6', 'vz-h7', 'vz-h8', 'vz-h9')
-EMPTIED_PC, KEPT_PC, NEW_PC = 990777, 990778, 990779
+ALIASES = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-dee', 'vz-sam', 'vz-eve', 'vz-fay', 'vz-gus', 'vz-hal', 'vz-ivy', 'vz-kit', 'vz-lou', 'vz-mo', 'vz-ned', 'vz-pat')
+HOUSEHOLDS = ('vz-h1', 'vz-h2', 'vz-h3', 'vz-h4', 'vz-h5', 'vz-h6', 'vz-h7', 'vz-h8', 'vz-h9', 'vz-h10')
+EMPTIED_PC, KEPT_PC, NEW_PC, LEFT_PC = 990777, 990778, 990779, 990780
+LEAVER_PC = 990881
 FINDER = "type = 'plugin' AND ((folder = 'finder' AND element = 'cwmconnect') OR (folder = 'content' AND element = 'finder'))"
 SAM_PC = 990888
 ANN_EMAIL, ANN_PHONE, ANN_STREET = 'vz-ann-dir@example.com', '555-0142', '42 Quince Lane'
@@ -67,6 +68,41 @@ $households = new DatabaseHouseholdRepository($db, null, $level);
 $households->upsertByPcHouseholdId(['pc_household_id' => (int) $kept, 'name' => 'Kept household']);
 $households->upsertByPcHouseholdId(['pc_household_id' => (int) $new, 'name' => 'New household', 'alias' => 'vz-h9']);
 echo json_encode(['level' => $level]);
+"""
+
+LEAVE = r"""
+use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedHouseholdPhotos;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\Client;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseHouseholdRepository;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseMemberRepository;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\MemberRepositoryInterface;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\PersonMapper;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\SyncEngine;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\UpsertOutcome;
+
+[$script, $pcId] = $argv;
+// Planning Center lists this person in no household at all.
+$page = ['data' => [['type' => 'Person', 'id' => $pcId, 'attributes' => ['first_name' => 'Pat', 'last_name' => 'Leaver',
+         'membership' => 'Member', 'status' => 'active'], 'relationships' => ['households' => ['data' => []]]]], 'included' => [], 'links' => []];
+$client = new class ($page) extends Client {
+    public function __construct(private array $page) {}
+    public function getJson(string $path, array $query = []): array { return $this->page; }
+    public function getJsonAbsolute(string $url): array { return ['data' => [], 'included' => [], 'links' => []]; }
+};
+// The real repositories, but the member sweep is held back: this run sees one person.
+$real = new DatabaseMemberRepository($db, MemberGroupSync::configured($db));
+$repo = new class ($real) implements MemberRepositoryInterface {
+    public function __construct(private MemberRepositoryInterface $inner) {}
+    public function upsertByPcPersonId(array $attrs): UpsertOutcome { return $this->inner->upsertByPcPersonId($attrs); }
+    public function deleteMissingPcPersonIds(array $seen): int { return 0; }
+    public function findIdByPcPersonId(int $id): ?int { return $this->inner->findIdByPcPersonId($id); }
+    public function updateImageByPcPersonId(int $id, string $path, string $hash): void { $this->inner->updateImageByPcPersonId($id, $path, $hash); }
+    public function findImageHashByPcPersonId(int $id): ?string { return $this->inner->findImageHashByPcPersonId($id); }
+};
+$households = new DatabaseHouseholdRepository($db, new CachedHouseholdPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'));
+$report     = new SyncEngine(client: $client, repository: $repo, mapper: new PersonMapper(), households: $households)->run([], includePhotos: false);
+echo json_encode($report->toArray());
 """
 
 SYNC_ONE = r"""
@@ -231,7 +267,7 @@ def params(change):
 
 
 def cleanup():
-    ids = [r[0] for r in sql(f"SELECT id FROM {t('cwmconnect_details')} WHERE alias IN {ALIASES} OR pc_person_id = {SAM_PC}")]
+    ids = [r[0] for r in sql(f"SELECT id FROM {t('cwmconnect_details')} WHERE alias IN {ALIASES} OR pc_person_id IN ({SAM_PC}, {LEAVER_PC})")]
     ids = [i for i in ids if link(int(i)) is not None]
     if ids:
         php(REMOVE, *ids)
@@ -240,7 +276,7 @@ def cleanup():
         f"DELETE m FROM {t('user_usergroup_map')} m JOIN {t('users')} u ON u.id = m.user_id WHERE u.username IN {names}; "
         f"DELETE v FROM {t('cwmconnect_verified_emails')} v JOIN {t('users')} u ON u.id = v.user_id WHERE u.username IN {names}; "
         f"DELETE FROM {t('users')} WHERE username IN {names}; "
-        f"DELETE FROM {t('cwmconnect_details')} WHERE alias IN {ALIASES} OR pc_person_id = {SAM_PC}; "
+        f"DELETE FROM {t('cwmconnect_details')} WHERE alias IN {ALIASES} OR pc_person_id IN ({SAM_PC}, {LEAVER_PC}); "
         f"DELETE FROM {t('cwmconnect_familyunit')} WHERE alias IN {HOUSEHOLDS}; "
         f"DELETE m, mm FROM {t('modules')} m LEFT JOIN {t('modules_menu')} mm ON mm.moduleid = m.id WHERE m.title = 'VZ birthdays'")
     ctr('bash', '-c', f'rm -rf images/vz {PHOTOS}/households/vz-family.jpg {PHOTOS}/households/{EMPTIED_PC}.jpg '
@@ -464,6 +500,17 @@ try:
     check('... with its family photo, the photo\'s web copies and its print thumbnail',
           ctr('bash', '-c', 'ls ' + ' '.join(files) + ' 2>/dev/null') == '', ctr('bash', '-c', 'ls ' + ' '.join(files) + ' 2>/dev/null'))
     check('a household whose one member is unpublished stays, as does one an administrator added by hand', {'vz-h7', 'vz-h8'} <= left, str(sorted(left)))
+
+    print('== a member Planning Center lists in no household leaves theirs')
+    h10 = household('vz-h10', 'Left household')
+    sql(f"UPDATE {t('cwmconnect_familyunit')} SET pc_household_id = {LEFT_PC} WHERE id = {h10}")
+    pat = member('vz-pat', 'Pat Leaver', h10, 'NULL', 'vz-pat@example.com', '', '11 Elm St', pc=LEAVER_PC)
+    out, _ = php(LEAVE, LEAVER_PC)
+    funit = sql(f"SELECT funitid FROM {t('cwmconnect_details')} WHERE id = {pat}")[0][0]
+    check('a sync that finds them in no household takes them out of theirs', funit == '0' and out['errorCount'] == 0,
+          f"funitid {funit}, errors {out['errors']}")
+    check('... and deletes the household they left empty', not sql(f"SELECT id FROM {t('cwmconnect_familyunit')} WHERE id = {h10}")
+          and out['householdsRemoved'] >= 1, f"removed {out['householdsRemoved']}")
 
     print('== households get the member view level, not Public')
     out, _ = php(UPSERT, KEPT_PC, NEW_PC)
