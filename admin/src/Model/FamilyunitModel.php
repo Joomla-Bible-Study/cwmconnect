@@ -16,6 +16,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Model;
 // phpcs:enable PSR1.Files.SideEffects
 
 use Joomla\CMS\Application\ApplicationHelper;
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\AdminModel;
 use Joomla\CMS\Table\Table;
@@ -114,6 +115,12 @@ class FamilyunitModel extends AdminModel
 
         if (empty($data)) {
             $data = $this->getItem();
+
+            // A new household starts at the member view level, as the ones
+            // the sync makes do, rather than Public.
+            if (\is_object($data) && empty($data->id)) {
+                $data->access = (int) ComponentHelper::getParams('com_cwmconnect')->get('member_access', 2);
+            }
         }
 
         return $data;

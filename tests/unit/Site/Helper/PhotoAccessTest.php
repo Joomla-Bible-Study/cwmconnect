@@ -78,6 +78,19 @@ final class PhotoAccessTest extends TestCase
     }
 
     #[Test]
+    public function aChildsPhotoIsSeenOnlyByTheirHouseholdAndLeadership(): void
+    {
+        $child = self::member(['id' => 9, 'funitid' => 3, 'is_child' => 1]);
+
+        self::assertFalse(PhotoAccess::canView(false, $child, 4, new DirectoryViewer(memberIds: [10], householdIds: [4])), 'another household');
+        self::assertFalse(PhotoAccess::canView(false, $child, null), 'with nobody named, as a map feed asks');
+        self::assertFalse(PhotoAccess::canView(false, self::member(['is_child' => 1, 'directory_scope' => 'household', 'funitid' => 3]), 4), 'household scope elsewhere');
+        self::assertTrue(PhotoAccess::canView(false, $child, 3, new DirectoryViewer(memberIds: [8], householdIds: [3])), 'their household');
+        self::assertTrue(PhotoAccess::canView(false, $child, null, new DirectoryViewer(seesAll: true)), 'church leadership');
+        self::assertTrue(PhotoAccess::canView(true, $child, null), 'a manager');
+    }
+
+    #[Test]
     public function leadershipSeesAMemberWhoHidThemselvesButNotOneWhoLeft(): void
     {
         $leader = new DirectoryViewer(seesAll: true);

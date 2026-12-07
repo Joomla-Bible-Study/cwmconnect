@@ -383,7 +383,7 @@ class CpanelController extends BaseController
             Log::add(
                 \sprintf(
                     'PC sync finished: seen=%d added=%d updated=%d deleted=%d held=%d restored=%d '
-                    . 'households=%d photos=%d fields=%d paired=%d errors=%d',
+                    . 'households=%d households_removed=%d photos=%d fields=%d paired=%d errors=%d',
                     (int) ($data['seen'] ?? 0),
                     (int) ($data['added'] ?? 0),
                     (int) ($data['updated'] ?? 0),
@@ -391,6 +391,7 @@ class CpanelController extends BaseController
                     (int) ($data['suppressed'] ?? 0),
                     (int) ($data['restored'] ?? 0),
                     (int) ($data['householdsLinked'] ?? 0),
+                    (int) ($data['householdsRemoved'] ?? 0),
                     (int) ($data['photosDownloaded'] ?? 0),
                     (int) ($data['customFieldsWritten'] ?? 0),
                     (int) ($data['paired'] ?? 0),
