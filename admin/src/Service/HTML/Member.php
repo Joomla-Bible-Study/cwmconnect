@@ -149,22 +149,4 @@ class Member
             $icon
         );
     }
-
-    /**
-     * Member-status options for select fields.
-     *
-     * @return  array<int, array{value: int, text: string}>
-     *
-     * @throws  \Exception
-     * @since   2.0.0
-     */
-    public function status(): array
-    {
-        return [
-            ['value' => 0, 'text' => Text::_('COM_CWMCONNECT_ACTIVE_MEMBER')],
-            ['value' => 1, 'text' => Text::_('COM_CWMCONNECT_INACTIVE')],
-            ['value' => 2, 'text' => Text::_('COM_CWMCONNECT_ACTIVE_ATTENDEE')],
-            ['value' => 3, 'text' => Text::_('COM_CWMCONNECT_NONE_MEMBER')],
-        ];
-    }
 }
