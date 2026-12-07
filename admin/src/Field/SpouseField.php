@@ -58,7 +58,7 @@ class SpouseField extends FormField
 
         $db    = Factory::getContainer()->get(DatabaseInterface::class);
         $query = $db->createQuery()
-            ->select($db->quoteName(['id', 'name', 'funitid', 'attribs', 'spouse', 'mstatus']))
+            ->select($db->quoteName(['id', 'name', 'funitid', 'attribs', 'spouse', 'pc_membership']))
             ->from($db->quoteName('#__cwmconnect_details'))
             ->where($db->quoteName('catid') . ' = ' . (int) $categoryId)
             ->where($db->quoteName('published') . ' = 1')
@@ -68,8 +68,7 @@ class SpouseField extends FormField
 
         foreach ($rows as $item) {
             $registry = new Registry((string) ($item->attribs ?? ''));
-            $value    = $db->escape((string) $item->name) . ' '
-                . CwmconnectHelper::memberStatusShort((int) $item->mstatus);
+            $value    = CwmconnectHelper::nameWithMembership($item);
 
             if (
                 (int) $item->funitid !== 0

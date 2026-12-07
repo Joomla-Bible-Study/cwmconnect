@@ -105,6 +105,7 @@ $pcProfileUrl = $pcPersonId > 0
                         <?php echo $this->form->renderField('surname'); ?>
                         <?php echo $this->form->renderField('lng'); ?>
                         <?php echo $this->form->renderField('gender'); ?>
+                        <?php echo $this->form->renderField('pc_membership'); ?>
                         <?php echo $this->form->renderField('user_id'); ?>
                     </div>
                 </div>
@@ -113,9 +114,6 @@ $pcProfileUrl = $pcPersonId > 0
                     <h2><?php echo Text::_('COM_CWMCONNECT_PROTECTED_CONTENT'); ?></h2>
                     <hr>
                     <div class="row">
-                        <div class="col-md-6">
-                            <?php echo $this->form->renderField('mstatus'); ?>
-                        </div>
                         <div class="col-md-6">
                             <?php echo $this->form->renderField('bpc_date', 'attribs'); ?>
                             <?php echo $this->form->renderField('memberotherinfo', 'attribs'); ?>

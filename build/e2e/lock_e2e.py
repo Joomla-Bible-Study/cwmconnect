@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Live check of the Planning Center lock on the admin member form: what it
-shows, and that a save keeps a synced member's locked columns and mapped custom
-fields whatever is posted. Usage: lock_e2e.py <site-id>
+shows, and that a save keeps a synced member's locked columns, membership and
+mapped custom fields whatever is posted, while a member entered by hand has
+them typed in. Usage: lock_e2e.py <site-id>
 """
 import json
 import os
@@ -90,6 +91,7 @@ try:
         sql(f"INSERT INTO {t('cwmconnect_pc_field_map')} (pc_field_id, pc_field_slug, pc_field_name, joomla_field_id, created_at) "
             f"VALUES ({pc_field}, 'lk-e2e-{pc_field}', 'LK {pc_field}', {fid}, UTC_TIMESTAMP())")
     synced = member('lock-synced', pc=990501)
+    sql(f"UPDATE {t('cwmconnect_details')} SET pc_membership = 'Member' WHERE id = {synced}")
     value(text, synced, 'PC Value')
     value(req, synced, 'PC Required')
     value(boxes, synced, 'Choir', 'Ushers')
@@ -99,6 +101,9 @@ try:
     body, form = edit(admin, synced)
     check('its own locked columns show read-only', all('readonly' in tag(body, f'jform[{n}]') for n in ('name', 'lname', 'telephone')),
           tag(body, 'jform[name]')[:120])
+    check("its Planning Center membership shows, read-only, and the old member status is gone",
+          'readonly' in tag(body, 'jform[pc_membership]') and 'value="Member"' in tag(body, 'jform[pc_membership]') and 'jform[mstatus]' not in body,
+          tag(body, 'jform[pc_membership]')[:160])
     check('its mapped custom fields show disabled', 'disabled' in tag(body, 'jform[com_fields][lk-e2e-text]')
           and 'disabled' in tag(body, 'jform[com_fields][lk-e2e-req]') and 'disabled' in tag(body, 'jform[com_fields][lk-e2e-boxes][]'),
           tag(body, 'jform[com_fields][lk-e2e-text]')[:120])
@@ -115,11 +120,11 @@ try:
 
     _, form = edit(admin, synced)
     status, msgs = save(admin, form, [('jform[name]', 'Hacked Name'), ('jform[lname]', 'Hacked'), ('jform[telephone]', '000'),
-                                      ('jform[birthdate]', '1999-01-01 00:00:00')])
+                                      ('jform[birthdate]', '1999-01-01 00:00:00'), ('jform[pc_membership]', 'Hacked')])
     check('a save posting changes to locked columns keeps theirs', column(synced, 'name') == 'lock-synced Zanzibar'
           and column(synced, 'lname') == 'Zanzibar' and column(synced, 'telephone') == '555-0123'
-          and column(synced, 'birthdate').startswith('1970-04-02'),
-          f"HTTP {status} {msgs} {column(synced, 'name')} {column(synced, 'telephone')} {column(synced, 'birthdate')}")
+          and column(synced, 'birthdate').startswith('1970-04-02') and column(synced, 'pc_membership') == 'Member',
+          f"HTTP {status} {msgs} {column(synced, 'name')} {column(synced, 'telephone')} {column(synced, 'birthdate')} {column(synced, 'pc_membership')}")
 
     _, form = edit(admin, synced)
     status, msgs = save(admin, form, [('jform[com_fields][lk-e2e-text]', 'Hacked'), ('jform[com_fields][lk-e2e-boxes][]', 'Ushers')])
@@ -131,11 +136,13 @@ try:
     value(text, manual, 'Own value')
     body, form = edit(admin, manual)
     check('nothing is locked', 'readonly' not in tag(body, 'jform[name]') and tag(body, 'jform[com_fields][lk-e2e-text]') != ''
-          and 'disabled' not in tag(body, 'jform[com_fields][lk-e2e-text]'), tag(body, 'jform[name]')[:120])
+          and 'disabled' not in tag(body, 'jform[com_fields][lk-e2e-text]') and tag(body, 'jform[pc_membership]') != ''
+          and 'readonly' not in tag(body, 'jform[pc_membership]'), tag(body, 'jform[name]')[:120])
     status, msgs = save(admin, form, [('jform[name]', 'Renamed Zanzibar'), ('jform[com_fields][lk-e2e-text]', 'Changed value'),
-                                      ('jform[com_fields][lk-e2e-req]', 'Filled in')])
-    check('... and its columns and custom fields save', column(manual, 'name') == 'Renamed Zanzibar' and stored(text, manual) == ['Changed value'],
-          f"HTTP {status} {msgs} {column(manual, 'name')} {stored(text, manual)}")
+                                      ('jform[com_fields][lk-e2e-req]', 'Filled in'), ('jform[pc_membership]', 'Regular Attender')])
+    check('... and its columns, membership and custom fields save', column(manual, 'name') == 'Renamed Zanzibar'
+          and column(manual, 'pc_membership') == 'Regular Attender' and stored(text, manual) == ['Changed value'],
+          f"HTTP {status} {msgs} {column(manual, 'name')} {column(manual, 'pc_membership')} {stored(text, manual)}")
 finally:
     cleanup()
 

@@ -58,7 +58,7 @@ class ChildrenField extends FormField
 
         $db    = Factory::getContainer()->get(DatabaseInterface::class);
         $query = $db->createQuery()
-            ->select($db->quoteName(['id', 'name', 'funitid', 'attribs', 'spouse', 'mstatus']))
+            ->select($db->quoteName(['id', 'name', 'funitid', 'attribs', 'spouse', 'pc_membership']))
             ->from($db->quoteName('#__cwmconnect_details'))
             ->where($db->quoteName('funitid') . ' = ' . (int) $funitId);
         $db->setQuery($query);
@@ -71,8 +71,7 @@ class ChildrenField extends FormField
                 (int) $registry->get('familypostion') === 2
                 && ($memberFuStatus !== 2 || $memberFuStatus === 0)
             ) {
-                $children[] = $db->escape((string) $item->name) . ' '
-                    . CwmconnectHelper::memberStatusShort((int) $item->mstatus);
+                $children[] = CwmconnectHelper::nameWithMembership($item);
             }
         }
 

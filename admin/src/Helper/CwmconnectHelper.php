@@ -223,23 +223,19 @@ class CwmconnectHelper
     }
 
     /**
-     * Returns a short marker for the given member status code.
+     * A member's name, followed by their membership in brackets when they
+     * have one, as "Pat Smith (Member)". Not escaped for HTML.
      *
-     * @param   int|string  $status  Member status code.
+     * @param   object  $member  A member row with `name` and `pc_membership`.
      *
-     * @return  string  Short marker text in the form "(X)".
+     * @return  string
      *
-     * @since   2.0.0
+     * @since   __DEPLOY_VERSION__
      */
-    public static function memberStatusShort(int|string $status): string
+    public static function nameWithMembership(object $member): string
     {
-        return match ((int) $status) {
-            0       => '(A)',
-            1       => '(I)',
-            2       => '(A.AT.)',
-            3       => '(NM)',
-            4       => '(T)',
-            default => '(O)',
-        };
+        $membership = trim((string) ($member->pc_membership ?? ''));
+
+        return trim((string) ($member->name ?? '')) . ($membership !== '' ? ' (' . $membership . ')' : '');
     }
 }

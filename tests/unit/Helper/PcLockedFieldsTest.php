@@ -82,6 +82,13 @@ final class PcLockedFieldsTest extends TestCase
     }
 
     #[Test]
+    public function locksTheMembershipPlanningCenterKeeps(): void
+    {
+        self::assertContains('pc_membership', PcLockedFields::forItem((object) ['pc_person_id' => 42]));
+        self::assertNotContains('pc_membership', PcLockedFields::forItem((object) ['pc_person_id' => null]), 'A member entered by hand has it typed in.');
+    }
+
+    #[Test]
     public function treatsStringIdsAsIntegers(): void
     {
         // pc_person_id arrives as a string from the DB driver in some cases.

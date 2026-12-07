@@ -60,7 +60,6 @@ class MembersModel extends ListModel
                 'publish_up', 'a.publish_up',
                 'publish_down', 'a.publish_down',
                 'ul.name', 'linked_user',
-                'mstatus', 'a.mstatus',
                 'tag',
                 'level', 'c.level',
             ];
@@ -127,10 +126,6 @@ class MembersModel extends ListModel
             $this->getUserStateFromRequest($this->context . '.filter.level', 'filter_level', null, 'int')
         );
         $this->setState(
-            'filter.mstatus',
-            $this->getUserStateFromRequest($this->context . '.filter.mstatus', 'filter_mstatus', '', 'string')
-        );
-        $this->setState(
             'filter.visibility',
             $this->getUserStateFromRequest($this->context . '.filter.visibility', 'filter_visibility', '', 'cmd')
         );
@@ -162,7 +157,6 @@ class MembersModel extends ListModel
         $id .= ':' . $this->getState('filter.category_id');
         $id .= ':' . serialize($this->getState('filter.access'));
         $id .= ':' . $this->getState('filter.language');
-        $id .= ':' . $this->getState('filter.mstatus');
         $id .= ':' . $this->getState('filter.tag');
         $id .= ':' . $this->getState('filter.level');
         $id .= ':' . $this->getState('filter.visibility');
@@ -191,7 +185,7 @@ class MembersModel extends ListModel
                     $this->getState(
                         'list.select',
                         'a.id, a.name, a.lname, a.funitid, a.alias, a.checked_out, a.checked_out_time, a.catid, a.user_id'
-                        . ', a.published, a.access, a.created, a.created_by, a.ordering, a.featured, a.language, a.mstatus'
+                        . ', a.published, a.access, a.created, a.created_by, a.ordering, a.featured, a.language'
                         . ', a.image, a.publish_up, a.publish_down'
                         . ', a.display_in_directory, a.hidden_reason, a.pc_person_id, a.pc_membership, a.is_child'
                     )
@@ -284,7 +278,6 @@ class MembersModel extends ListModel
                     'a.ordering',
                     'a.featured',
                     'a.language',
-                    'a.mstatus',
                     'a.image',
                     'a.publish_up',
                     'a.publish_down',
@@ -365,11 +358,6 @@ class MembersModel extends ListModel
         // Filter on language.
         if ($language = $this->getState('filter.language')) {
             $query->where($db->quoteName('a.language') . ' = ' . $db->quote($language));
-        }
-
-        // Filter on member status.
-        if ($mstatus = $this->getState('filter.mstatus')) {
-            $query->where($db->quoteName('a.mstatus') . ' = ' . $db->quote($mstatus));
         }
 
         // Filter on directory visibility. "Visible" means a member would

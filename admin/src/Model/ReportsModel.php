@@ -58,7 +58,6 @@ class ReportsModel extends ListModel
                 'access', 'a.access',
                 'language', 'a.language',
                 'category_title', 'c.title',
-                'mstatus', 'a.mstatus',
             ];
         }
 
@@ -138,7 +137,6 @@ class ReportsModel extends ListModel
             $this->setState('filter.publish_date', true);
         }
 
-        $this->setState('filter.mstatus', $app->getInput()->get('filter_mstatus', $mergedParams->get('mstatus', '0')));
         $this->setState('filter.order', $app->getInput()->get('filter_order', $mergedParams->get('order', 'a.id')));
         $this->setState('params', $params);
     }
@@ -242,10 +240,6 @@ class ReportsModel extends ListModel
             $groups = implode(',', array_map('intval', $user->getAuthorisedViewLevels()));
             $query->where($db->quoteName('a.access') . ' IN (' . $groups . ')')
                 ->where($db->quoteName('c.access') . ' IN (' . $groups . ')');
-        }
-
-        if ($mstatus = $this->getState('filter.mstatus')) {
-            $query->where($db->quoteName('a.mstatus') . ' = ' . (int) $mstatus);
         }
 
         // Visibility gate (spec §17): exclude hidden (display_in_directory = 0)
