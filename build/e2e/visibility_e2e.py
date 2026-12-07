@@ -34,8 +34,8 @@ globals().update({k: ns[k] for k in ('sql', 't', 'php', 'link', 'REMOVE', 'admin
 
 USERS = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-lea', 'vz-sam')
 ALIASES = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-dee', 'vz-sam', 'vz-eve', 'vz-fay', 'vz-gus', 'vz-hal', 'vz-ivy', 'vz-kit', 'vz-lou', 'vz-mo', 'vz-ned')
-HOUSEHOLDS = ('vz-h1', 'vz-h2', 'vz-h3', 'vz-h4', 'vz-h5', 'vz-h6', 'vz-h7', 'vz-h8')
-EMPTIED_PC, KEPT_PC = 990777, 990778
+HOUSEHOLDS = ('vz-h1', 'vz-h2', 'vz-h3', 'vz-h4', 'vz-h5', 'vz-h6', 'vz-h7', 'vz-h8', 'vz-h9')
+EMPTIED_PC, KEPT_PC, NEW_PC = 990777, 990778, 990779
 FINDER = "type = 'plugin' AND ((folder = 'finder' AND element = 'cwmconnect') OR (folder = 'content' AND element = 'finder'))"
 SAM_PC = 990888
 ANN_EMAIL, ANN_PHONE, ANN_STREET = 'vz-ann-dir@example.com', '555-0142', '42 Quince Lane'
@@ -54,6 +54,18 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseHouseholdRepositor
 
 $households = new DatabaseHouseholdRepository($db, new CachedHouseholdPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'));
 echo json_encode(['removed' => $households->deleteEmpty()]);
+"""
+
+UPSERT = r"""
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseHouseholdRepository;
+use Joomla\CMS\Component\ComponentHelper;
+
+[$script, $kept, $new] = $argv;
+$level      = (int) ComponentHelper::getParams('com_cwmconnect')->get('member_access', 2);
+$households = new DatabaseHouseholdRepository($db, null, $level);
+$households->upsertByPcHouseholdId(['pc_household_id' => (int) $kept, 'name' => 'Kept household']);
+$households->upsertByPcHouseholdId(['pc_household_id' => (int) $new, 'name' => 'New household', 'alias' => 'vz-h9']);
+echo json_encode(['level' => $level]);
 """
 
 SYNC_ONE = r"""
@@ -442,6 +454,14 @@ try:
     check('... with its family photo, the photo\'s web copies and its print thumbnail',
           ctr('bash', '-c', 'ls ' + ' '.join(files) + ' 2>/dev/null') == '', ctr('bash', '-c', 'ls ' + ' '.join(files) + ' 2>/dev/null'))
     check('a household whose one member is unpublished stays, as does one an administrator added by hand', {'vz-h7', 'vz-h8'} <= left, str(sorted(left)))
+
+    print('== households get the member view level, not Public')
+    out, _ = php(UPSERT, KEPT_PC, NEW_PC)
+    levels = dict(sql(f"SELECT pc_household_id, access FROM {t('cwmconnect_familyunit')} WHERE pc_household_id IN ({KEPT_PC}, {NEW_PC})"))
+    check('the sync gives a household it makes the member view level, and moves one it already had to it',
+          levels.get(str(NEW_PC)) == str(out['level']) and levels.get(str(KEPT_PC)) == str(out['level']), f"{levels}, level {out['level']}")
+    f = admin.form(SITE + '/administrator/index.php?option=com_cwmconnect&task=familyunit.add', lambda f: f.attrs.get('name') == 'adminForm')
+    check('a household added by hand starts at it too', f.get('jform[access]') == str(out['level']), f"{f.get('jform[access]')!r}")
 
     print('== the vCard option is respected')
     params("'$.allow_vcard', '0'")
