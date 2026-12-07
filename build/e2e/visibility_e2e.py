@@ -407,6 +407,7 @@ try:
     name, text = pdf_of(who['vz-cal'])
     check("Cal's PDF is an ordinary copy, without anyone's hidden details", 'staff' not in name and 'STAFF COPY' not in text
           and not any(x in text for x in (ANN_EMAIL, ANN_PHONE, ANN_STREET)), name)
+    check('... and its pages say it is for member use only, and number themselves', 'For member use only' in text and 'Page 1' in text)
     check('... nor the adult who hid herself, nor the Viziers\' children', not any(x in text for x in ('Kitzia', 'Deirdra Hidden', 'Louvain')),
           str([x for x in ('Kitzia', 'Deirdra Hidden', 'Louvain') if x in text]))
     name, text = pdf_of(who['vz-bob'])
@@ -414,6 +415,7 @@ try:
           str([x for x in ('Kitzia', 'Louvain') if x not in text]))
     name, text = pdf_of(who['vz-lea'])
     check("Lea's PDF says STAFF COPY, by name and on its pages", 'staff-copy' in name and 'STAFF COPY' in text, name)
+    check('... and that it is for church staff only', 'For church staff only' in text and 'For member use only' not in text)
     check('... and has everyone, hidden details included', all(x in text for x in (ANN_PHONE, 'Kitzia', 'Deirdra Hidden', 'Louvain')),
           str([x for x in (ANN_PHONE, 'Kitzia', 'Deirdra Hidden', 'Louvain') if x not in text]))
 
@@ -435,9 +437,14 @@ try:
     check('the copy for members leaves out the children and the adult who hid herself, as Cal\'s PDF does',
           'Vizier' in text and not any(x in text for x in ('Kitzia', 'Louvain', 'Deirdra Hidden')),
           str([x for x in ('Kitzia', 'Louvain', 'Deirdra Hidden') if x in text]))
+    check('... and says on every page that it is for member use only, when it was printed, and how many it lists',
+          'For member use only' in text and 'Printed ' in text and 'Page 1' in text and re.search(r'\b\d+ members?\b', text) is not None
+          and 'STAFF COPY' not in text, text[:160])
     text = print_of(admin, staff=True)
     check('the staff copy has them all', all(x in text for x in ('Kitzia', 'Louvain', 'Deirdra Hidden')),
           str([x for x in ('Kitzia', 'Louvain', 'Deirdra Hidden') if x not in text]))
+    check('... and says it is a staff copy, for church staff only', 'STAFF COPY' in text and 'For church staff only' in text
+          and '{STAFF COPY}' not in text)
 
     print('== the sync deletes the Planning Center households it left empty')
     h6, h7, h8 = household('vz-h6', 'Emptied household', f'{EMPTIED_PC}.jpg'), household('vz-h7', 'Kept household'), household('vz-h8', 'Hand-made household')

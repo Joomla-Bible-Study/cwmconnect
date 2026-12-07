@@ -199,6 +199,12 @@ class PdfView extends BaseHtmlView
                 $mpdf->SetHeader('|' . Text::_('COM_CWMCONNECT_PDF_STAFF_COPY') . '|');
             }
 
+            // Every page says who it is for, as a printed directory does.
+            $mpdf->SetFooter(
+                '|' . Text::_($viewer->seesAll ? 'COM_CWMCONNECT_PDF_STAFF_ONLY' : 'COM_CWMCONNECT_PDF_MEMBERS_ONLY')
+                . '|' . Text::sprintf('COM_CWMCONNECT_PDF_PAGE', '{PAGENO}'),
+            );
+
             $mpdf->WriteHTML($html);
         } catch (\Mpdf\MpdfException $e) {
             throw new \RuntimeException(Text::sprintf('COM_CWMCONNECT_PDF_ERROR_RENDER', $e->getMessage()), 500);
