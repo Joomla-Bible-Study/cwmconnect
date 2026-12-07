@@ -10,7 +10,9 @@
 \defined('_JEXEC') or die;
 
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
+use CWM\Component\Cwmconnect\Administrator\Service\Invitations\Invitations;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\DatabaseMemberPairing;
+use CWM\Component\Cwmconnect\Administrator\Service\Requests\DirectoryRequests;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
 use CWM\Plugin\User\Cwmconnect\Extension\Cwmconnect;
 use Joomla\CMS\Extension\PluginInterface;
@@ -40,6 +42,8 @@ return new class implements ServiceProviderInterface {
                     (array) PluginHelper::getPlugin('user', 'cwmconnect'),
                     $pairing,
                     new FeedTokenService($db),
+                    new DirectoryRequests($db),
+                    new Invitations($db),
                 );
                 $plugin->setApplication(Factory::getApplication());
 

@@ -24,6 +24,6 @@ $adminLink = $this->adminEmail !== ''
 	<h1><?php echo Text::_('COM_CWMCONNECT_MYPROFILE_HEADING'); ?></h1>
 
 	<div class="alert alert-info" role="status">
-		<?php echo Text::sprintf('COM_CWMCONNECT_MYPROFILE_PLACEHOLDER_BODY', $adminLink); ?>
+		<?php echo Text::sprintf('COM_CWMCONNECT_MYPROFILE_PLACEHOLDER_BODY', htmlspecialchars($this->directoryUrl, ENT_QUOTES, 'UTF-8'), $adminLink); ?>
 	</div>
 </div>

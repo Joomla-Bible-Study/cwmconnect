@@ -54,6 +54,10 @@ class Dispatcher extends ComponentDispatcher
         // It grants nothing by being visible — the controller still requires a
         // session and the correct code.
         ['view' => 'redeem', 'format' => 'html'],
+        // An invitation's link is for someone who isn't a member yet, often
+        // without an account. The page shows an entry only for a link that
+        // still works, and changes nothing by being opened.
+        ['view' => 'invitation', 'format' => 'html'],
     ];
 
     /**
@@ -77,6 +81,9 @@ class Dispatcher extends ComponentDispatcher
         // the wall would otherwise reject. RedeemController does its own
         // session + CSRF + rate-limit checks.
         'redeem.submit',
+        // The invitation page's form posts here. InvitationController checks
+        // the CSRF token and the invitation itself before changing anything.
+        'invitation.accept',
     ];
 
     #[\Override]
@@ -142,14 +149,20 @@ class Dispatcher extends ComponentDispatcher
         $input  = $this->input;
         $view   = (string) $input->getCmd('view', '');
         $format = (string) $input->getCmd('format', 'html');
+        $task   = (string) $input->getCmd('task', '');
 
-        foreach (self::PUBLIC_ROUTES as $route) {
-            if ($route['view'] === $view && $route['format'] === $format) {
-                return false;
+        // A task decides what runs, whatever the view says, so a public view
+        // is exempt only when no task comes with it. Tasks are exempt only by
+        // name, below.
+        if ($task === '') {
+            foreach (self::PUBLIC_ROUTES as $route) {
+                if ($route['view'] === $view && $route['format'] === $format) {
+                    return false;
+                }
             }
         }
 
-        if (\in_array((string) $input->getCmd('task', ''), self::PUBLIC_TASKS, true)) {
+        if (\in_array($task, self::PUBLIC_TASKS, true)) {
             return false;
         }
 

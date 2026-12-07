@@ -11,10 +11,12 @@
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Service\Search\FinderSearchIndex;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Table\Table;
+use Joomla\Database\ParameterType;
 
 /**
  * Script file for com_cwmconnect.
@@ -116,6 +118,10 @@ class Com_cwmconnectInstallerScript
             $this->removePublicExports();
         }
 
+        if ($route === 'update') {
+            $this->removeChildrenFromSearch();
+        }
+
         if ($route === 'install') {
             Factory::getApplication()->enqueueMessage(
                 'CWM Connect 2.0.0 has been installed successfully.',
@@ -157,6 +163,67 @@ class Com_cwmconnectInstallerScript
         }
 
         @rmdir($folder);
+    }
+
+    /**
+     * Take children out of Smart Search. Earlier versions indexed them like
+     * every other member, but a child is shown only to their own household,
+     * and the index serves everyone who searches. Removing an entry that
+     * isn't there changes nothing, so this runs on every update.
+     *
+     * The member search plugin does the removing, so with the plugin off
+     * nothing is removed. Whatever is still in the index afterwards is named
+     * in a warning that says to rebuild the index, as is any failure here,
+     * which must not fail the update.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function removeChildrenFromSearch(): void
+    {
+        $rebuild = ' Open Smart Search and select Clear Index, then Index.';
+
+        try {
+            $db    = Factory::getContainer()->get('DatabaseDriver');
+            $query = $db->createQuery()
+                ->select($db->quoteName('id'))
+                ->from($db->quoteName('#__cwmconnect_details'))
+                ->where($db->quoteName('is_child') . ' = 1');
+
+            $children = array_map('intval', $db->setQuery($query)->loadColumn());
+
+            if ($children === []) {
+                return;
+            }
+
+            if (class_exists(FinderSearchIndex::class)) {
+                new FinderSearchIndex($db)->membersRemoved($children);
+            }
+
+            $query = $db->createQuery()
+                ->select('COUNT(*)')
+                ->from($db->quoteName('#__finder_links'))
+                ->whereIn(
+                    $db->quoteName('url'),
+                    array_map(static fn(int $id): string => 'index.php?option=com_cwmconnect&view=member&id=' . $id, $children),
+                    ParameterType::STRING,
+                );
+
+            $left = (int) $db->setQuery($query)->loadResult();
+
+            if ($left > 0) {
+                Factory::getApplication()->enqueueMessage(
+                    \sprintf('Smart Search still lists %d children, which it no longer should.', $left) . $rebuild,
+                    'warning'
+                );
+            }
+        } catch (\Throwable $e) {
+            Factory::getApplication()->enqueueMessage(
+                'Children could not be taken out of Smart Search: ' . $e->getMessage() . $rebuild,
+                'warning'
+            );
+        }
     }
 
     /**

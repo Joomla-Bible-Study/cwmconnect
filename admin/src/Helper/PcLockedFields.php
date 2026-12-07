@@ -31,6 +31,8 @@ namespace CWM\Component\Cwmconnect\Administrator\Helper;
  *  - Identity / contact / address / dates / gender → locked when
  *    `pc_person_id` is set (PC owns the data).
  *  - `funitid` (household) → locked when linked: the household comes from PC.
+ *  - `pc_membership` → locked when linked: the membership is PC's. A member
+ *    entered by hand has theirs typed in.
  *  - `image` → locked when `pc_person_id` is set (Phase E owns the avatar
  *    cache; a future photo override would bypass this lock through a
  *    different column).
@@ -69,6 +71,7 @@ final class PcLockedFields
         'gender',
         'funitid',
         'image',
+        'pc_membership',
     ];
 
     /**

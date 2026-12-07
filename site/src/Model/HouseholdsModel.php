@@ -23,19 +23,23 @@ use Joomla\Database\QueryInterface;
 
 /**
  * Phase G: paginated household list. Each row is a `#__cwmconnect_familyunit`
- * joined to a count of its visible members (display_in_directory=1).
- *
- * Households whose ALL members are hidden (children-only, or every adult
- * opted out) still appear in the count but render as empty in the
- * template. We don't filter them at query time because doing so couples
- * the visibility rule to the SQL — keeping it in the template lets the
- * household-aware variants (same-household viewers seeing kids' names)
- * grow without rewriting the model.
+ * with a count of the members the viewer finds by following it to the members
+ * list: published adults who show themselves in the directory, and, for church
+ * leadership, those who hid themselves too. A household with none of them, such
+ * as one whose every member is hidden or gone, isn't listed at all, so its name
+ * isn't shown either.
  *
  * @since  __DEPLOY_VERSION__
  */
 class HouseholdsModel extends ListModel
 {
+    /**
+     * Who the list is for, worked out once.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    private ?DirectoryViewer $viewer = null;
+
     public function __construct($config = [])
     {
         if (empty($config['filter_fields'])) {
@@ -67,6 +71,15 @@ class HouseholdsModel extends ListModel
         $db    = $this->getDatabase();
         $query = $db->createQuery();
 
+        // The members MembersModel lists for this viewer: children never, and
+        // members who hid themselves only for church leadership.
+        $listed = ' FROM ' . $db->quoteName('#__cwmconnect_details', 'm')
+            . ' WHERE ' . $db->quoteName('m.funitid') . ' = ' . $db->quoteName('a.id')
+            . ' AND ' . $db->quoteName('m.published') . ' = 1'
+            . ' AND ' . $db->quoteName('m.is_child') . ' = 0'
+            . ($this->getViewer()->seesAll
+                ? '' : ' AND ' . $db->quoteName('m.display_in_directory') . ' = 1');
+
         $query->select([
             $db->quoteName('a.id'),
             $db->quoteName('a.name'),
@@ -74,13 +87,10 @@ class HouseholdsModel extends ListModel
             $db->quoteName('a.description'),
             $db->quoteName('a.image'),
         ])
-        ->select('(SELECT COUNT(*) FROM ' . $db->quoteName('#__cwmconnect_details', 'm')
-            . ' WHERE ' . $db->quoteName('m.funitid') . ' = ' . $db->quoteName('a.id')
-            . ' AND ' . $db->quoteName('m.published') . ' = 1'
-            . ' AND ' . $db->quoteName('m.display_in_directory') . ' = 1) AS '
-            . $db->quoteName('visible_count'))
+        ->select('(SELECT COUNT(*)' . $listed . ') AS ' . $db->quoteName('visible_count'))
         ->from($db->quoteName('#__cwmconnect_familyunit', 'a'))
-        ->where($db->quoteName('a.published') . ' = 1');
+        ->where($db->quoteName('a.published') . ' = 1')
+        ->where('EXISTS (SELECT 1' . $listed . ')');
 
         $search = (string) $this->getState('filter.search');
 
@@ -121,7 +131,7 @@ class HouseholdsModel extends ListModel
             $db     = $this->getDatabase();
             $hidden = new DirectoryPrivacy($db)->hiddenHouseholdPhotos(
                 array_map(static fn(object $item): int => (int) $item->id, $items),
-                DirectoryViewer::forUser($this->getCurrentUser(), $db),
+                $this->getViewer(),
             );
 
             foreach ($items as $item) {
@@ -132,5 +142,17 @@ class HouseholdsModel extends ListModel
         }
 
         return $this->cache[$store] = $items;
+    }
+
+    /**
+     * Who the list is for.
+     *
+     * @return  DirectoryViewer
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function getViewer(): DirectoryViewer
+    {
+        return $this->viewer ??= DirectoryViewer::forUser($this->getCurrentUser(), $this->getDatabase());
     }
 }

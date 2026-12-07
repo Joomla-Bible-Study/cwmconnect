@@ -35,8 +35,8 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
 
     /**
      * Column defaults for an inserted family-unit row. Covers the NOT NULL
-     * columns that carry no SQL default, and publishes the household at the
-     * public access level so the directory can group it immediately.
+     * columns that carry no SQL default, and publishes the household so the
+     * directory can group it immediately.
      *
      * @var array<string, mixed>
      * @since __DEPLOY_VERSION__
@@ -49,15 +49,23 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
         'params'      => '',
         'published'   => 1,
         'language'    => '*',
-        'access'      => 1,
     ];
 
     /**
-     * @param   DatabaseInterface  $db  Component database driver.
+     * @param   DatabaseInterface           $db      Component database driver.
+     * @param   CachedHouseholdPhotos|null  $photos  The family photo cache, whose files
+     *                                               go with a deleted household.
+     * @param   int                         $access  The member view level (Options), which
+     *                                               every household gets, as every member
+     *                                               does, at each sync.
      *
      * @since   __DEPLOY_VERSION__
      */
-    public function __construct(private readonly DatabaseInterface $db) {}
+    public function __construct(
+        private readonly DatabaseInterface $db,
+        private readonly ?CachedHouseholdPhotos $photos = null,
+        private readonly int $access = 2,
+    ) {}
 
     public function upsertByPcHouseholdId(array $fields): int
     {
@@ -70,13 +78,15 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
         $now        = gmdate('Y-m-d H:i:s');
         $existingId = $this->findRowIdByHouseholdId($pcHouseholdId);
 
-        // Update touches only the name + sync stamp, leaving alias (SEF-stable)
-        // and published (an admin may have unpublished it) untouched. The row
-        // must be a variable: updateObject() takes it by reference.
+        // Update touches only the name, the access level and the sync stamp,
+        // leaving alias (SEF-stable) and published (an admin may have
+        // unpublished it) untouched. The row must be a variable: updateObject()
+        // takes it by reference.
         if ($existingId !== null) {
             $row = (object) [
                 'id'                => $existingId,
                 'name'              => (string) $fields['name'],
+                'access'            => $this->access,
                 'pc_last_synced_at' => $now,
                 'modified'          => $now,
             ];
@@ -90,6 +100,7 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
             'pc_household_id'   => $pcHouseholdId,
             'name'              => (string) $fields['name'],
             'alias'             => (string) ($fields['alias'] ?? ''),
+            'access'            => $this->access,
             'pc_last_synced_at' => $now,
             'created'           => $now,
             'modified'          => $now,
@@ -127,6 +138,36 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
             ->bind(':householdId', $pcHouseholdId, ParameterType::INTEGER);
 
         $this->db->setQuery($query)->execute();
+    }
+
+    public function deleteEmpty(): int
+    {
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName(['f.id', 'f.pc_household_id', 'f.image']))
+            ->from($this->db->quoteName(self::TABLE, 'f'))
+            ->where($this->db->quoteName('f.pc_household_id') . ' IS NOT NULL')
+            ->where('NOT EXISTS (SELECT 1 FROM ' . $this->db->quoteName('#__cwmconnect_details', 'm')
+                . ' WHERE ' . $this->db->quoteName('m.funitid') . ' = ' . $this->db->quoteName('f.id') . ')');
+
+        $rows = $this->db->setQuery($query)->loadObjectList() ?: [];
+
+        if ($rows === []) {
+            return 0;
+        }
+
+        $query = $this->db->createQuery()
+            ->delete($this->db->quoteName(self::TABLE))
+            ->whereIn($this->db->quoteName('id'), array_map(static fn(object $row): int => (int) $row->id, $rows));
+
+        $this->db->setQuery($query)->execute();
+
+        // A family photo is personal data too, and only a cache: a household
+        // that comes back gets it downloaded again.
+        foreach ($rows as $row) {
+            $this->photos?->forget((int) $row->pc_household_id, (string) ($row->image ?? ''));
+        }
+
+        return \count($rows);
     }
 
     /**

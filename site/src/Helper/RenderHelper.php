@@ -111,143 +111,6 @@ class RenderHelper
     }
 
     /**
-     * Load every member tied to a family unit, optionally filtered to a single
-     * family position.
-     *
-     * @param   int     $fuId      Family unit id.
-     * @param   string  $fm        Target family position; ignored when $children is true.
-     * @param   bool    $children  When true, keep all members instead of filtering by $fm.
-     *
-     * @return  array<int, \stdClass>
-     *
-     * @since   2.0.0
-     */
-    public function getFamilyMembers(int $fuId, string $fm = '2', bool $children = false): array
-    {
-        $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->createQuery()
-            ->select('members.*')
-            ->from($db->quoteName('#__cwmconnect_details', 'members'))
-            ->where($db->quoteName('members.funitid') . ' = ' . (int) $fuId)
-            ->order($db->quoteName('members.name') . ' DESC');
-
-        $items = $db->setQuery($query)->loadObjectList();
-
-        foreach ($items as $i => $item) {
-            $params        = new Registry();
-            $params->loadString($item->params);
-            $item->params = $params;
-
-            $attribs       = new Registry();
-            $attribs->loadString($item->attribs);
-            $item->attribs = $attribs;
-
-            if ((int) $item->attribs->get('familypostion') !== (int) $fm && !$children) {
-                unset($items[$i]);
-            }
-        }
-
-        return array_values($items);
-    }
-
-    /**
-     * Build the comma/and-separated string of children for a family.
-     *
-     * @param   int|array<int, \stdClass>  $families         Family unit id or an already-loaded member list.
-     * @param   bool                       $from             When true, render plain names; otherwise link them.
-     * @param   string|null                $oldChildrenRc    Trailing free-form text.
-     *
-     * @return  string
-     *
-     * @since   2.0.0
-     */
-    public function getChildren(int|array $families, bool $from = false, ?string $oldChildrenRc = null): string
-    {
-        if (is_int($families)) {
-            $families = $this->getFamilyMembers($families, '2', true);
-        }
-
-        if (!is_array($families)) {
-            $families = [0 => $families];
-        }
-
-        $n    = \count($families);
-        $i    = $n;
-        $name = '';
-
-        foreach ($families as $member) {
-            if (!isset($member->attribs) || (int) $member->attribs->get('familypostion') !== 2) {
-                $i--;
-                continue;
-            }
-
-            if (($n === $i && $n < 2) || ($n === 2 && $n === $i)) {
-                $name .= $this->getMemberStatus($member, $from) . ' ';
-            } elseif ($n > 2 && $i > 1) {
-                $name .= $this->getMemberStatus($member, $from) . ', ';
-            } elseif ($i === 1 && $n >= 2) {
-                $name .= '&amp; ' . $this->getMemberStatus($member, $from);
-            }
-
-            $i--;
-        }
-
-        if ($name === '' && empty($oldChildrenRc)) {
-            return '';
-        }
-
-        return '<span class="jicons-text">' . Text::_('COM_CWMCONNECT_CHILDREN') . ': </span>'
-            . ($name !== '' ? $name . ' ' : '') . ($oldChildrenRc ?? '');
-    }
-
-    /**
-     * Resolve a member's spouse by walking the family.
-     *
-     * @param   int   $fuId            Family unit id.
-     * @param   int   $familyPosition  Family position of the querying member.
-     * @param   bool  $from            When true, render plain name; otherwise link.
-     *
-     * @return  string
-     *
-     * @since   2.0.0
-     */
-    public function getSpouse(int $fuId, int $familyPosition, bool $from = false): string
-    {
-        $fm      = $familyPosition === 1 ? '0' : '1';
-        $members = $this->getFamilyMembers($fuId, $fm);
-        $spouse  = '';
-
-        foreach ($members as $member) {
-            $spouse = $this->getMemberStatus($member, $from);
-        }
-
-        return $spouse;
-    }
-
-    /**
-     * Render the link / plain name for a member according to their mstatus.
-     *
-     * @param   object  $member  Member record.
-     * @param   bool    $from    When true, render plain name; otherwise link.
-     *
-     * @return  string
-     *
-     * @since   2.0.0
-     */
-    public function getMemberStatus(object $member, bool $from = false): string
-    {
-        $href = 'index.php?option=com_cwmconnect&view=profile&id=' . (int) $member->id;
-        $name = $member->name;
-
-        return match ((string) $member->mstatus) {
-            '0', '1' => $from ? $name : '<a href="' . $href . '">' . $name . '</a>',
-            '2'      => $from ? $name : '<a href="' . $href . '">( ' . $name . ' )</a>',
-            '3'      => $from ? $name : '<span style="color: gray;"><a href="' . $href . '">( ' . $name . ' )</a></span>',
-            default  => '',
-        };
-    }
-
-    /**
      * @return  int  Bootstrap span width for the requested row count.
      * @since   2.0.0
      */
@@ -354,7 +217,10 @@ class RenderHelper
             // a category's access applies only to those in one.
             ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
             ->where('(a.catid = 0 OR c.access IN (' . $groups . '))')
-            ->where('a.published = 1');
+            ->where('a.published = 1')
+            // Children's birthdays are left out: a child is shown only to
+            // their own household, and this list is shown to every member.
+            ->where('a.is_child = 0');
 
         $this->applyCategoryStateJoins($query, $db);
 

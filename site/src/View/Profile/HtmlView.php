@@ -15,12 +15,15 @@ namespace CWM\Component\Cwmconnect\Site\View\Profile;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Service\Requests\DirectoryRequests;
 use CWM\Component\Cwmconnect\Site\Helper\HouseholdVisibility;
 use CWM\Component\Cwmconnect\Site\Model\ProfileModel;
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
+use Joomla\Database\DatabaseInterface;
 
 /**
  * Phase 0: single-member public profile (the v2 replacement for the legacy
@@ -82,6 +85,23 @@ class HtmlView extends BaseHtmlView
     public bool $showVcard = false;
 
     /**
+     * What the viewer may ask the church office about this entry
+     * (DirectoryRequests::TYPE_HIDE, TYPE_LINK).
+     *
+     * @var    list<string>
+     * @since  __DEPLOY_VERSION__
+     */
+    public array $requestOffers = [];
+
+    /**
+     * The kinds of request the viewer has waiting about this entry.
+     *
+     * @var    list<string>
+     * @since  __DEPLOY_VERSION__
+     */
+    public array $pendingRequests = [];
+
+    /**
      * Render the profile.
      *
      * @param   string|null  $tpl  The template name.
@@ -125,6 +145,13 @@ class HtmlView extends BaseHtmlView
         $params = ComponentHelper::getParams('com_cwmconnect');
 
         $this->showVcard = (bool) $params->get('allow_vcard', 0);
+
+        $this->requestOffers = DirectoryRequests::offers((int) ($item->user_id ?? 0), $viewerUserId, $model->getViewer()->memberIds !== []);
+
+        if ($this->requestOffers !== []) {
+            $this->pendingRequests = new DirectoryRequests(Factory::getContainer()->get(DatabaseInterface::class))
+                ->pendingTypes($viewerUserId, (int) $item->id);
+        }
 
         if ((bool) $params->get('show_email_form', 0) && trim((string) ($item->email_to ?? '')) !== '') {
             $this->enquiryForm = $model->getForm() ?: null;

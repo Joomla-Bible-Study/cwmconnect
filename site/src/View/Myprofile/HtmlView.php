@@ -21,6 +21,7 @@ use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
+use Joomla\CMS\Router\Route;
 
 /**
  * Phase H: self-service portal HTML view.
@@ -50,6 +51,14 @@ class HtmlView extends BaseHtmlView
 
     /** @var string mailto: admin contact for the unpaired placeholder. */
     protected string $adminEmail = '';
+
+    /**
+     * Where an unlinked account finds its entry, to ask for it to be linked.
+     *
+     * @var    string
+     * @since  __DEPLOY_VERSION__
+     */
+    protected string $directoryUrl = '';
 
     /**
      * Current user's live map feeds, each tagged with a computed status.
@@ -95,7 +104,10 @@ class HtmlView extends BaseHtmlView
         $this->item = $model->getItemForCurrentUser();
 
         if ($this->item === false) {
-            $this->adminEmail = (string) ComponentHelper::getParams('com_cwmconnect')->get(
+            // This page is behind the directory's wall, so whoever sees it can
+            // look themselves up there.
+            $this->directoryUrl = Route::_('index.php?option=com_cwmconnect&view=members');
+            $this->adminEmail   = (string) ComponentHelper::getParams('com_cwmconnect')->get(
                 'admin_contact_email',
                 (string) Factory::getApplication()->get('mailfrom', ''),
             );

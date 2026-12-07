@@ -101,8 +101,10 @@ class ProfileModel extends FormModel
     }
 
     /**
-     * Load the target member, or false when not found / not directory-visible,
-     * with what the viewer may not see blanked ({@see DirectoryPrivacy}).
+     * Load the target member, or false when not found or not visible to the
+     * viewer (a child is visible only to their household and church
+     * leadership), with what the viewer may not see blanked
+     * ({@see DirectoryPrivacy}).
      *
      * @param   integer|null  $pk  Optional member id (defaults to state).
      *
@@ -149,6 +151,7 @@ class ProfileModel extends FormModel
                 $db->quoteName('a.user_id'),
                 $db->quoteName('a.hidden_fields'),
                 $db->quoteName('a.display_in_directory'),
+                $db->quoteName('a.is_child'),
                 $db->quoteName('fu.name', 'household_name'),
             ])
             ->from($db->quoteName('#__cwmconnect_details', 'a'))
@@ -162,7 +165,8 @@ class ProfileModel extends FormModel
 
         // A member who hid themselves is still there for church leadership,
         // themselves and their household, as their household cards already are.
-        if (!$item || ((int) $item->display_in_directory !== 1 && !$viewer->seesAllOf($item))) {
+        // So is a child, whom nobody else sees.
+        if (!$item || (((int) $item->display_in_directory !== 1 || (int) $item->is_child === 1) && !$viewer->seesAllOf($item))) {
             return false;
         }
 

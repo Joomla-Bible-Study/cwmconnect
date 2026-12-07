@@ -86,8 +86,8 @@ class PdfView extends BaseHtmlView
 
         if ($presenter->pdfLayout === 'family') {
             // Children are kept out of the individual listing (MembersModel filters
-            // is_child = 0) but belong under their family here. Pull the children
-            // of the households already on the page and merge them in.
+            // is_child = 0), but their own household and church leadership see
+            // them under their family, as on the household's profile pages.
             $items            = array_merge($items, $this->loadHouseholdChildren($items, $viewer));
             $presenter->items = $items;
 
@@ -199,6 +199,12 @@ class PdfView extends BaseHtmlView
                 $mpdf->SetHeader('|' . Text::_('COM_CWMCONNECT_PDF_STAFF_COPY') . '|');
             }
 
+            // Every page says who it is for, as a printed directory does.
+            $mpdf->SetFooter(
+                '|' . Text::_($viewer->seesAll ? 'COM_CWMCONNECT_PDF_STAFF_ONLY' : 'COM_CWMCONNECT_PDF_MEMBERS_ONLY')
+                . '|' . Text::sprintf('COM_CWMCONNECT_PDF_PAGE', '{PAGENO}'),
+            );
+
             $mpdf->WriteHTML($html);
         } catch (\Mpdf\MpdfException $e) {
             throw new \RuntimeException(Text::sprintf('COM_CWMCONNECT_PDF_ERROR_RENDER', $e->getMessage()), 500);
@@ -222,9 +228,9 @@ class PdfView extends BaseHtmlView
      * can list them under their family. Restricting to those households avoids
      * surfacing a child as a lone directory entry.
      *
-     * Children follow members' choices like everyone else: one who hid
-     * themselves is left out, and hidden details are blanked, unless the
-     * viewer sees past them.
+     * A child is listed only for their own household and church leadership,
+     * the viewers who see them on the website; for everyone else the family
+     * shows its adults only.
      *
      * @param   list<object>     $adults
      * @param   DirectoryViewer  $viewer  Who the PDF is for.
@@ -259,7 +265,7 @@ class PdfView extends BaseHtmlView
 
         $children = array_values(array_filter(
             $db->setQuery($query)->loadObjectList() ?: [],
-            static fn(object $child): bool => (int) $child->display_in_directory === 1 || $viewer->seesAllOf($child),
+            static fn(object $child): bool => $viewer->seesAllOf($child),
         ));
 
         new DirectoryPrivacy($db)->apply($children, $viewer);

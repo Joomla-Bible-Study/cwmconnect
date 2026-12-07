@@ -58,7 +58,6 @@ class ReportsModel extends ListModel
                 'access', 'a.access',
                 'language', 'a.language',
                 'category_title', 'c.title',
-                'mstatus', 'a.mstatus',
             ];
         }
 
@@ -138,7 +137,6 @@ class ReportsModel extends ListModel
             $this->setState('filter.publish_date', true);
         }
 
-        $this->setState('filter.mstatus', $app->getInput()->get('filter_mstatus', $mergedParams->get('mstatus', '0')));
         $this->setState('filter.order', $app->getInput()->get('filter_order', $mergedParams->get('order', 'a.id')));
         $this->setState('params', $params);
     }
@@ -244,10 +242,6 @@ class ReportsModel extends ListModel
                 ->where($db->quoteName('c.access') . ' IN (' . $groups . ')');
         }
 
-        if ($mstatus = $this->getState('filter.mstatus')) {
-            $query->where($db->quoteName('a.mstatus') . ' = ' . (int) $mstatus);
-        }
-
         // Visibility gate (spec §17): exclude hidden (display_in_directory = 0)
         // members unless an admin explicitly opted in via the print "Include
         // hidden" override. Mirrors the front-end models, which always filter
@@ -255,6 +249,10 @@ class ReportsModel extends ListModel
         // added and every published member is included.
         if (($visible = $this->getState('filter.display_in_directory')) !== null) {
             $query->where($db->quoteName('a.display_in_directory') . ' = ' . (int) $visible);
+        }
+
+        if (($child = $this->getState('filter.is_child')) !== null) {
+            $query->where($db->quoteName('a.is_child') . ' = ' . (int) $child);
         }
 
         // Members-only roster: restrict to official members (the configured PC
@@ -308,6 +306,14 @@ class ReportsModel extends ListModel
 
         if (!$includeHidden) {
             $this->setState('filter.display_in_directory', 1);
+
+            // The printed directory goes to the membership, who see a child
+            // only in their own household, so it leaves children out like the
+            // members who hid themselves. The other exports are the office's
+            // own and have no override, so they keep them.
+            if ($type === 'pdf') {
+                $this->setState('filter.is_child', 0);
+            }
         }
 
         // Members-only roster: when requested, restrict the export to the

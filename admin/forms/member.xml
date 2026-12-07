@@ -243,18 +243,10 @@
 			<option value="Male">COM_CWMCONNECT_MALE</option>
 			<option value="Female">COM_CWMCONNECT_FEMALE</option>
 		</field>
-		<field name="mstatus" type="list"
-		       label="COM_CWMCONNECT_FIELD_MEMBERSSTATUS_LABEL"
-		       description="COM_CWMCONNECT_FIELD_MEMBERSSTATUS_DESC"
-		       class="inputbox small"
-		       default="0">
-			<option value="0">COM_CWMCONNECT_ACTIVE_MEMBER</option>
-			<option value="1">COM_CWMCONNECT_INACTIVE</option>
-			<option value="2">COM_CWMCONNECT_ACTIVE_ATTENDEE</option>
-			<option value="3">COM_CWMCONNECT_NONE_MEMBER</option>
-			<option value="4">COM_CWMCONNECT_TRANSFERRED</option>
-			<option value="5">COM_CWMCONNECT_OTHER</option>
-		</field>
+		<field name="pc_membership" type="text"
+		       label="COM_CWMCONNECT_FIELD_MEMBERSHIP_LABEL"
+		       description="COM_CWMCONNECT_FIELD_MEMBERSHIP_DESC"
+		       class="inputbox" maxlength="50" size="30"/>
 	</fieldset>
 
 	<fieldset name="visibility" label="COM_CWMCONNECT_MEMBER_VISIBILITY_LABEL"
