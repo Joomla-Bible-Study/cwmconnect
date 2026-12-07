@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -206,13 +207,13 @@ def pdf_of(c):
 
 
 def text_of(body):
-    """The words of a PDF."""
+    """The words of a PDF, with its ligatures ("ﬀ") spelt out."""
     with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as fh:
         fh.write(body)
         path = fh.name
     text = subprocess.run(['pdftotext', '-layout', path, '-'], capture_output=True, text=True).stdout
     os.remove(path)
-    return ' '.join(text.split())
+    return ' '.join(unicodedata.normalize('NFKC', text).split())
 
 
 def print_of(c, staff):
@@ -435,14 +436,16 @@ try:
     print("== the administrator's printed directory")
     text = print_of(admin, staff=False)
     check('the copy for members leaves out the children and the adult who hid herself, as Cal\'s PDF does',
-          'Vizier' in text and not any(x in text for x in ('Kitzia', 'Louvain', 'Deirdra Hidden')),
+          'VIZIER, Ann' in text and not any(x in text for x in ('Kitzia', 'Louvain', 'Deirdra Hidden')),
           str([x for x in ('Kitzia', 'Louvain', 'Deirdra Hidden') if x in text]))
+    check("... and none of the details Ann or her household hide", not any(x in text for x in (ANN_PHONE, ANN_STREET, 'vz-ann-', BOB_PHONE, BOB_STREET)),
+          str([x for x in (ANN_PHONE, ANN_STREET, 'vz-ann-', BOB_PHONE, BOB_STREET) if x in text]))
     check('... and says on every page that it is for member use only, when it was printed, and how many it lists',
           'For member use only' in text and 'Printed ' in text and 'Page 1' in text and re.search(r'\b\d+ members?\b', text) is not None
           and 'STAFF COPY' not in text, text[:160])
     text = print_of(admin, staff=True)
-    check('the staff copy has them all', all(x in text for x in ('Kitzia', 'Louvain', 'Deirdra Hidden')),
-          str([x for x in ('Kitzia', 'Louvain', 'Deirdra Hidden') if x not in text]))
+    check('the staff copy has them all, with the details they hide', all(x in text for x in ('Kitzia', 'Louvain', 'Deirdra Hidden', ANN_PHONE, BOB_PHONE)),
+          str([x for x in ('Kitzia', 'Louvain', 'Deirdra Hidden', ANN_PHONE, BOB_PHONE) if x not in text]))
     check('... and says it is a staff copy, for church staff only', 'STAFF COPY' in text and 'For church staff only' in text
           and '{STAFF COPY}' not in text)
 

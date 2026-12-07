@@ -16,6 +16,8 @@ namespace CWM\Component\Cwmconnect\Administrator\Helper;
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoThumbnailer;
+use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
+use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Helper\PhotoAccess;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfFonts;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
@@ -434,6 +436,20 @@ class ReportbuildHelper
 
             $presenter->families = $families;
         }
+
+        // The copy for members shows what the general membership sees of each
+        // member: their own and their household's choices are applied, and a
+        // household photo goes when anyone in it hides their own, as in a
+        // member's PDF. The staff copy shows everything.
+        if (!$includeHidden) {
+            $privacy = new DirectoryPrivacy($this->db);
+            $privacy->apply($presenter->items, new DirectoryViewer());
+
+            foreach ($privacy->hiddenHouseholdPhotos(array_keys($presenter->families), new DirectoryViewer()) as $household) {
+                $presenter->families[$household]->image = '';
+            }
+        }
+
         // Admin print carries the title/date in the running header + footer
         // (SetHeader/SetFooter below), so suppress the duplicate body title.
         $presenter->showTitleBlock     = false;
