@@ -178,6 +178,11 @@
         "outputDir": "build/dist",
         "outputName": "pkg_cwmconnect-{version}.zip",
         "innerLayout": "root",
+        "_extraFiles_comment": "The GPL asks that a copy of the license go with the program: LICENSE.txt is the GPL v2 text, copyright.txt the project's notice granting version 2 or later. verify below fails the build if either goes missing.",
+        "extraFiles": [
+            { "from": "LICENSE.txt", "to": "LICENSE.txt" },
+            { "from": "copyright.txt", "to": "copyright.txt" }
+        ],
         "includes": [
             {
                 "type": "self",
@@ -368,6 +373,8 @@
             "expectedEntries": [
                 "pkg_cwmconnect.xml",
                 "script.install.php",
+                "LICENSE.txt",
+                "copyright.txt",
                 "com_cwmconnect.zip",
                 "lib_mpdf.zip",
                 "mod_birthdayanniversary.zip",
