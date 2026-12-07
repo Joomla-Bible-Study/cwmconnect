@@ -16,6 +16,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Table\Table;
+use Joomla\Database\ParameterType;
 
 /**
  * Script file for com_cwmconnect.
@@ -168,8 +169,12 @@ class Com_cwmconnectInstallerScript
      * Take children out of Smart Search. Earlier versions indexed them like
      * every other member, but a child is shown only to their own household,
      * and the index serves everyone who searches. Removing an entry that
-     * isn't there changes nothing, so this runs on every update. A failure
-     * here must not fail the update: Clear Index, then Index, does the same.
+     * isn't there changes nothing, so this runs on every update.
+     *
+     * The member search plugin does the removing, so with the plugin off
+     * nothing is removed. Whatever is still in the index afterwards is named
+     * in a warning that says to rebuild the index, as is any failure here,
+     * which must not fail the update.
      *
      * @return  void
      *
@@ -177,6 +182,8 @@ class Com_cwmconnectInstallerScript
      */
     private function removeChildrenFromSearch(): void
     {
+        $rebuild = ' Open Smart Search and select Clear Index, then Index.';
+
         try {
             $db    = Factory::getContainer()->get('DatabaseDriver');
             $query = $db->createQuery()
@@ -186,13 +193,34 @@ class Com_cwmconnectInstallerScript
 
             $children = array_map('intval', $db->setQuery($query)->loadColumn());
 
-            if ($children !== [] && class_exists(FinderSearchIndex::class)) {
+            if ($children === []) {
+                return;
+            }
+
+            if (class_exists(FinderSearchIndex::class)) {
                 new FinderSearchIndex($db)->membersRemoved($children);
+            }
+
+            $query = $db->createQuery()
+                ->select('COUNT(*)')
+                ->from($db->quoteName('#__finder_links'))
+                ->whereIn(
+                    $db->quoteName('url'),
+                    array_map(static fn(int $id): string => 'index.php?option=com_cwmconnect&view=member&id=' . $id, $children),
+                    ParameterType::STRING,
+                );
+
+            $left = (int) $db->setQuery($query)->loadResult();
+
+            if ($left > 0) {
+                Factory::getApplication()->enqueueMessage(
+                    \sprintf('Smart Search still lists %d children, which it no longer should.', $left) . $rebuild,
+                    'warning'
+                );
             }
         } catch (\Throwable $e) {
             Factory::getApplication()->enqueueMessage(
-                'Children could not be taken out of Smart Search: ' . $e->getMessage()
-                . ' Run Smart Search, Clear Index, then Index, to do it.',
+                'Children could not be taken out of Smart Search: ' . $e->getMessage() . $rebuild,
                 'warning'
             );
         }
