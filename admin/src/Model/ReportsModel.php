@@ -257,6 +257,10 @@ class ReportsModel extends ListModel
             $query->where($db->quoteName('a.display_in_directory') . ' = ' . (int) $visible);
         }
 
+        if (($child = $this->getState('filter.is_child')) !== null) {
+            $query->where($db->quoteName('a.is_child') . ' = ' . (int) $child);
+        }
+
         // Members-only roster: restrict to official members (the configured PC
         // membership designations), dropping the household-mates the family-
         // expansion policy pulls in (Visitors / Regular Attenders). Used for a
@@ -308,6 +312,14 @@ class ReportsModel extends ListModel
 
         if (!$includeHidden) {
             $this->setState('filter.display_in_directory', 1);
+
+            // The printed directory goes to the membership, who see a child
+            // only in their own household, so it leaves children out like the
+            // members who hid themselves. The other exports are the office's
+            // own and have no override, so they keep them.
+            if ($type === 'pdf') {
+                $this->setState('filter.is_child', 0);
+            }
         }
 
         // Members-only roster: when requested, restrict the export to the

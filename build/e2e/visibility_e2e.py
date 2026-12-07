@@ -4,9 +4,11 @@
 Ann hides her email, home phone, address and photo; Bob shares her household,
 so her phone and address choices cover him too; Cal is an ordinary member in
 another household; Lea is church leadership (a group given "See all member
-details"); Dee hid herself. Checks the members list and search, profiles,
-vCards, the contact form, households and the map feed from each side, then
-sets and clears the choice through My Profile and the admin's edit form.
+details"); Dee hid herself; Kitzia and Louvain are Ann and Bob's children,
+whom only their household and leadership see. Checks the members list and
+search, profiles, vCards, the contact form, households, photos, the map feed,
+Smart Search, the PDFs and the birthday module from each side, then sets and
+clears the choice through My Profile and the admin's edit form.
 Usage: visibility_e2e.py <site-id>
 """
 import hashlib
@@ -39,6 +41,8 @@ ANN_EMAIL, ANN_PHONE, ANN_STREET = 'vz-ann-dir@example.com', '555-0142', '42 Qui
 BOB_EMAIL, BOB_PHONE, BOB_STREET = 'vz-bob-dir@example.com', '555-0177', '7 Quince Lane'
 LEADERS = 5  # Publisher: given the permission for the test, then taken back
 PHOTOS = 'media/com_cwmconnect/photos'
+REPORTS = '/administrator/index.php?option=com_cwmconnect&view=reports'
+GENERATE = '/administrator/index.php?option=com_cwmconnect&task=reports.generatepdf'
 COMPONENT = "element = 'com_cwmconnect' AND type = 'component'"
 CHOICE = 'jform[hidden_fields][]'
 results = []
@@ -171,12 +175,27 @@ def pdf_of(c):
     with op.open(SITE + '/index.php?option=com_cwmconnect&view=members&format=pdf', timeout=180) as r:
         name, body = r.headers.get('Content-Disposition', ''), r.read()
     # A file of its own, so runs on two sites at once can't remove each other's.
+    return name, text_of(body)
+
+
+def text_of(body):
+    """The words of a PDF."""
     with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as fh:
         fh.write(body)
         path = fh.name
     text = subprocess.run(['pdftotext', '-layout', path, '-'], capture_output=True, text=True).stdout
     os.remove(path)
-    return name, ' '.join(text.split())
+    return ' '.join(text.split())
+
+
+def print_of(c, staff):
+    """The administrator's printed directory, as text: the staff copy, or the one for members."""
+    _, _, body = c.get(SITE + REPORTS)
+    pairs = [('report', 'directory'), (form_token(body), '1')] + ([('include_hidden', '1')] if staff else [])
+    jar = next(h.cookiejar for h in c.op.handlers if isinstance(h, urllib.request.HTTPCookieProcessor))
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+    with op.open(urllib.request.Request(SITE + GENERATE, data=urllib.parse.urlencode(pairs).encode()), timeout=180) as r:
+        return text_of(r.read())
 
 
 def params(change):
@@ -216,7 +235,8 @@ try:
     params("'$.allow_vcard', '1', '$.show_email_form', '1'")
     ctr('mkdir', '-p', 'images/vz', f'{PHOTOS}/households')
     ctr('php', '-r', '$i = imagecreatetruecolor(400, 400); imagefill($i, 0, 0, imagecolorallocate($i, 90, 40, 160)); '
-                     f'imagejpeg($i, "images/vz/ann.jpg"); imagejpeg($i, "{PHOTOS}/households/vz-family.jpg");')
+                     f'imagejpeg($i, "images/vz/ann.jpg"); imagejpeg($i, "{PHOTOS}/households/vz-family.jpg"); '
+                     '$k = imagecreatetruecolor(400, 400); imagefill($k, 0, 0, imagecolorallocate($k, 30, 150, 90)); imagejpeg($k, "images/vz/lou.jpg");')
     h1, h2 = household('vz-h1', 'Vizier household', 'vz-family.jpg'), household('vz-h2', 'Other household')
     ann = member('vz-ann', 'Ann Vizier', h1, uid['vz-ann'], ANN_EMAIL, ANN_PHONE, ANN_STREET, 'email,phone,address,photo', image='images/vz/ann.jpg')
     bob = member('vz-bob', 'Bob Vizier', h1, uid['vz-bob'], BOB_EMAIL, BOB_PHONE, BOB_STREET)
@@ -232,13 +252,13 @@ try:
     member('vz-hal', 'Hal Grove', h3, 'NULL', 'vz-hal@example.com', '', '6 Elm St', anniversary=f'2001-{month}-07')
     member('vz-ivy', 'Ivy Open', h4, 'NULL', 'vz-ivy@example.com', '', '8 Elm St', anniversary=f'2002-{month}-08')
     member('vz-kit', 'Kitzia Vizier', h1, 'NULL', '', '', ANN_STREET, display=0, child=1)
-    member('vz-lou', 'Louvain Vizier', h1, 'NULL', '', '', ANN_STREET, child=1)
+    lou = member('vz-lou', 'Louvain Vizier', h1, 'NULL', '', '', ANN_STREET, image='images/vz/lou.jpg', birthdate=day(10), child=1)
     mod = int(sql(f"INSERT INTO {t('modules')} (title, note, content, ordering, position, published, module, access, showtitle, params, client_id, language) "
                   f"VALUES ('VZ birthdays', '', '', 1, 'sidebar-right', 1, 'mod_birthdayanniversary', 1, 1, '{{\"month\":\"\",\"catid\":\"0\"}}', 0, '*'); "
                   f"SELECT LAST_INSERT_ID();")[0][0])
     sql(f"INSERT INTO {t('modules_menu')} (moduleid, menuid) VALUES ({mod}, 0)")
     sql(f"UPDATE {t('extensions')} SET enabled = 1 WHERE {FINDER}")
-    php(INDEX, ann, bob, cal)
+    php(INDEX, ann, bob, cal, lou)
     who = {name: site_login(name, PW) for name in USERS}
     feed = {name: token(uid[name], name) for name in ('vz-cal', 'vz-lea')}
 
@@ -267,6 +287,10 @@ try:
     check("Dee, who hid herself, can't be opened", status == 404, f'HTTP {status}')
     _, body = page(who['vz-cal'], 'view=members&limit=100&filter_search=')
     check('... nor is she on the list', 'Deirdra Hidden' not in body and 'Ann Vizier' in body)
+    status, _ = page(who['vz-cal'], f'view=profile&id={lou}')
+    check("Louvain, a child in another household, can't be opened", status == 404, f'HTTP {status}')
+    status, _ = page(who['vz-cal'], f'view=profile&format=vcf&id={lou}')
+    check('... nor her vCard', status == 404, f'HTTP {status}')
     _, body = page(None, f'view=members&format=kml&token={feed["vz-cal"]}')
     check("Cal's map feed has his own pin, but none for Ann or Bob, whose shared address is hidden",
           'Cal Other' in body and 'Ann Vizier' not in body and 'Bob Vizier' not in body, body[:120])
@@ -285,6 +309,8 @@ try:
     check("the Vizier household's photo is there", household_photo(body, h1))
     status, body = page(who['vz-lea'], f'view=profile&id={dee}')
     check('Dee, who hid herself, opens', status == 200 and 'Deirdra Hidden' in body, f'HTTP {status}')
+    status, body = page(who['vz-lea'], f'view=profile&id={lou}')
+    check('so does Louvain, a child', status == 200 and 'Louvain Vizier' in body, f'HTTP {status}')
     _, body = page(who['vz-lea'], 'view=members&limit=100&filter_search=')
     check('... and is on the list', 'Deirdra Hidden' in body)
     _, body = page(None, f'view=members&format=kml&token={feed["vz-lea"]}')
@@ -300,12 +326,19 @@ try:
           and served(None, f'task=photo.serve&id={ann}&token={feed["vz-lea"]}') == ann_photo)
     check("... and the household's", served(who['vz-lea'], f'task=photo.servehousehold&id={h1}') == family_photo)
     check('Ann gets her own', served(who['vz-ann'], f'task=photo.serve&id={ann}') == ann_photo)
+    lou_photo = ctr('md5sum', 'images/vz/lou.jpg').split()[0]
+    check("Cal asking for Louvain's photo directly gets the placeholder, by his session and by his token",
+          served(who['vz-cal'], f'task=photo.serve&id={lou}') != lou_photo and served(None, f'task=photo.serve&id={lou}&token={feed["vz-cal"]}') != lou_photo)
+    check('Bob, her household, and Lea get it', served(who['vz-bob'], f'task=photo.serve&id={lou}') == lou_photo
+          and served(who['vz-lea'], f'task=photo.serve&id={lou}') == lou_photo)
 
     print('== Ann and her household see all of her')
     for name in ('vz-ann', 'vz-bob'):
         _, body = page(who[name], f'view=profile&id={ann}')
         check(f"{name[3:].title()} sees Ann's hidden details", all(s in body for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET)),
               str([s for s in (ANN_EMAIL, ANN_PHONE, ANN_STREET) if s not in body]))
+    status, body = page(who['vz-bob'], f'view=profile&id={lou}')
+    check('Bob opens Louvain, his child', status == 200 and 'Louvain Vizier' in body, f'HTTP {status}')
 
     print("== the site's Super User sees everything too")
     _, body = page(site_login(ADMIN_USER, ADMIN_PASS), f'view=profile&id={ann}')
@@ -333,13 +366,17 @@ try:
           and not holds(ann, '0142') and not holds(ann, 'quince'), str(sorted(x for x in indexed(ann) if 'quince' in x or 'ann-dir' in x or '0142' in x)))
     check("... and Bob's entry leaves out the phone and address his household shares, not his email", holds(bob, 'bob-dir')
           and not holds(bob, '0177') and not holds(bob, 'quince'), str(sorted(x for x in indexed(bob) if 'quince' in x or '0177' in x)))
+    check('Louvain, a child, has no entry at all', indexed(lou) == set(), str(sorted(indexed(lou))))
 
     print("== the members PDF")
     name, text = pdf_of(who['vz-cal'])
     check("Cal's PDF is an ordinary copy, without anyone's hidden details", 'staff' not in name and 'STAFF COPY' not in text
           and not any(x in text for x in (ANN_EMAIL, ANN_PHONE, ANN_STREET)), name)
-    check('... nor the child or adult who hid themselves, but with the child who didn\'t', 'Kitzia' not in text and 'Deirdra Hidden' not in text
-          and 'Louvain' in text, str([x for x in ('Kitzia', 'Deirdra Hidden', 'Louvain') if x in text]))
+    check('... nor the adult who hid herself, nor the Viziers\' children', not any(x in text for x in ('Kitzia', 'Deirdra Hidden', 'Louvain')),
+          str([x for x in ('Kitzia', 'Deirdra Hidden', 'Louvain') if x in text]))
+    name, text = pdf_of(who['vz-bob'])
+    check("Bob's PDF lists his children under his family", 'Kitzia' in text and 'Louvain' in text and 'staff' not in name,
+          str([x for x in ('Kitzia', 'Louvain') if x not in text]))
     name, text = pdf_of(who['vz-lea'])
     check("Lea's PDF says STAFF COPY, by name and on its pages", 'staff-copy' in name and 'STAFF COPY' in text, name)
     check('... and has everyone, hidden details included', all(x in text for x in (ANN_PHONE, 'Kitzia', 'Deirdra Hidden', 'Louvain')),
@@ -354,6 +391,18 @@ try:
     _, _, body = who['vz-lea'].get(SITE + '/index.php')
     check('Lea sees them all', all(x in body for x in ('Fay Shown', 'Eve Birthday', 'Deirdra Hidden', 'Grove household', 'Ivy household')),
           str([x for x in ('Fay Shown', 'Eve Birthday', 'Deirdra Hidden', 'Grove household', 'Ivy household') if x not in body]))
+    check("... except a child's: children's birthdays are left out for everyone", 'Louvain' not in body)
+    _, _, body = who['vz-bob'].get(SITE + '/index.php')
+    check('... even for their own household', 'Fay Shown' in body and 'Louvain' not in body)
+
+    print("== the administrator's printed directory")
+    text = print_of(admin, staff=False)
+    check('the copy for members leaves out the children and the adult who hid herself, as Cal\'s PDF does',
+          'Vizier' in text and not any(x in text for x in ('Kitzia', 'Louvain', 'Deirdra Hidden')),
+          str([x for x in ('Kitzia', 'Louvain', 'Deirdra Hidden') if x in text]))
+    text = print_of(admin, staff=True)
+    check('the staff copy has them all', all(x in text for x in ('Kitzia', 'Louvain', 'Deirdra Hidden')),
+          str([x for x in ('Kitzia', 'Louvain', 'Deirdra Hidden') if x not in text]))
 
     print('== the vCard option is respected')
     params("'$.allow_vcard', '0'")

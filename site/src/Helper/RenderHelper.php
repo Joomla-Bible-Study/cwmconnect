@@ -354,7 +354,10 @@ class RenderHelper
             // a category's access applies only to those in one.
             ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
             ->where('(a.catid = 0 OR c.access IN (' . $groups . '))')
-            ->where('a.published = 1');
+            ->where('a.published = 1')
+            // Children's birthdays are left out: a child is shown only to
+            // their own household, and this list is shown to every member.
+            ->where('a.is_child = 0');
 
         $this->applyCategoryStateJoins($query, $db);
 
