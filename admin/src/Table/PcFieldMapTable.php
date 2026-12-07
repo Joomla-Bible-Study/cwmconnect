@@ -90,7 +90,7 @@ class PcFieldMapTable extends Table
             return false;
         }
 
-        $db    = $this->getDbo();
+        $db    = $this->getDatabase();
         $query = $db->createQuery()
             ->select($db->quoteName('id'))
             ->from($db->quoteName('#__cwmconnect_pc_field_map'))
