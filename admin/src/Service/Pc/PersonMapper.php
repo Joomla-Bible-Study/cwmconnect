@@ -430,6 +430,24 @@ final class PersonMapper
         return $out;
     }
 
+    /**
+     * Whether Planning Center says the person belongs to no household: their
+     * households relationship came with them and lists none. A relationship
+     * that didn't come with them says nothing either way.
+     *
+     * @param   array<string, mixed>  $personData  PC Person row.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function belongsToNoHousehold(array $personData): bool
+    {
+        $refs = $this->relationshipIds($personData);
+
+        return \array_key_exists('households', $refs) && $refs['households'] === [];
+    }
+
     public function extractHousehold(array $personData, array $included): ?array
     {
         $refs = $this->relationshipIds($personData)['households'] ?? [];

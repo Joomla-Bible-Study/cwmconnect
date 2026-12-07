@@ -48,8 +48,8 @@ final class PhotoAccess
      * Church leadership, the member and their household see past the member's
      * choices, as on their profile. Everyone else is held to the same gates as
      * the directory listing (published + display_in_directory + directory_scope,
-     * with household scope limited to the same household), and to the member's
-     * choice to hide their photo.
+     * with household scope limited to the same household), to the member's
+     * choice to hide their photo, and never sees a child's.
      *
      * @param   bool                  $isManager          Viewer has core.manage.
      * @param   object|null           $member             Member row, or null when not found.
@@ -79,7 +79,8 @@ final class PhotoAccess
         }
 
         if (
-            (int) ($member->display_in_directory ?? 0) !== 1
+            (int) ($member->is_child ?? 0) === 1
+            || (int) ($member->display_in_directory ?? 0) !== 1
             || \in_array('photo', MemberVisibility::parse($member->hidden_fields ?? ''), true)
         ) {
             return false;
@@ -307,7 +308,7 @@ final class PhotoAccess
         }
 
         $query = $db->createQuery()
-            ->select($db->quoteName(['id', 'image', 'published', 'display_in_directory', 'directory_scope', 'funitid', 'hidden_fields']))
+            ->select($db->quoteName(['id', 'image', 'published', 'display_in_directory', 'is_child', 'directory_scope', 'funitid', 'hidden_fields']))
             ->from($db->quoteName('#__cwmconnect_details'))
             ->where($db->quoteName('id') . ' = :id')
             ->bind(':id', $id, ParameterType::INTEGER);

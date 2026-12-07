@@ -357,8 +357,10 @@ final class Cwmconnect extends Adapter implements SubscriberInterface
     }
 
     /**
-     * Source-data query: pull every member row and shape its column aliases
+     * Source-data query: pull every listed adult and shape its column aliases
      * to match what {@see index()} expects (city/region/zip/email/etc.).
+     * Children are never indexed: one index serves every member who searches,
+     * and a child is shown only to their own household.
      *
      * @since  2.0.0
      */
@@ -391,7 +393,8 @@ final class Cwmconnect extends Adapter implements SubscriberInterface
             ->from($db->quoteName('#__cwmconnect_details', 'a'))
             ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
             ->join('LEFT', $db->quoteName('#__users', 'u') . ' ON u.id = a.user_id')
-            ->where($db->quoteName('a.display_in_directory') . ' = 1');
+            ->where($db->quoteName('a.display_in_directory') . ' = 1')
+            ->where($db->quoteName('a.is_child') . ' = 0');
 
         return $query;
     }

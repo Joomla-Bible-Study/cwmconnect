@@ -300,6 +300,11 @@ final class SyncEngine
                         if ($funitid !== null) {
                             $attrs['funitid'] = $funitid;
                             $report->householdsLinked++;
+                        } elseif ($this->mapper->belongsToNoHousehold($person)) {
+                            // Planning Center lists no household for them any
+                            // more, so they leave the one they were in, which
+                            // goes too if they were its last member.
+                            $attrs['funitid'] = 0;
                         }
                     }
 
@@ -374,6 +379,18 @@ final class SyncEngine
             } catch (\Throwable $e) {
                 $report->recordError(null, 'Sweep step failed: ' . $e->getMessage());
                 $this->logger->error('PC sync sweep failed.', ['error' => $e->getMessage()]);
+            }
+
+            // The households left with nobody in them go too: their last member
+            // left Planning Center or moved to another household. A run that saw
+            // nobody changes nothing, as with the members.
+            if ($this->households !== null && $seenIds !== []) {
+                try {
+                    $report->householdsRemoved = $this->households->deleteEmpty();
+                } catch (\Throwable $e) {
+                    $report->recordError(null, 'Household sweep failed: ' . $e->getMessage());
+                    $this->logger->error('PC sync household sweep failed.', ['error' => $e->getMessage()]);
+                }
             }
         }
 

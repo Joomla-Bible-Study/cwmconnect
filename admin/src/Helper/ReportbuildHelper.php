@@ -16,12 +16,15 @@ namespace CWM\Component\Cwmconnect\Administrator\Helper;
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoThumbnailer;
+use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
+use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Helper\PhotoAccess;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfFonts;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Date\Date;
 use Joomla\CMS\Factory;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Uri\Uri;
@@ -396,7 +399,7 @@ class ReportbuildHelper
         $autoload = JPATH_LIBRARIES . '/mpdf/vendor/autoload.php';
 
         if (!is_file($autoload)) {
-            throw new \RuntimeException('The mPDF library (lib_mpdf) is not installed.');
+            throw new \RuntimeException(Text::_('COM_CWMCONNECT_PDF_ERROR_LIB_MISSING'));
         }
 
         require_once $autoload;
@@ -433,6 +436,20 @@ class ReportbuildHelper
 
             $presenter->families = $families;
         }
+
+        // The copy for members shows what the general membership sees of each
+        // member: their own and their household's choices are applied, and a
+        // household photo goes when anyone in it hides their own, as in a
+        // member's PDF. The staff copy shows everything.
+        if (!$includeHidden) {
+            $privacy = new DirectoryPrivacy($this->db);
+            $privacy->apply($presenter->items, new DirectoryViewer());
+
+            foreach ($privacy->hiddenHouseholdPhotos(array_keys($presenter->families), new DirectoryViewer()) as $household) {
+                $presenter->families[$household]->image = '';
+            }
+        }
+
         // Admin print carries the title/date in the running header + footer
         // (SetHeader/SetFooter below), so suppress the duplicate body title.
         $presenter->showTitleBlock     = false;
@@ -463,15 +480,24 @@ class ReportbuildHelper
         try {
             $mpdf = new \Mpdf\Mpdf(DirectoryPdfFonts::config($config));
 
-            $title = 'Church Member Directory';
+            $title = Text::_('COM_CWMCONNECT_PDF_TITLE');
             $mpdf->SetTitle($title);
             $mpdf->SetAuthor('CWM Connect');
-            $mpdf->SetHeader($title . '|' . ($includeHidden ? '{STAFF COPY}' : '') . '|Page {PAGENO}');
-            $mpdf->SetFooter('Generated ' . date('F j, Y') . '||' . \count($items) . ' members');
+            $mpdf->SetHeader(
+                $title . '|' . ($includeHidden ? Text::_('COM_CWMCONNECT_PDF_STAFF_COPY_SHORT') : '')
+                . '|' . Text::sprintf('COM_CWMCONNECT_PDF_PAGE', '{PAGENO}'),
+            );
+            // Who the copy is for, beside when it was printed: the copy for
+            // members goes to the membership, the staff copy to nobody else.
+            $mpdf->SetFooter(
+                Text::sprintf('COM_CWMCONNECT_PDF_PRINTED', HTMLHelper::date('now', Text::_('DATE_FORMAT_LC3')))
+                . '|' . Text::_($includeHidden ? 'COM_CWMCONNECT_PDF_STAFF_ONLY' : 'COM_CWMCONNECT_PDF_MEMBERS_ONLY')
+                . '|' . Text::plural('COM_CWMCONNECT_PDF_MEMBERS_N', \count($items)),
+            );
 
             $mpdf->WriteHTML($presenter->renderHtml());
         } catch (\Mpdf\MpdfException $e) {
-            throw new \RuntimeException('PDF rendering failed: ' . $e->getMessage());
+            throw new \RuntimeException(Text::sprintf('COM_CWMCONNECT_PDF_ERROR_RENDER', $e->getMessage()));
         }
 
         $stem = preg_replace('/[^A-Za-z0-9._-]/', '_', $report ?: 'directory') ?: 'directory';

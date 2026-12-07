@@ -140,6 +140,15 @@ final class SyncReport
     public int $householdsLinked = 0;
 
     /**
+     * Planning Center households deleted this run because no member belongs
+     * to them any more, with their cached family photos.
+     *
+     * @var    int
+     * @since  __DEPLOY_VERSION__
+     */
+    public int $householdsRemoved = 0;
+
+    /**
      * Per-person error list, one entry per failure.
      *
      * @var    list<array{pcPersonId: int|null, message: string}>
@@ -266,6 +275,7 @@ final class SyncReport
             'photosUnchanged'     => $this->photosUnchanged,
             'paired'              => $this->paired,
             'householdsLinked'    => $this->householdsLinked,
+            'householdsRemoved'   => $this->householdsRemoved,
             'errorCount'       => $this->errorCount(),
             'errors'           => $this->errors,
             'startedAt'        => $this->startedAt->format(\DateTimeImmutable::ATOM),

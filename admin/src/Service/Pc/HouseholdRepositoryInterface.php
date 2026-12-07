@@ -63,4 +63,16 @@ interface HouseholdRepositoryInterface
      * @since   __DEPLOY_VERSION__
      */
     public function updateImageByPcHouseholdId(int $pcHouseholdId, string $relativePath, string $hash): void;
+
+    /**
+     * Delete the Planning Center households no member belongs to any more,
+     * with their cached family photos. A household becomes empty when its
+     * last member leaves Planning Center or moves to another household.
+     * Households an administrator added by hand are left alone.
+     *
+     * @return  int  How many households were deleted.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function deleteEmpty(): int;
 }
