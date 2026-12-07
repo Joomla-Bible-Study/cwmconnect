@@ -33,8 +33,9 @@ globals().update({k: ns[k] for k in ('sql', 't', 'php', 'link', 'REMOVE', 'admin
                                      'messages', 'form_token', 'PW', 'SITE_ID', 'SITE', 'SITE_DIR', 'ADMIN_USER', 'ADMIN_PASS')})
 
 USERS = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-lea', 'vz-sam')
-ALIASES = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-dee', 'vz-sam', 'vz-eve', 'vz-fay', 'vz-gus', 'vz-hal', 'vz-ivy', 'vz-kit', 'vz-lou')
-HOUSEHOLDS = ('vz-h1', 'vz-h2', 'vz-h3', 'vz-h4')
+ALIASES = ('vz-ann', 'vz-bob', 'vz-cal', 'vz-dee', 'vz-sam', 'vz-eve', 'vz-fay', 'vz-gus', 'vz-hal', 'vz-ivy', 'vz-kit', 'vz-lou', 'vz-mo', 'vz-ned')
+HOUSEHOLDS = ('vz-h1', 'vz-h2', 'vz-h3', 'vz-h4', 'vz-h5', 'vz-h6', 'vz-h7', 'vz-h8')
+EMPTIED_PC, KEPT_PC = 990777, 990778
 FINDER = "type = 'plugin' AND ((folder = 'finder' AND element = 'cwmconnect') OR (folder = 'content' AND element = 'finder'))"
 SAM_PC = 990888
 ANN_EMAIL, ANN_PHONE, ANN_STREET = 'vz-ann-dir@example.com', '555-0142', '42 Quince Lane'
@@ -46,6 +47,14 @@ GENERATE = '/administrator/index.php?option=com_cwmconnect&task=reports.generate
 COMPONENT = "element = 'com_cwmconnect' AND type = 'component'"
 CHOICE = 'jform[hidden_fields][]'
 results = []
+
+SWEEP = r"""
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedHouseholdPhotos;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseHouseholdRepository;
+
+$households = new DatabaseHouseholdRepository($db, new CachedHouseholdPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'));
+echo json_encode(['removed' => $households->deleteEmpty()]);
+"""
 
 SYNC_ONE = r"""
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
@@ -134,6 +143,12 @@ def shows_photo(body, mid):
     return re.search(r'<img[^>]+src="[^"]*photo\.serve[^"]*id=' + str(mid) + r'\b', body) is not None
 
 
+def household_item(body, hid):
+    """A household's entry on the Households page, or ''."""
+    item = re.search(r'filter_household_id=' + str(hid) + r'".*?</li>', body, re.S)
+    return item.group(0) if item is not None else ''
+
+
 def household_photo(body, hid):
     item = re.search(r'filter_household_id=' + str(hid) + r'".*?</li>', body, re.S)
     return item is not None and '<img' in item.group(0)
@@ -215,7 +230,8 @@ def cleanup():
         f"DELETE FROM {t('cwmconnect_details')} WHERE alias IN {ALIASES} OR pc_person_id = {SAM_PC}; "
         f"DELETE FROM {t('cwmconnect_familyunit')} WHERE alias IN {HOUSEHOLDS}; "
         f"DELETE m, mm FROM {t('modules')} m LEFT JOIN {t('modules_menu')} mm ON mm.moduleid = m.id WHERE m.title = 'VZ birthdays'")
-    ctr('bash', '-c', f'rm -rf images/vz {PHOTOS}/households/vz-family.jpg')
+    ctr('bash', '-c', f'rm -rf images/vz {PHOTOS}/households/vz-family.jpg {PHOTOS}/households/{EMPTIED_PC}.jpg '
+                      f'{PHOTOS}/households/web/{EMPTIED_PC}-* {PHOTOS}/thumb/hhn-{EMPTIED_PC}.jpg')
 
 
 original_params = sql(f"SELECT params FROM {t('extensions')} WHERE {COMPONENT}")[0][0]
@@ -253,6 +269,8 @@ try:
     member('vz-ivy', 'Ivy Open', h4, 'NULL', 'vz-ivy@example.com', '', '8 Elm St', anniversary=f'2002-{month}-08')
     member('vz-kit', 'Kitzia Vizier', h1, 'NULL', '', '', ANN_STREET, display=0, child=1)
     lou = member('vz-lou', 'Louvain Vizier', h1, 'NULL', '', '', ANN_STREET, image='images/vz/lou.jpg', birthdate=day(10), child=1)
+    h5 = household('vz-h5', 'Hollow household')
+    member('vz-mo', 'Moira Hollow', h5, 'NULL', 'vz-mo@example.com', '', '9 Elm St', display=0)
     mod = int(sql(f"INSERT INTO {t('modules')} (title, note, content, ordering, position, published, module, access, showtitle, params, client_id, language) "
                   f"VALUES ('VZ birthdays', '', '', 1, 'sidebar-right', 1, 'mod_birthdayanniversary', 1, 1, '{{\"month\":\"\",\"catid\":\"0\"}}', 0, '*'); "
                   f"SELECT LAST_INSERT_ID();")[0][0])
@@ -283,6 +301,10 @@ try:
     check("a message posted to Ann's contact form is refused", any("can't be contacted" in m for m in messages(body)), str(messages(body)))
     _, body = page(who['vz-cal'], 'view=households&limit=100')
     check("the Vizier household's photo is left out, since Ann hides hers", not household_photo(body, h1) and f'filter_household_id={h1}' in body)
+    check('... and it counts the two adults he finds there, not their children', '2 members' in household_item(body, h1),
+          re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', household_item(body, h1))).strip())
+    check("the Hollow household, whose only member hid herself, isn't listed at all", f'filter_household_id={h5}' not in body
+          and 'Hollow household' not in body)
     status, body = page(who['vz-cal'], f'view=profile&id={dee}')
     check("Dee, who hid herself, can't be opened", status == 404, f'HTTP {status}')
     _, body = page(who['vz-cal'], 'view=members&limit=100&filter_search=')
@@ -307,6 +329,7 @@ try:
     check("searching for Ann's email finds her", 'Ann Vizier' in body)
     _, body = page(who['vz-lea'], 'view=households&limit=100')
     check("the Vizier household's photo is there", household_photo(body, h1))
+    check('... and so is the Hollow household, with Moira, who hid herself', '1 member' in household_item(body, h5))
     status, body = page(who['vz-lea'], f'view=profile&id={dee}')
     check('Dee, who hid herself, opens', status == 200 and 'Deirdra Hidden' in body, f'HTTP {status}')
     status, body = page(who['vz-lea'], f'view=profile&id={lou}')
@@ -403,6 +426,22 @@ try:
     text = print_of(admin, staff=True)
     check('the staff copy has them all', all(x in text for x in ('Kitzia', 'Louvain', 'Deirdra Hidden')),
           str([x for x in ('Kitzia', 'Louvain', 'Deirdra Hidden') if x not in text]))
+
+    print('== the sync deletes the Planning Center households it left empty')
+    h6, h7, h8 = household('vz-h6', 'Emptied household', f'{EMPTIED_PC}.jpg'), household('vz-h7', 'Kept household'), household('vz-h8', 'Hand-made household')
+    sql(f"UPDATE {t('cwmconnect_familyunit')} SET pc_household_id = {EMPTIED_PC} WHERE id = {h6}; "
+        f"UPDATE {t('cwmconnect_familyunit')} SET pc_household_id = {KEPT_PC} WHERE id = {h7}")
+    ned = member('vz-ned', 'Ned Kept', h7, 'NULL', 'vz-ned@example.com', '', '10 Elm St')
+    sql(f"UPDATE {t('cwmconnect_details')} SET published = 0 WHERE id = {ned}")
+    files = (f'{PHOTOS}/households/{EMPTIED_PC}.jpg', f'{PHOTOS}/households/web/{EMPTIED_PC}-thumb.webp', f'{PHOTOS}/thumb/hhn-{EMPTIED_PC}.jpg')
+    ctr('mkdir', '-p', f'{PHOTOS}/households/web', f'{PHOTOS}/thumb')
+    ctr('touch', *files)
+    out, _ = php(SWEEP)
+    left = {r[0] for r in sql(f"SELECT alias FROM {t('cwmconnect_familyunit')} WHERE id IN ({h6}, {h7}, {h8})")}
+    check('the household nobody is in any more goes', 'vz-h6' not in left and out['removed'] >= 1, f"{sorted(left)}, removed {out['removed']}")
+    check('... with its family photo, the photo\'s web copies and its print thumbnail',
+          ctr('bash', '-c', 'ls ' + ' '.join(files) + ' 2>/dev/null') == '', ctr('bash', '-c', 'ls ' + ' '.join(files) + ' 2>/dev/null'))
+    check('a household whose one member is unpublished stays, as does one an administrator added by hand', {'vz-h7', 'vz-h8'} <= left, str(sorted(left)))
 
     print('== the vCard option is respected')
     params("'$.allow_vcard', '0'")

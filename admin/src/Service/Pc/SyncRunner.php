@@ -224,7 +224,10 @@ final class SyncRunner
                 cacheRoot: JPATH_ROOT . '/media/com_cwmconnect/photos',
             ),
             pairing: new DatabaseMemberPairing($this->db, MemberGroupSync::configured($this->db)),
-            households: new DatabaseHouseholdRepository($this->db),
+            households: new DatabaseHouseholdRepository(
+                $this->db,
+                new CachedHouseholdPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'),
+            ),
             householdPhotoCache: new MediaPhotoCache(
                 http: HttpFactory::getHttp(),
                 cacheRoot: JPATH_ROOT . '/media/com_cwmconnect/photos/households',
