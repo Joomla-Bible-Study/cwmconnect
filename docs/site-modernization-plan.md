@@ -68,7 +68,7 @@ Mostly mechanical; big consistency payoff.
 
 0 (foundation) → 1 (member, biggest win + worst legacy) → 2 (home) → 3 (polish).
 Phases 0–2 are the substantive build; phase 3 is incremental per view. Each phase
-is its own PR (master needs **squash** merges — signed-commit rule).
+is its own PR (main needs **squash** merges — signed-commit rule).
 
 ## Out of scope / dependencies
 

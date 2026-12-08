@@ -133,11 +133,11 @@
     "github": {
         "owner": "Joomla-Bible-Study",
         "repo": "cwmconnect",
-        "releaseBranch": "master"
+        "releaseBranch": "main"
     },
     "changelog": {
         "file": "build/cwmconnect-changelog.xml",
-        "url": "https://raw.githubusercontent.com/Joomla-Bible-Study/cwmconnect/master/build/cwmconnect-changelog.xml"
+        "url": "https://raw.githubusercontent.com/Joomla-Bible-Study/cwmconnect/main/build/cwmconnect-changelog.xml"
     },
     "assets": {
         "_comment": "Drives `npm run build:assets` (cwm-build-tools build-assets.js): copies third-party libraries from node_modules into media/com_cwmconnect/vendor so they ship with the package.",

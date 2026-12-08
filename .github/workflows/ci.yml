@@ -8,7 +8,7 @@ name: CI
 
 on:
   push:
-    branches: [ "main", "master", "development" ]
+    branches: [ "main", "development" ]
     paths-ignore:
       - '**.md'
       - 'admin/language/**'
@@ -16,7 +16,7 @@ on:
       - 'modules/site/mod_birthdayanniversary/language/**'
       - 'plugins/finder/cwmconnect/language/**'
   pull_request:
-    branches: [ "main", "master", "development" ]
+    branches: [ "main", "development" ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

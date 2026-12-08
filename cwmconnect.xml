@@ -21,7 +21,7 @@
 
     <scriptfile>script.php</scriptfile>
 
-    <changelogurl>https://raw.githubusercontent.com/Joomla-Bible-Study/cwmconnect/master/build/cwmconnect-changelog.xml</changelogurl>
+    <changelogurl>https://raw.githubusercontent.com/Joomla-Bible-Study/cwmconnect/main/build/cwmconnect-changelog.xml</changelogurl>
 
     <languages folder="site/language">
         <language tag="en-GB">en-GB/com_cwmconnect.ini</language>
