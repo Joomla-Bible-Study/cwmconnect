@@ -1,8 +1,8 @@
 {
     "_comment": "Development version state. Updated by cwm-release after each release. Source of truth for @since tags during active development.",
-    "_updated": "2026-05-15",
+    "_updated": "2026-12-08",
     "current": {
-        "version": "1.8.3",
+        "version": "2.0.0",
         "description": "Last stable release (final Joomla 3 line before the J5/6 modernisation)"
     },
     "next": {
@@ -11,7 +11,7 @@
         "major": "3.0.0"
     },
     "active_development": {
-        "version": "2.0.0",
+        "version": "2.0.1",
         "description": "Use this for @since tags and migrations during in-progress work"
     },
     "notes": {
