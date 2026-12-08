@@ -4,12 +4,15 @@
     "profile": "component",
     "versionTracking": {
         "substituteTokens": {
+            "_comment": "The JS sources under build/media_source are compiled into media/, so their @since placeholders must be swapped before the build, or the built scripts ship __DEPLOY_VERSION__.",
             "paths": [
                 "admin/",
                 "site/",
                 "modules/",
-                "plugins/"
-            ]
+                "plugins/",
+                "build/media_source/"
+            ],
+            "extensions": ["php", "js"]
         }
     },
     "extension": {
