@@ -62,7 +62,7 @@ use Psr\Log\NullLogger;
  *
  * Household + campus FK resolution remain deferred to later phases.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class SyncEngine
 {
@@ -71,7 +71,7 @@ final class SyncEngine
      * `links.next` chain (PC bug / corrupted response) doesn't loop forever.
      * For a ~1000-person org this is 10x headroom at the default per_page=100.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const MAX_PAGES = 200;
 
@@ -86,7 +86,7 @@ final class SyncEngine
      * worst-case overrun to about 8 seconds at the cost of a few more API
      * calls, which are free by comparison.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const PHOTO_PAGE_SIZE = 12;
 
@@ -99,7 +99,7 @@ final class SyncEngine
      * `social_profiles` lands the member's PC SocialProfile resources
      * (site + url) so {@see PersonMapper::map()} can store them as `pc_social`.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const PEOPLE_INCLUDES = 'emails,phone_numbers,addresses,households,primary_campus,field_data,field_data.field_definition,social_profiles';
 
@@ -109,7 +109,7 @@ final class SyncEngine
      * mapped fields never pays the lookup cost.
      *
      * @var    array<int, array{id: int, pc_field_id: int, pc_field_slug: string, pc_field_name: string, joomla_field_id: int}>|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private ?array $fieldMapCache = null;
 
@@ -117,7 +117,7 @@ final class SyncEngine
      * Per-run: the Planning Center fields someone in the run held a value for.
      *
      * @var    array<int, true>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private array $heldFields = [];
 
@@ -126,7 +126,7 @@ final class SyncEngine
      * {@see self::clearUnheldFields()} clears once the run is over.
      *
      * @var    array<int, array{memberId: int, fields: array<int, int>}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private array $unheldFields = [];
 
@@ -164,7 +164,7 @@ final class SyncEngine
      *                                                                 each member the run
      *                                                                 changed. Null skips it.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private readonly Client $client,
@@ -206,7 +206,7 @@ final class SyncEngine
      * @throws  PcException  Only for fatal start-up failures (auth/transport);
      *                       per-person failures land in the report.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function run(
         array $membershipStatuses = [],
@@ -431,7 +431,7 @@ final class SyncEngine
      *
      * @throws  PcException  Only for fatal transport/auth failures.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function runPhotoPass(
         float $timeBudget = 10.0,
@@ -528,7 +528,7 @@ final class SyncEngine
      *
      * @return  array<string, true>  Set of qualifying PC household ids.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function discoverMemberHouseholds(array $membershipStatuses): array
     {
@@ -589,7 +589,7 @@ final class SyncEngine
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function personIncluded(array $person, array $membershipStatuses, array $memberHouseholds): bool
     {
@@ -625,7 +625,7 @@ final class SyncEngine
      *
      * @return  int|null  Local `#__cwmconnect_familyunit.id`, or null.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function linkHousehold(array $person, array $included, SyncReport $report): ?int
     {
@@ -664,7 +664,7 @@ final class SyncEngine
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function cacheHouseholdAvatar(int $pcHouseholdId, string $avatarUrl, SyncReport $report): void
     {
@@ -721,7 +721,7 @@ final class SyncEngine
      *
      * @return  bool  Whether a stored value changed.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function writeCustomFields(int $pcPersonId, array $person, array $included, SyncReport $report, bool $clearsFields): bool
     {
@@ -797,7 +797,7 @@ final class SyncEngine
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function clearUnheldFields(SyncReport $report): void
     {
@@ -849,7 +849,7 @@ final class SyncEngine
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function cacheAvatar(int $pcPersonId, array $person, SyncReport $report): void
     {
@@ -908,7 +908,7 @@ final class SyncEngine
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function tryPairByEmail(int $pcPersonId, array $attrs, SyncReport $report): void
     {
@@ -957,7 +957,7 @@ final class SyncEngine
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function refreshSearchIndex(int $pcPersonId, SyncReport $report): void
     {
@@ -987,7 +987,7 @@ final class SyncEngine
      *
      * @return  array<string, mixed>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function fetchFirstPage(array $membershipStatuses): array
     {
@@ -1012,7 +1012,7 @@ final class SyncEngine
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function extractNextLink(array $page): ?string
     {

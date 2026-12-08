@@ -26,37 +26,37 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
 /**
  * Directory Invitations: who can be invited, and what was sent.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {
     /**
      * @var    list<object>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $items = [];
 
     /**
      * @var    Pagination|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public ?Pagination $pagination = null;
 
     /**
      * @var    mixed
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public mixed $state = null;
 
     /**
      * @var    Form|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public ?Form $filterForm = null;
 
     /**
      * @var    array<string, mixed>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $activeFilters = [];
 
@@ -65,7 +65,7 @@ class HtmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void
@@ -89,7 +89,7 @@ class HtmlView extends BaseHtmlView
     /**
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function addToolbar(): void
     {

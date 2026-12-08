@@ -25,7 +25,7 @@ use Joomla\Utilities\ArrayHelper;
 /**
  * Feed token list controller with revoke action.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class FeedtokensController extends AdminController
 {
@@ -36,7 +36,7 @@ class FeedtokensController extends AdminController
      *
      * @return  \Joomla\CMS\MVC\Model\BaseDatabaseModel
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getModel($name = 'Feedtoken', $prefix = 'Administrator', $config = ['ignore_request' => true])
     {
@@ -48,7 +48,7 @@ class FeedtokensController extends AdminController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function revoke(): void
     {

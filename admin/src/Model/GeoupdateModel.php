@@ -94,7 +94,7 @@ class GeoupdateModel extends BaseDatabaseModel
      * Geocoder, built lazily from the component params.
      *
      * @var    GeocoderInterface|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private ?GeocoderInterface $geocoder = null;
 
@@ -187,7 +187,7 @@ class GeoupdateModel extends BaseDatabaseModel
      *
      * @return  int  Number of member rows moved onto a household point.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function propagateHouseholdCoordinates(): int
     {
@@ -403,7 +403,7 @@ class GeoupdateModel extends BaseDatabaseModel
      *
      * @return  GeocoderInterface
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function geocoder(): GeocoderInterface
     {
@@ -422,7 +422,7 @@ class GeoupdateModel extends BaseDatabaseModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function storeCoordinates(int $memberId, float $lat, float $lng): void
     {
@@ -456,7 +456,7 @@ class GeoupdateModel extends BaseDatabaseModel
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function hasCoordinates(int $memberId): bool
     {
@@ -498,7 +498,7 @@ class GeoupdateModel extends BaseDatabaseModel
      *
      * @return  int  Number of sibling rows filled in.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function backfillSameAddress(int $memberId, string $latStr, string $lngStr): int
     {
@@ -576,7 +576,7 @@ class GeoupdateModel extends BaseDatabaseModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function addressKey(object $row): string
     {
@@ -595,7 +595,7 @@ class GeoupdateModel extends BaseDatabaseModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function sameText(string $column): string
     {
@@ -612,7 +612,7 @@ class GeoupdateModel extends BaseDatabaseModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function logGeocodeError(int $memberId, string $status, string $message): void
     {

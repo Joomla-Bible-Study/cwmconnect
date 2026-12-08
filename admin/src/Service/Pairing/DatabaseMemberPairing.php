@@ -26,7 +26,7 @@ use Joomla\Database\ParameterType;
  * (`user_id INT UNSIGNED NULL` + UNIQUE) schemas: the "unpaired" predicate
  * is `(user_id IS NULL OR user_id = 0)`, which is true under either shape.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class DatabaseMemberPairing implements MemberPairingInterface
 {
@@ -37,14 +37,14 @@ final readonly class DatabaseMemberPairing implements MemberPairingInterface
      *                                         pairing route can leave it out; it
      *                                         does nothing until a group is chosen.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private DatabaseInterface $db,
         private MemberGroupSync $groupSync,
     ) {}
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function findUnpairedMemberIdByEmail(string $email): ?int
     {
         $email = trim($email);
@@ -68,7 +68,7 @@ final readonly class DatabaseMemberPairing implements MemberPairingInterface
         return \count($ids) === 1 ? (int) $ids[0] : null;
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function findJoomlaUserIdByEmail(string $email): ?int
     {
         $email = trim($email);
@@ -98,7 +98,7 @@ final readonly class DatabaseMemberPairing implements MemberPairingInterface
         return \count($ids) === 1 ? (int) $ids[0] : null;
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function recordVerifiedEmail(int $userId, string $email, string $source): void
     {
         $email = trim($email);
@@ -120,7 +120,7 @@ final readonly class DatabaseMemberPairing implements MemberPairingInterface
         $this->db->insertObject('#__cwmconnect_verified_emails', $row);
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function hasVerifiedEmail(int $userId, string $email): bool
     {
         $email = trim($email);
@@ -140,7 +140,7 @@ final readonly class DatabaseMemberPairing implements MemberPairingInterface
         return (int) $this->db->setQuery($query)->loadResult() > 0;
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function forgetVerifiedEmail(int $userId): void
     {
         if ($userId <= 0) {
@@ -155,7 +155,7 @@ final readonly class DatabaseMemberPairing implements MemberPairingInterface
         $this->db->setQuery($query)->execute();
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function pairMemberToUser(int $memberId, int $userId): bool
     {
         if ($memberId <= 0 || $userId <= 0) {
@@ -185,7 +185,7 @@ final readonly class DatabaseMemberPairing implements MemberPairingInterface
         return true;
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function unpairUser(int $userId): int
     {
         if ($userId <= 0) {

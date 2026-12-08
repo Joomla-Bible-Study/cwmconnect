@@ -25,7 +25,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * bytes" from "we kept the existing file" so the SyncReport counters can
  * separate fresh downloads from no-op hits.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class PhotoCacheResult
 {

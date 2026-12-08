@@ -77,7 +77,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      * save in progress, keyed by user id, for onUserAfterSave to compare.
      *
      * @var    array<int, array{block: int, activation: string, email: string}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private array $before = [];
 
@@ -91,7 +91,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      * @param   Invitations|null         $invitations Invitations, which those a deleted account
      *                                                accepted are deleted from. Null leaves them.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         array $config,
@@ -125,7 +125,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function onUserBeforeSave(EventInterface $event): void
     {
@@ -216,7 +216,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function onUserAfterDelete(EventInterface $event): void
     {
@@ -253,7 +253,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  string|null  `admin`, `activation`, or null.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function proofOfEmail(bool $isNew, ?array $before, array $user, string $email): ?string
     {

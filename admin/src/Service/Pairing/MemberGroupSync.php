@@ -40,7 +40,7 @@ use Joomla\Database\ParameterType;
  * Disabled (a no-op) until an admin picks the group in Options, so upgrading
  * never silently rearranges anyone's group membership.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class MemberGroupSync
 {
@@ -49,7 +49,7 @@ final readonly class MemberGroupSync
      * @param   int                $groupId  The configured member group, or 0
      *                                        when the feature is switched off.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private DatabaseInterface $db, private int $groupId) {}
 
@@ -60,7 +60,7 @@ final readonly class MemberGroupSync
      *
      * @return  self
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function configured(DatabaseInterface $db): self
     {
@@ -75,7 +75,7 @@ final readonly class MemberGroupSync
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function reconcile(int $userId): void
     {
@@ -105,7 +105,7 @@ final readonly class MemberGroupSync
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function isMember(int $userId): bool
     {

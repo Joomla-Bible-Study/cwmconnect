@@ -34,7 +34,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  *  | matching    | same url        | Unchanged result         |
  *  | mismatch    | new url         | Downloaded result        |
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface PhotoCacheInterface
 {
@@ -50,7 +50,7 @@ interface PhotoCacheInterface
      *
      * @return  PhotoCacheResult|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function cache(int $pcPersonId, ?string $avatarUrl, ?string $currentHash): ?PhotoCacheResult;
 }

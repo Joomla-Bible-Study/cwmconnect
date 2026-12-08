@@ -26,7 +26,7 @@ namespace CWM\Component\Cwmconnect\Site\Helper;
  * `user_id` → `#__cwmconnect_details.funitid` once at request time)
  * and the target row's familyunit id; helper does no DB I/O.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class HouseholdVisibility
 {
@@ -34,7 +34,7 @@ final class HouseholdVisibility
      * Result enum. Lives in this class as a top-level enum would force
      * a separate file for trivially three constants.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string GUEST = 'guest';
     public const string SAME_HOUSEHOLD = 'same_household';
@@ -50,7 +50,7 @@ final class HouseholdVisibility
      *
      * @return  string  One of GUEST / SAME_HOUSEHOLD / OTHER_HOUSEHOLD.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function scope(?int $viewerHouseholdId, ?int $targetHouseholdId): string
     {
@@ -77,7 +77,7 @@ final class HouseholdVisibility
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function showsChildNames(string $scope): bool
     {

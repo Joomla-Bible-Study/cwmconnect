@@ -27,7 +27,7 @@ use Joomla\Utilities\ArrayHelper;
 /**
  * The directory request list's own tasks.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class RequestsController extends BaseController
 {
@@ -37,7 +37,7 @@ class RequestsController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function delete(): void
     {

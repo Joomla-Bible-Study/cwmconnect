@@ -29,14 +29,14 @@ use Joomla\Database\ParameterType;
  * own household's. Everyone else sees only what each member chose to show
  * ({@see MemberVisibility}).
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DirectoryViewer
 {
     /**
      * The permission that lets a group see past members' choices.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const PERMISSION = 'cwmconnect.directory.full';
 
@@ -45,7 +45,7 @@ final class DirectoryViewer
      * @param   list<int>  $memberIds     The members linked to the viewer's account.
      * @param   list<int>  $householdIds  The households those members belong to.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         public readonly bool $seesAll = false,
@@ -61,7 +61,7 @@ final class DirectoryViewer
      *
      * @return  self
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function forUser(?User $user, DatabaseInterface $db): self
     {
@@ -95,7 +95,7 @@ final class DirectoryViewer
      *
      * @return  self
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function forUserId(int $userId, DatabaseInterface $db): self
     {
@@ -115,7 +115,7 @@ final class DirectoryViewer
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function seesAllOf(object $member): bool
     {

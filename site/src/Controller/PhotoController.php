@@ -34,7 +34,7 @@ use Joomla\Database\DatabaseInterface;
  * rows they are allowed to see (the photo-not-available placeholder otherwise),
  * while managers see every photo.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class PhotoController extends BaseController
 {
@@ -44,7 +44,7 @@ class PhotoController extends BaseController
      * @return  void
      *
      * @throws  NotAllowed
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function serve(): void
     {
@@ -127,7 +127,7 @@ class PhotoController extends BaseController
      * @return  void
      *
      * @throws  NotAllowed
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function servehousehold(): void
     {

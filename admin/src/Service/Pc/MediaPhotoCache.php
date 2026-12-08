@@ -35,7 +35,7 @@ use Joomla\CMS\Http\Http;
  * detection is path-based — anything under `/static/` or with
  * `demographic_avatar` in the URL is skipped.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class MediaPhotoCache implements PhotoCacheInterface
 {
@@ -45,7 +45,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      * configuration mistake or proxy-returned HTML page can't fill the
      * disk. Bytes over the cap are dropped and the call returns null.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -54,7 +54,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      * this set falls back to `.jpg` (PC's most common avatar format) so
      * we never write an executable or unknown blob to the photos dir.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const SAFE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
@@ -70,7 +70,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      * @param   PhotoFileNames  $names  Names the cached files.
      * @param   int     $timeoutSeconds  HTTP timeout for the download.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private readonly Http $http,
@@ -124,7 +124,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function writeWebVariants(string $relativePath): void
     {
@@ -147,7 +147,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function writeThumbnail(string $relativePath): void
     {
@@ -176,7 +176,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function looksLikePlaceholder(string $url): bool
     {
@@ -204,7 +204,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function relativePathFor(int $pcPersonId, string $avatarUrl): string
     {
@@ -227,7 +227,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function downloadBytes(string $url): ?string
     {
@@ -263,7 +263,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      *
      * @throws  PcException  When the cache root can't be created.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function writeBytes(string $relativePath, string $bytes): void
     {

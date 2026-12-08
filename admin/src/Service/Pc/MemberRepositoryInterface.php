@@ -23,7 +23,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * real Joomla DB. Production implementation is
  * {@see DatabaseMemberRepository}.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface MemberRepositoryInterface
 {
@@ -39,7 +39,7 @@ interface MemberRepositoryInterface
      *
      * @return  UpsertOutcome
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function upsertByPcPersonId(array $attrs): UpsertOutcome;
 
@@ -56,7 +56,7 @@ interface MemberRepositoryInterface
      *
      * @return  int  Number of rows deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function deleteMissingPcPersonIds(array $seenPcPersonIds): int;
 
@@ -70,7 +70,7 @@ interface MemberRepositoryInterface
      * @return  int|null  Local row id, or null when no row exists for that
      *                    PC person id.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function findIdByPcPersonId(int $pcPersonId): ?int;
 
@@ -87,7 +87,7 @@ interface MemberRepositoryInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function updateImageByPcPersonId(int $pcPersonId, string $relativePath, string $hash): void;
 
@@ -100,7 +100,7 @@ interface MemberRepositoryInterface
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function findImageHashByPcPersonId(int $pcPersonId): ?string;
 }

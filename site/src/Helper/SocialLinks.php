@@ -20,7 +20,7 @@ namespace CWM\Component\Cwmconnect\Site\Helper;
  * into a render-ready list of links, normalising each PC `site` label to a
  * stable platform key (for icon/CSS hooks) and a display label.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class SocialLinks
 {
@@ -32,7 +32,7 @@ final class SocialLinks
      * like "example.com".
      *
      * @var    array<string, array{label: string, match: list<string>}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const PLATFORMS = [
         'x'         => ['label' => 'X',         'match' => ['x', 'twitter']],
@@ -55,7 +55,7 @@ final class SocialLinks
      *
      * @return  list<array{site: string, url: string, key: string, label: string}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function fromJson(?string $json): array
     {
@@ -108,7 +108,7 @@ final class SocialLinks
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private static function platformKey(string $site, string $url): string
     {

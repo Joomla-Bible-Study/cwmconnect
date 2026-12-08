@@ -30,7 +30,7 @@ use Joomla\Database\DatabaseInterface;
  * `member` view). Renders one directory member with their household and
  * PC-synced contact + social details.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {
@@ -38,7 +38,7 @@ class HtmlView extends BaseHtmlView
      * The target member.
      *
      * @var    object
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public object $item;
 
@@ -47,7 +47,7 @@ class HtmlView extends BaseHtmlView
      * household (drives whether children's names render).
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public string $householdScope = HouseholdVisibility::OTHER_HOUSEHOLD;
 
@@ -55,7 +55,7 @@ class HtmlView extends BaseHtmlView
      * Other members of the target's household.
      *
      * @var    list<object>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $householdMembers = [];
 
@@ -63,7 +63,7 @@ class HtmlView extends BaseHtmlView
      * Count of household members the viewer can't see by name.
      *
      * @var    integer
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $hiddenHouseholdCount = 0;
 
@@ -72,7 +72,7 @@ class HtmlView extends BaseHtmlView
      * member has no email to receive it.
      *
      * @var    Form|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public ?Form $enquiryForm = null;
 
@@ -80,7 +80,7 @@ class HtmlView extends BaseHtmlView
      * Whether a vCard download is offered for this member.
      *
      * @var    boolean
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public bool $showVcard = false;
 
@@ -89,7 +89,7 @@ class HtmlView extends BaseHtmlView
      * (DirectoryRequests::TYPE_HIDE, TYPE_LINK).
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $requestOffers = [];
 
@@ -97,7 +97,7 @@ class HtmlView extends BaseHtmlView
      * The kinds of request the viewer has waiting about this entry.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $pendingRequests = [];
 
@@ -109,7 +109,7 @@ class HtmlView extends BaseHtmlView
      * @return  void
      *
      * @throws  \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void

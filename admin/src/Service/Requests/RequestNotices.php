@@ -28,14 +28,14 @@ use Joomla\Database\DatabaseInterface;
  * Templates. A failure to send never undoes a request: it waits in Directory
  * Requests either way.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class RequestNotices
 {
     /**
      * @param   DatabaseInterface  $db  Database the reviewers' accounts are in.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private readonly DatabaseInterface $db) {}
 
@@ -50,7 +50,7 @@ final class RequestNotices
      *
      * @return  int  How many reviewers were emailed.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function submitted(object $request, object $member, User $requester, int $groupId): int
     {
@@ -99,7 +99,7 @@ final class RequestNotices
      *
      * @return  bool  Whether the email went out.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function decided(object $request, string $member, User $requester): bool
     {
@@ -138,7 +138,7 @@ final class RequestNotices
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function loadLanguage(): void
     {
@@ -155,7 +155,7 @@ final class RequestNotices
      *
      * @return  bool  Whether it went out.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function send(string $templateId, string $email, string $name, array $data): bool
     {

@@ -69,7 +69,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      * saved, between the before- and after-save events.
      *
      * @var    int|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private ?int $levelBefore = null;
 
@@ -78,7 +78,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      * @param   MemberPairingInterface   $pairing    Identity-binding service.
      * @param   MemberViewLevel          $viewLevel  Moves members to a new member view level.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         array $config,
@@ -115,7 +115,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function onContentPrepareForm(EventInterface $event): void
     {
@@ -196,7 +196,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function onExtensionBeforeSave(EventInterface $event): void
     {
@@ -214,7 +214,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function onExtensionAfterSave(EventInterface $event): void
     {
@@ -249,7 +249,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  object|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function savedOptions(EventInterface $event): ?object
     {

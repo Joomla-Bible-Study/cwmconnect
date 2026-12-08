@@ -30,7 +30,7 @@ use Joomla\Database\ParameterType;
  * ones never. A member at any other level was put there deliberately, and
  * stays.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class MemberViewLevel
 {
@@ -39,7 +39,7 @@ final readonly class MemberViewLevel
      * @param   SearchIndexInterface  $searchIndex  Smart Search, which indexes each member
      *                                              under their access level.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private DatabaseInterface $db,
@@ -54,7 +54,7 @@ final readonly class MemberViewLevel
      *
      * @return  int  How many members moved.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function change(int $from, int $to): int
     {

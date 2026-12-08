@@ -23,7 +23,7 @@ use Joomla\CMS\Pagination\Pagination;
 /**
  * Phase G: households browse view.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {

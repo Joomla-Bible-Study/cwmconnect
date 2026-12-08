@@ -33,14 +33,14 @@ use Mpdf\Config\FontVariables;
  * Chinese, Japanese or Korean. mPDF's font substitution is off by default,
  * so those scripts didn't print with the full font set either.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DirectoryPdfFonts
 {
     /**
      * mPDF's name for DejaVu Sans. prune-fonts.php keeps its four files.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string FAMILY = 'dejavusans';
 
@@ -55,7 +55,7 @@ final class DirectoryPdfFonts
      *
      * @return  array<string, mixed>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function config(array $config): array
     {

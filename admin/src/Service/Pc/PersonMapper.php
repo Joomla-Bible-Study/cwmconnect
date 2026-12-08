@@ -31,7 +31,7 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pc\Exception\ApiException;
  * The mapper is intentionally pure (no DB, no logger, no clock) — easy to
  * unit-test by feeding canned PC payloads.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class PersonMapper
 {
@@ -42,7 +42,7 @@ final class PersonMapper
      * the role is not synced.
      *
      * @var    array<string, string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const DEFAULT_ROLE_FIELDS = [
         'board'          => 'church_board_member',
@@ -62,7 +62,7 @@ final class PersonMapper
      *                                                 option; Registered = 2 by
      *                                                 default).
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private readonly array $roleFieldSlugs = self::DEFAULT_ROLE_FIELDS,
@@ -86,7 +86,7 @@ final class PersonMapper
      *
      * @throws  ApiException  When the PC payload is missing a usable person id.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function map(array $personData, array $included = []): array
     {
@@ -215,7 +215,7 @@ final class PersonMapper
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function extractAvatarUrl(array $personData): ?string
     {
@@ -247,7 +247,7 @@ final class PersonMapper
      *
      * @return  list<array{pc_field_id: int, value: string}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function extractFieldData(array $personData, array $included): array
     {
@@ -305,7 +305,7 @@ final class PersonMapper
      *
      * @return  array<string, list<string>>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function fieldDataBySlug(array $byTypeId, array $refs): array
     {
@@ -348,7 +348,7 @@ final class PersonMapper
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function isTrue(string $value): bool
     {
@@ -365,7 +365,7 @@ final class PersonMapper
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function roleValues(string $roleKey, array $fields): array
     {
@@ -382,7 +382,7 @@ final class PersonMapper
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function roleBool(string $roleKey, array $fields): int
     {
@@ -403,7 +403,7 @@ final class PersonMapper
      *
      * @return  array{pc_household_id: int, name: string, alias: string}|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     /**
      * The PC household ids a person belongs to (relationship refs only — no
@@ -415,7 +415,7 @@ final class PersonMapper
      *
      * @return  list<string>  PC household ids, or [].
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function householdRefIds(array $personData): array
     {
@@ -439,7 +439,7 @@ final class PersonMapper
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function belongsToNoHousehold(array $personData): bool
     {
@@ -481,7 +481,7 @@ final class PersonMapper
      *
      * @return  array{pc_household_id: int, name: string, alias: string}|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function mapHousehold(array $householdData): ?array
     {
@@ -520,7 +520,7 @@ final class PersonMapper
      *
      * @throws  ApiException  When the id is absent or not a positive integer.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function extractPersonId(array $personData): int
     {
@@ -547,7 +547,7 @@ final class PersonMapper
      *
      * @return  array<string, mixed>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function personAttributes(array $personData): array
     {
@@ -564,7 +564,7 @@ final class PersonMapper
      *
      * @return  array<string, array<string, mixed>>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function indexIncluded(array $included): array
     {
@@ -591,7 +591,7 @@ final class PersonMapper
      *
      * @return  array<string, list<array{type: string, id: string}>>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function relationshipIds(array $personData): array
     {
@@ -637,7 +637,7 @@ final class PersonMapper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function pickPrimaryEmail(array $byTypeId, array $refs): string
     {
@@ -680,7 +680,7 @@ final class PersonMapper
      *
      * @return  string  JSON array, or '' when the member has no social profiles.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function socialProfiles(array $byTypeId, array $refs): string
     {
@@ -720,7 +720,7 @@ final class PersonMapper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function pickPrimaryPhone(array $byTypeId, array $refs, bool $wantMobile): string
     {
@@ -770,7 +770,7 @@ final class PersonMapper
      *
      * @return  array{street: string, city: string, state: string, country: string, zip: string}|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function pickPrimaryAddress(array $byTypeId, array $refs): ?array
     {
@@ -830,7 +830,7 @@ final class PersonMapper
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function encodeSharedInfo(mixed $sharedInfo): ?string
     {
@@ -857,7 +857,7 @@ final class PersonMapper
      *
      * @return  string  The suffix without its comma/trailing dot, or ''.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function suffixFromComputedName(string $name): string
     {
@@ -883,7 +883,7 @@ final class PersonMapper
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function isMinor(array $attrs): bool
     {
@@ -904,7 +904,7 @@ final class PersonMapper
      *
      * @return  int|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function ageFromBirthdate(string $birthdate): ?int
     {
@@ -936,7 +936,7 @@ final class PersonMapper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function stringAttr(array $attrs, string $key): string
     {
@@ -954,7 +954,7 @@ final class PersonMapper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function dateAttr(array $attrs, string $key): string
     {
@@ -982,7 +982,7 @@ final class PersonMapper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function buildAlias(string $first, string $last, int $pcPersonId): string
     {

@@ -32,14 +32,14 @@ use Joomla\Database\ParameterType;
  * replaces an older one, and accepting re-checks everything the sending did,
  * since a sync or a "This is me" approval may have changed the entry since.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class Invitations
 {
     /**
      * How many days an invitation's link works.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const int DAYS = 30;
 
@@ -47,35 +47,35 @@ final class Invitations
      * How many invitations one send goes out to, so a long list can't run
      * past the time a request is allowed.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const int PER_SEND = 50;
 
     /**
      * Why an invitation can't be accepted: no such link, a replaced one, or an entry that is gone.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string GONE = 'gone';
 
     /**
      * Why an invitation can't be accepted: it already was.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string USED = 'used';
 
     /**
      * Why an invitation can't be accepted: its time ran out.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string EXPIRED = 'expired';
 
     /**
      * Why an invitation can't be accepted: an account was linked to the entry since.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string LINKED = 'linked';
 
@@ -83,14 +83,14 @@ final class Invitations
      * Why an invitation can't be accepted: the entry is unpublished, or its
      * address changed or is now another entry's too.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string CHANGED = 'changed';
 
     /**
      * @param   DatabaseInterface  $db  The site database.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private readonly DatabaseInterface $db) {}
 
@@ -99,7 +99,7 @@ final class Invitations
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function newToken(): string
     {
@@ -113,7 +113,7 @@ final class Invitations
      *
      * @return  string  Its SHA-256, as hex.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function hash(string $token): string
     {
@@ -128,7 +128,7 @@ final class Invitations
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function eligibleWhere(string $alias = 'd'): string
     {
@@ -151,7 +151,7 @@ final class Invitations
      *
      * @return  list<object>  Each with `id`, `name` and `email_to`.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function eligible(array $memberIds): array
     {
@@ -176,7 +176,7 @@ final class Invitations
      *
      * @return  Date
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function expiry(): Date
     {
@@ -195,7 +195,7 @@ final class Invitations
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function store(int $memberId, string $email, string $token, int $sentBy, Date $expires): void
     {
@@ -232,7 +232,7 @@ final class Invitations
      *
      * @return  array{invitation: ?object, refusal: string}  `refusal` is empty when it can be accepted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function open(string $token): array
     {
@@ -268,7 +268,7 @@ final class Invitations
      *
      * @return  string  One of the reason constants, or ''.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function refusal(?object $row, string $now): string
     {
@@ -305,7 +305,7 @@ final class Invitations
      *
      * @return  bool  False when it was already accepted, as by a second submit.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function markAccepted(int $id, int $userId): bool
     {
@@ -332,7 +332,7 @@ final class Invitations
      *
      * @return  int  The entry's id, or 0 for none.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function entryOf(int $userId): int
     {
@@ -356,7 +356,7 @@ final class Invitations
      *
      * @return  int  The account's id, or 0 for none.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function accountWith(string $email): int
     {
@@ -382,7 +382,7 @@ final class Invitations
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function deleteForMembers(array $memberIds): void
     {
@@ -406,7 +406,7 @@ final class Invitations
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function deleteForUser(int $userId): void
     {

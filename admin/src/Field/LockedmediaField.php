@@ -38,7 +38,7 @@ use Joomla\CMS\Router\Route;
  * Only the locked branch is custom; an unlocked field falls straight through
  * to {@see MediaField} so standalone (non-PC) members keep the picker.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class LockedmediaField extends MediaField
 {
@@ -46,7 +46,7 @@ class LockedmediaField extends MediaField
      * The form field type.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected $type = 'Lockedmedia';
 
@@ -55,7 +55,7 @@ class LockedmediaField extends MediaField
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function getInput(): string
     {
@@ -82,7 +82,7 @@ class LockedmediaField extends MediaField
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function getPreview(): string
     {

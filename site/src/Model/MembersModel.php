@@ -42,7 +42,7 @@ use Joomla\Database\QueryInterface;
  * cache; the template falls back to an initials placeholder when `image`
  * is empty.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class MembersModel extends ListModel
 {
@@ -50,7 +50,7 @@ class MembersModel extends ListModel
      * Viewers already looked up, by user id ('session' for the current user).
      *
      * @var    array<int|string, DirectoryViewer>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private array $viewers = [];
 
@@ -102,7 +102,7 @@ class MembersModel extends ListModel
      *
      * @return  DirectoryViewer
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getViewer(): DirectoryViewer
     {
@@ -118,7 +118,7 @@ class MembersModel extends ListModel
      *
      * @return  array<int, object>|false
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function getItems(): array|false
@@ -252,7 +252,7 @@ class MembersModel extends ListModel
      *
      * @return  string  Complete KML XML document.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function buildNetworkLinkDocument(string $cleartext): string
     {

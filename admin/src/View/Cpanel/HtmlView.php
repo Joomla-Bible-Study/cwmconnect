@@ -63,7 +63,7 @@ class HtmlView extends BaseHtmlView
      * Whether Planning Center sync is enabled in component params.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected bool $pcEnabled = false;
 
@@ -129,7 +129,7 @@ class HtmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function registerPcAssets(): void
     {

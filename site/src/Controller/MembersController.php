@@ -25,11 +25,11 @@ use Joomla\CMS\Session\Session;
 /**
  * Members list controller with the "name + download a live map feed" task.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class MembersController extends BaseController
 {
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     protected $default_view = 'members';
 
     /**
@@ -41,7 +41,7 @@ class MembersController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function kmlFeed(): void
     {

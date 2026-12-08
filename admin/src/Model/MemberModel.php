@@ -543,7 +543,7 @@ class MemberModel extends AdminModel
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function publish(&$pks, $value = 1): bool
@@ -575,7 +575,7 @@ class MemberModel extends AdminModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function applyPrivacyRelease(array $memberIds, int $state): void
     {
@@ -605,7 +605,7 @@ class MemberModel extends AdminModel
      *
      * @return  list<int>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function pairedUserIds(array $memberIds): array
     {
@@ -640,7 +640,7 @@ class MemberModel extends AdminModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function clearPairing(int $memberId): void
     {
@@ -665,7 +665,7 @@ class MemberModel extends AdminModel
      *
      * @return  array{0: string, 1: int}
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function choiceAndHousehold(int $memberId): array
     {
@@ -692,7 +692,7 @@ class MemberModel extends AdminModel
      *
      * @return  int  User id, or 0 when unpaired or not found.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function pairedUserId(int $memberId): int
     {
@@ -720,7 +720,7 @@ class MemberModel extends AdminModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function reconcileMemberGroups(int $previousUserId, int $newUserId): void
     {
@@ -811,7 +811,7 @@ class MemberModel extends AdminModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function applyPcFieldLocks(Form $form, int $id): void
     {
@@ -840,7 +840,7 @@ class MemberModel extends AdminModel
      *
      * @return  array{columns: list<string>, customFields: list<string>}
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function pcLockedFields(int $id): array
     {

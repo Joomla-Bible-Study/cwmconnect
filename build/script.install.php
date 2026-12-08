@@ -10,7 +10,7 @@
  * @package    Cwmconnect
  * @copyright  (C) 2026 CWM Team All rights reserved
  * @license    GNU General Public License version 2 or later; see LICENSE.txt
- * @since      __DEPLOY_VERSION__
+ * @since      2.0.0
  */
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -30,7 +30,7 @@ use Joomla\Database\ParameterType;
  * Joomla 5+ expects the script file to return an InstallerScriptInterface
  * instance directly (not define a named class).
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 return new class implements InstallerScriptInterface {
     /**
@@ -40,7 +40,7 @@ return new class implements InstallerScriptInterface {
      * administrator's choice, and the index is built once when they make it.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const array ENABLE_ON_INSTALL = ['content', 'privacy', 'task', 'user'];
 
@@ -51,7 +51,7 @@ return new class implements InstallerScriptInterface {
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function install(InstallerAdapter $adapter): bool
     {
@@ -65,7 +65,7 @@ return new class implements InstallerScriptInterface {
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function update(InstallerAdapter $adapter): bool
     {
@@ -79,7 +79,7 @@ return new class implements InstallerScriptInterface {
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function uninstall(InstallerAdapter $adapter): bool
     {
@@ -94,7 +94,7 @@ return new class implements InstallerScriptInterface {
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function preflight(string $type, InstallerAdapter $adapter): bool
     {
@@ -109,7 +109,7 @@ return new class implements InstallerScriptInterface {
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function postflight(string $type, InstallerAdapter $adapter): bool
     {
@@ -127,7 +127,7 @@ return new class implements InstallerScriptInterface {
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function enablePlugins(): void
     {

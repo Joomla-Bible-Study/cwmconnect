@@ -21,7 +21,7 @@ use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 /**
  * Phase D: list controller for PC ↔ Joomla custom-field mappings.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class PcmappingsController extends AdminController
 {

@@ -31,13 +31,13 @@ use Joomla\CMS\Language\Text;
  * No Joomla base class, so it is unit-testable directly. The caller populates
  * the public properties, then calls {@see renderHtml()}.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DirectoryPdfPresenter
 {
     /**
      * @var    list<object>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $items = [];
 
@@ -46,7 +46,7 @@ final class DirectoryPdfPresenter
      * the view so the `family` layout can attach a household photo / name.
      *
      * @var    array<int, object>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $families = [];
 
@@ -54,7 +54,7 @@ final class DirectoryPdfPresenter
      * Memoised household grouping built from {@see self::households()}.
      *
      * @var    list<array<string, mixed>>|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private ?array $householdsCache = null;
 
@@ -62,7 +62,7 @@ final class DirectoryPdfPresenter
      * Members holding a position (`con_position`), for the staff section.
      *
      * @var    list<object>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $staff = [];
 
@@ -71,7 +71,7 @@ final class DirectoryPdfPresenter
      * Officers section.
      *
      * @var    list<object>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $officers = [];
 
@@ -79,7 +79,7 @@ final class DirectoryPdfPresenter
      * Church-board members (PC `church_board_member`), for the Board section.
      *
      * @var    list<object>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $board = [];
 
@@ -88,7 +88,7 @@ final class DirectoryPdfPresenter
      * `name`, `address`, `phone`, `email`, `website`.
      *
      * @var    array<string, mixed>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $cover = ['enabled' => false];
 
@@ -97,7 +97,7 @@ final class DirectoryPdfPresenter
      * the cover. Null/empty suppresses the page.
      *
      * @var    string|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public ?string $welcome = null;
 
@@ -105,7 +105,7 @@ final class DirectoryPdfPresenter
      * Whether to render alphabetical (A, B, C…) surname dividers.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public bool $showSectionHeaders = true;
 
@@ -113,7 +113,7 @@ final class DirectoryPdfPresenter
      * Appearance options. Key: `fontBasePt` (float — base body size).
      *
      * @var    array<string, mixed>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $appearance = ['fontBasePt' => 10.0];
 
@@ -121,7 +121,7 @@ final class DirectoryPdfPresenter
      * Member-entry layout: `photo_detail`, `photo_grid`, or `roster`.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public string $pdfLayout = 'photo_detail';
 
@@ -129,7 +129,7 @@ final class DirectoryPdfPresenter
      * Whether to append a text roster after the photo pages.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public bool $appendRoster = false;
 
@@ -138,7 +138,7 @@ final class DirectoryPdfPresenter
      * hidden members" override, spec §17). Off for the member-facing PDF.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public bool $showHiddenBadges = false;
 
@@ -148,7 +148,7 @@ final class DirectoryPdfPresenter
      * carries the title/date in its mpdf running header and footer.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public bool $showTitleBlock = true;
 
@@ -159,7 +159,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function escape($value): string
     {
@@ -171,7 +171,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function renderHtml(): string
     {
@@ -203,7 +203,7 @@ final class DirectoryPdfPresenter
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function isHidden(object $item): bool
     {
@@ -221,7 +221,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function memberPhotoPath(object $item): ?string
     {
@@ -237,7 +237,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function resolveImageThumb(string $image): ?string
     {
@@ -270,7 +270,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function memberPhotoSrc(object $item): ?string
     {
@@ -284,7 +284,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function placeholderSrc(string $initials): ?string
     {
@@ -309,7 +309,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function memberName(object $item): string
     {
@@ -344,7 +344,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function memberGiven(object $item): string
     {
@@ -379,7 +379,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function memberInitials(object $item): string
     {
@@ -398,7 +398,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function memberAnniversary(object $item): ?string
     {
@@ -420,7 +420,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function memberLocality(object $item): string
     {
@@ -441,7 +441,7 @@ final class DirectoryPdfPresenter
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function isOfficer(object $item): bool
     {
@@ -461,7 +461,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function memberRole(object $item): string
     {
@@ -485,7 +485,7 @@ final class DirectoryPdfPresenter
      *
      * @return  list<array<string, mixed>>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function households(): array
     {
@@ -540,7 +540,7 @@ final class DirectoryPdfPresenter
      *
      * @return  object
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function householdHead(array $household): object
     {
@@ -556,7 +556,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function householdDisplayName(array $household): string
     {
@@ -588,7 +588,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function householdPhotoSrc(array $household): ?string
     {
@@ -617,7 +617,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function resolveHouseholdThumb(string $image): ?string
     {
@@ -652,7 +652,7 @@ final class DirectoryPdfPresenter
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function householdLocality(array $household): string
     {

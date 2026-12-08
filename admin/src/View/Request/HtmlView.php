@@ -26,7 +26,7 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
  * One directory request, with the checks a reviewer needs, and the buttons to
  * approve or decline it.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {
@@ -34,7 +34,7 @@ class HtmlView extends BaseHtmlView
      * The request and its checks (see {@see RequestModel::getItem()}).
      *
      * @var    object
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public object $item;
 
@@ -42,7 +42,7 @@ class HtmlView extends BaseHtmlView
      * Whether the viewer may approve or decline it.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public bool $canDecide = false;
 
@@ -52,7 +52,7 @@ class HtmlView extends BaseHtmlView
      * @return  void
      *
      * @throws  \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void

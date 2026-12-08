@@ -31,7 +31,7 @@ use Joomla\Database\ParameterType;
  * decide who may see a photo and to stream it from disk. mpdf is unaffected —
  * it reads the files directly off the filesystem.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class PhotoAccess
 {
@@ -39,7 +39,7 @@ final class PhotoAccess
      * Extensions the proxy is allowed to serve. Anything else (config, source,
      * logs, …) is refused regardless of the stored value.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
@@ -58,7 +58,7 @@ final class PhotoAccess
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function canView(bool $isManager, ?object $member, ?int $viewerHouseholdId, ?DirectoryViewer $viewer = null): bool
     {
@@ -102,7 +102,7 @@ final class PhotoAccess
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function resolvePath(string $image): ?string
     {
@@ -162,7 +162,7 @@ final class PhotoAccess
      *
      * @return  string|null  Absolute path to the variant, or null.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function resolveVariant(string $image, string $size, bool $acceptsWebp): ?string
     {
@@ -198,7 +198,7 @@ final class PhotoAccess
      *
      * @return  object|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function loadHousehold(DatabaseInterface $db, int $funitId): ?object
     {
@@ -227,7 +227,7 @@ final class PhotoAccess
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function resolveHouseholdImage(string $image, string $size, bool $acceptsWebp): ?string
     {
@@ -263,7 +263,7 @@ final class PhotoAccess
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function placeholderPath(): ?string
     {
@@ -279,7 +279,7 @@ final class PhotoAccess
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function contentType(string $path): string
     {
@@ -299,7 +299,7 @@ final class PhotoAccess
      *
      * @return  object|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function loadMember(DatabaseInterface $db, int $id): ?object
     {
@@ -325,7 +325,7 @@ final class PhotoAccess
      *
      * @return  int|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function householdId(DatabaseInterface $db, int $userId): ?int
     {
@@ -353,7 +353,7 @@ final class PhotoAccess
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function stream(CMSApplicationInterface $app, string $path): void
     {

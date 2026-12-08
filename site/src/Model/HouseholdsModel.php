@@ -29,14 +29,14 @@ use Joomla\Database\QueryInterface;
  * as one whose every member is hidden or gone, isn't listed at all, so its name
  * isn't shown either.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HouseholdsModel extends ListModel
 {
     /**
      * Who the list is for, worked out once.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private ?DirectoryViewer $viewer = null;
 
@@ -114,7 +114,7 @@ class HouseholdsModel extends ListModel
      *
      * @return  array<int, object>|false
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function getItems(): array|false
@@ -149,7 +149,7 @@ class HouseholdsModel extends ListModel
      *
      * @return  DirectoryViewer
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function getViewer(): DirectoryViewer
     {

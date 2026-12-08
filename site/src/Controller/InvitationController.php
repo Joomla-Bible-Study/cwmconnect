@@ -39,14 +39,14 @@ use Joomla\Database\DatabaseInterface;
  * marked used before anything is linked, so a second submit can't link twice.
  * Whatever stops it, the invitation page says so.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class InvitationController extends BaseController
 {
     /**
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function accept(): void
     {
@@ -110,7 +110,7 @@ class InvitationController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function createAccount(Invitations $invitations, DatabaseMemberPairing $pairing, object $invitation): void
     {
@@ -186,7 +186,7 @@ class InvitationController extends BaseController
      *
      * @return  bool  False when it was used meanwhile, or the entry was linked meanwhile.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function link(Invitations $invitations, DatabaseMemberPairing $pairing, object $invitation, int $userId): bool
     {
@@ -210,7 +210,7 @@ class InvitationController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function welcome(object $invitation): void
     {

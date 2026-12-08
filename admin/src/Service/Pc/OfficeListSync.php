@@ -24,7 +24,7 @@ use Joomla\Database\DatabaseInterface;
  * free-text `positions` field — so the printed-directory Officers section reads
  * straight from list membership. Run after the people sync.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class OfficeListSync
 {
@@ -32,7 +32,7 @@ final class OfficeListSync
      * @param   Client             $client
      * @param   DatabaseInterface  $db
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private readonly Client $client,
@@ -47,7 +47,7 @@ final class OfficeListSync
      *
      * @return  int  Members tagged with at least one office role.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function run(array $officeLists): int
     {
@@ -86,7 +86,7 @@ final class OfficeListSync
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function clear(): void
     {
@@ -106,7 +106,7 @@ final class OfficeListSync
      *
      * @return  bool  Whether a row was updated.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function setRole(int $personId, string $role): bool
     {

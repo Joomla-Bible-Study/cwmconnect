@@ -265,7 +265,7 @@ class MyprofileModel extends FormModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private static function comparable(string $column, mixed $value): string
     {
@@ -308,7 +308,7 @@ class MyprofileModel extends FormModel
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function feedInactivityDays(): int
     {
@@ -320,7 +320,7 @@ class MyprofileModel extends FormModel
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function maxFeedsPerMember(): int
     {
@@ -333,7 +333,7 @@ class MyprofileModel extends FormModel
      *
      * @return  list<object>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getFeeds(): array
     {
@@ -353,7 +353,7 @@ class MyprofileModel extends FormModel
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function activeFeedCount(): int
     {
@@ -378,7 +378,7 @@ class MyprofileModel extends FormModel
      *
      * @throws  \RuntimeException  When unauthenticated or the per-member cap is reached.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function createFeed(string $label, ?string $expiresAt = null): array
     {
@@ -410,7 +410,7 @@ class MyprofileModel extends FormModel
      *
      * @throws  \RuntimeException  When the feed is not owned by the current user.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function revokeFeed(int $id): void
     {
@@ -429,7 +429,7 @@ class MyprofileModel extends FormModel
      *
      * @throws  \RuntimeException  When the feed is not owned by the current user.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function regenerateFeed(int $id): string
     {
@@ -443,7 +443,7 @@ class MyprofileModel extends FormModel
      *
      * @return  int  Number of feeds revoked.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function revokeAllFeeds(): int
     {
@@ -480,7 +480,7 @@ class MyprofileModel extends FormModel
      *
      * @throws  \RuntimeException
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function assertOwnsFeed(int $id): void
     {

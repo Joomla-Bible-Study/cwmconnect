@@ -31,7 +31,7 @@ use Joomla\Database\ParameterType;
  * of their household (children's names only render for a viewer in the same
  * household, per spec §7.2).
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class ProfileModel extends FormModel
 {
@@ -39,7 +39,7 @@ class ProfileModel extends FormModel
      * The current user, as far as members' choices are concerned.
      *
      * @var    DirectoryViewer|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private ?DirectoryViewer $viewer = null;
 
@@ -51,7 +51,7 @@ class ProfileModel extends FormModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function populateState($ordering = null, $direction = null): void
     {
@@ -68,7 +68,7 @@ class ProfileModel extends FormModel
      *
      * @return  Form|false
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getForm($data = [], $loadData = true): Form|false
     {
@@ -90,7 +90,7 @@ class ProfileModel extends FormModel
      *
      * @return  array
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function loadFormData(): array
     {
@@ -110,7 +110,7 @@ class ProfileModel extends FormModel
      *
      * @return  object|false
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getItem($pk = null): object|false
     {
@@ -180,7 +180,7 @@ class ProfileModel extends FormModel
      *
      * @return  DirectoryViewer
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getViewer(): DirectoryViewer
     {
@@ -194,7 +194,7 @@ class ProfileModel extends FormModel
      *
      * @return  integer|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function viewerHouseholdId(int $userId): ?int
     {
@@ -223,7 +223,7 @@ class ProfileModel extends FormModel
      *
      * @return  list<object>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getHouseholdMembers(int $funitId, int $excludeId, bool $sameHousehold): array
     {
@@ -274,7 +274,7 @@ class ProfileModel extends FormModel
      *
      * @return  integer
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getHiddenHouseholdCount(int $funitId, int $excludeId): int
     {

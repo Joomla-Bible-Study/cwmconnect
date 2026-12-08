@@ -26,7 +26,7 @@ use Joomla\CMS\Router\Route;
  * The invitation email, from the `com_cwmconnect.invitation` mail template,
  * editable under System > Mail Templates.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class InvitationMail
 {
@@ -40,7 +40,7 @@ final class InvitationMail
      *
      * @return  bool  Whether the email went out.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function send(object $member, string $token, Date $expires): bool
     {

@@ -25,7 +25,7 @@ use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
  * The access-code form: where a registered user who is not yet a member is
  * sent, instead of being shown a bare "access denied".
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {
@@ -33,7 +33,7 @@ class HtmlView extends BaseHtmlView
      * Whether an admin has configured a usable code.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected bool $enabled = false;
 
@@ -41,7 +41,7 @@ class HtmlView extends BaseHtmlView
      * Whether the viewer is signed in.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected bool $loggedIn = false;
 
@@ -49,7 +49,7 @@ class HtmlView extends BaseHtmlView
      * Whether the viewer already holds directory access.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected bool $alreadyIn = false;
 
@@ -58,7 +58,7 @@ class HtmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void

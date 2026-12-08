@@ -76,7 +76,7 @@ return new class implements ServiceProviderInterface {
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function standDown(Container $container): void
     {
@@ -115,7 +115,7 @@ return new class implements ServiceProviderInterface {
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function postPhpBanner(): void
     {

@@ -21,7 +21,7 @@ use Joomla\Registry\Registry;
 /**
  * Builds the configured geocoder from the component params.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class GeocoderFactory
 {
@@ -33,7 +33,7 @@ final class GeocoderFactory
      *
      * @return  GeocoderInterface
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function fromParams(Registry $params, ?string $fallbackEmail = null): GeocoderInterface
     {

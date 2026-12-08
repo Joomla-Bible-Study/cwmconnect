@@ -27,7 +27,7 @@ use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
  * Member/VcfView; the field set is kept so existing address-book imports
  * keep working.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class VcfView extends BaseHtmlView
 {
@@ -37,7 +37,7 @@ class VcfView extends BaseHtmlView
      * @return  void
      *
      * @throws  \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void

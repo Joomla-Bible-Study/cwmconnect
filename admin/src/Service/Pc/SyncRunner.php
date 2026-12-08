@@ -37,7 +37,7 @@ use Joomla\Registry\Registry;
  * component's own DI scope: the admin AJAX controller, the `cwmconnect:sync`
  * CLI command, and the scheduled-task plugin all call {@see runFull()}.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class SyncRunner
 {
@@ -45,7 +45,7 @@ final class SyncRunner
      * @param   DatabaseInterface  $db      Joomla database.
      * @param   Registry           $params  `com_cwmconnect` component params.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private readonly DatabaseInterface $db,
@@ -57,7 +57,7 @@ final class SyncRunner
      *
      * @return  self
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function create(): self
     {
@@ -79,7 +79,7 @@ final class SyncRunner
      *
      * @throws  ConfigurationException  When PC is not configured (empty token).
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function runFull(?\Closure $onProgress = null, bool $includePhotos = true): SyncReport
     {
@@ -121,7 +121,7 @@ final class SyncRunner
      *
      * @return  array{report: SyncReport, nextUrl: string|null, pages: int}
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function runPhotoPass(
         float $timeBudget = 10.0,
@@ -136,7 +136,7 @@ final class SyncRunner
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function membershipStatuses(): array
     {
@@ -164,7 +164,7 @@ final class SyncRunner
      *
      * @throws  ConfigurationException  When the personal access token is empty.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function buildClient(): Client
     {
@@ -193,7 +193,7 @@ final class SyncRunner
      *
      * @throws  ConfigurationException  When PC is not configured.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function buildEngine(): SyncEngine
     {
@@ -254,7 +254,7 @@ final class SyncRunner
      *
      * @throws  ConfigurationException  When PC is not configured.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function buildCampusSync(): CampusSync
     {
@@ -272,7 +272,7 @@ final class SyncRunner
      *
      * @return  array<int, string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function officeLists(): array
     {

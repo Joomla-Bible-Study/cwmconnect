@@ -23,7 +23,7 @@ use Joomla\CMS\Layout\LayoutHelper;
  * the same Bootstrap 5 building blocks (photo, member card, section card,
  * page header, empty state) without repeating the LayoutHelper base path.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class Layout
 {
@@ -35,7 +35,7 @@ final class Layout
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function render(string $name, array $data = []): string
     {

@@ -19,6 +19,6 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Requests;
  * A directory request that may not be made, or not be approved. The message
  * is a language key for the caller to translate.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class RequestRefused extends \RuntimeException {}

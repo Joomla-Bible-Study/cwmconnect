@@ -26,7 +26,7 @@ use Joomla\Database\QueryInterface;
  * By default only those not invited yet, so selecting them all never sends
  * again to someone still deciding.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class InvitationsModel extends ListModel
 {
@@ -34,7 +34,7 @@ class InvitationsModel extends ListModel
      * @param   array<string, mixed>      $config   Model configuration.
      * @param   MVCFactoryInterface|null  $factory  The MVC factory.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct($config = [], ?MVCFactoryInterface $factory = null)
     {
@@ -55,7 +55,7 @@ class InvitationsModel extends ListModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     protected function populateState($ordering = 'd.name', $direction = 'asc'): void
@@ -68,7 +68,7 @@ class InvitationsModel extends ListModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     protected function getStoreId($id = ''): string
@@ -82,7 +82,7 @@ class InvitationsModel extends ListModel
     /**
      * @return  QueryInterface
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     protected function getListQuery(): QueryInterface

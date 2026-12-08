@@ -23,14 +23,14 @@ use Joomla\Database\DatabaseInterface;
  * Pages read member rows straight from their models, so the rows are blanked
  * here, right after loading, before any page or feed can show them.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DirectoryPrivacy
 {
     /**
      * @param   DatabaseInterface  $db  Database to read households' choices from.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private readonly DatabaseInterface $db) {}
 
@@ -42,7 +42,7 @@ final class DirectoryPrivacy
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function apply(iterable $members, DirectoryViewer $viewer): void
     {
@@ -80,7 +80,7 @@ final class DirectoryPrivacy
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function hiddenFromMembers(object $member): array
     {
@@ -97,7 +97,7 @@ final class DirectoryPrivacy
      *
      * @return  list<int>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function householdMembers(array $householdIds): array
     {
@@ -126,7 +126,7 @@ final class DirectoryPrivacy
      *
      * @return  list<int>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function hiddenHouseholdPhotos(array $householdIds, DirectoryViewer $viewer): array
     {
@@ -160,7 +160,7 @@ final class DirectoryPrivacy
      *
      * @return  array<int, list<string>>  Choices keyed by household id.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function householdChoices(array $householdIds): array
     {

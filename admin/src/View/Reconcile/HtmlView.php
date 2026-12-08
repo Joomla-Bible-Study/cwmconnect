@@ -25,25 +25,25 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
 /**
  * Reconcile tool view — hand-entered (non-PC) member rows.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {
     /**
      * @var array<int, object>|null
-     * @since __DEPLOY_VERSION__
+     * @since 2.0.0
      */
     protected ?array $items = null;
 
     /**
      * @var object|null
-     * @since __DEPLOY_VERSION__
+     * @since 2.0.0
      */
     protected ?object $pagination = null;
 
     /**
      * @var array<int, string>
-     * @since __DEPLOY_VERSION__
+     * @since 2.0.0
      */
     protected array $syncedOptions = [];
 
@@ -55,7 +55,7 @@ class HtmlView extends BaseHtmlView
      * @return  void
      *
      * @throws  \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void
@@ -81,7 +81,7 @@ class HtmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function addToolbar(): void
     {

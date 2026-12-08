@@ -171,7 +171,7 @@ class FamilyunitTable extends Table
      * row needs a value here, as the household sync gives it.
      *
      * @var string|null
-     * @since __DEPLOY_VERSION__
+     * @since 2.0.0
      */
     public ?string $metadata = '';
 
@@ -196,7 +196,7 @@ class FamilyunitTable extends Table
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function bind($array, $ignore = ''): bool

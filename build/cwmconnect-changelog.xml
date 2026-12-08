@@ -28,7 +28,7 @@
         <element>pkg_cwmconnect</element>
         <type>package</type>
         <version>2.0.0</version>
-        <date>2026-12-07</date>
+        <date>2026-12-08</date>
         <note>
             <item>First release of CWM Connect for Joomla 5 and 6, a rewrite of Church Directory for Joomla 3. Requires PHP 8.4 or later.</item>
         </note>

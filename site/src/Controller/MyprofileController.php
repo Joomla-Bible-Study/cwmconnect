@@ -113,7 +113,7 @@ class MyprofileController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function createKmlFeed(): void
     {
@@ -141,7 +141,7 @@ class MyprofileController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function regenerateKmlFeed(): void
     {
@@ -168,7 +168,7 @@ class MyprofileController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function revokeKmlFeed(): void
     {
@@ -194,7 +194,7 @@ class MyprofileController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function revokeKml(): void
     {
@@ -216,7 +216,7 @@ class MyprofileController extends BaseController
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function parseExpiry(string $raw): ?string
     {
@@ -238,7 +238,7 @@ class MyprofileController extends BaseController
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function portalRoute(): string
     {

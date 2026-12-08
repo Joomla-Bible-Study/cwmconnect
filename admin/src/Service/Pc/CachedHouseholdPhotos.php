@@ -21,7 +21,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * stem, and the thumbnails the printed directory makes beside the members' in
  * `thumb/`, named after the household's `image` value.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class CachedHouseholdPhotos
 {
@@ -30,7 +30,7 @@ final readonly class CachedHouseholdPhotos
      * household's never collides with a member's of the same name.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const array PRINT_PREFIXES = ['hh-', 'hhn-'];
 
@@ -38,7 +38,7 @@ final readonly class CachedHouseholdPhotos
      * @param   string          $root   Absolute path to the photo cache directory (`photos`).
      * @param   PhotoFileNames  $names  Names the household files (the HOUSEHOLD domain).
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private string $root, private PhotoFileNames $names) {}
 
@@ -52,7 +52,7 @@ final readonly class CachedHouseholdPhotos
      *
      * @return  int  How many files were deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function forget(int $pcHouseholdId, string $image): int
     {

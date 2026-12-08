@@ -29,14 +29,14 @@ use Joomla\Database\ParameterType;
  * one persistence pathway; if more land later, this is the moment to fan out
  * a sub-namespace.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DatabaseMemberRepository implements MemberRepositoryInterface
 {
     /**
      * Fully-qualified table name (Joomla prefix-substituted at query time).
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const TABLE = '#__cwmconnect_details';
 
@@ -46,7 +46,7 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
      * MySQL (the legacy schema predates DEFAULT-everywhere conventions).
      *
      * @var    array<string, mixed>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const INSERT_DEFAULTS = [
         'con_position'     => '',
@@ -85,7 +85,7 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
      * @param   SearchIndexInterface|null  $searchIndex  Smart Search, which the sweep takes the
      *                                                   deleted rows out of. Null leaves them.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private readonly DatabaseInterface $db,
@@ -105,7 +105,7 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
      *
      * @throws  PcException  When `pc_person_id` is missing or non-positive.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function upsertByPcPersonId(array $attrs): UpsertOutcome
     {
@@ -145,7 +145,7 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
      *
      * @return  int  Number of rows deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function deleteMissingPcPersonIds(array $seenPcPersonIds): int
     {
@@ -250,7 +250,7 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
      *
      * @return  array{id: int, display_in_directory: int}|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function findExistingByPcPersonId(int $pcPersonId): ?array
     {
@@ -283,7 +283,7 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function insert(array $attrs): void
     {
@@ -307,7 +307,7 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
      *
      * @return  bool  Whether anything but the time of the sync changed.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function update(int $id, array $attrs): bool
     {

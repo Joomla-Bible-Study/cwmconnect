@@ -23,7 +23,7 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoThumbnailer;
  * modern image instead of the full-size original. Shared by member and
  * household photos. Pure GD via {@see PhotoThumbnailer}; never throws.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class ImageVariants
 {
@@ -32,7 +32,7 @@ final class ImageVariants
      * directory card + PDF aspect).
      *
      * @var    array<string, array{0: int, 1: int}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const SIZES = [
         'thumb'  => [300, 400],
@@ -44,14 +44,14 @@ final class ImageVariants
      * JPEG is the universal fallback.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const FORMATS = ['webp', 'jpg'];
 
     /**
      * @param   int  $quality  Encoder quality (0–100) for both formats.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private readonly int $quality = 82) {}
 
@@ -66,7 +66,7 @@ final class ImageVariants
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function generate(string $sourcePath, string $destDir, string $stem): array
     {
@@ -98,7 +98,7 @@ final class ImageVariants
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function variantFilename(string $stem, string $size, string $format): string
     {

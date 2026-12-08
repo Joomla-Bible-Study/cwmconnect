@@ -18,7 +18,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Geocode;
 /**
  * A geocoding backend: turns a member's postal address into coordinates.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface GeocoderInterface
 {
@@ -32,7 +32,7 @@ interface GeocoderInterface
      *
      * @return  GeocodeResult
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function geocode(string $street, string $city, string $state, string $country): GeocodeResult;
 
@@ -47,7 +47,7 @@ interface GeocoderInterface
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function composeAddress(string $street, string $city, string $state, string $country): string;
 }

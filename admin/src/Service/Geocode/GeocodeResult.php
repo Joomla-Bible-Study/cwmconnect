@@ -20,7 +20,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Geocode;
  * one provider's response shape: each provider maps its API result into one of
  * the four factory states (found / not-found / rate-limited / error).
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class GeocodeResult
 {
@@ -32,7 +32,7 @@ final readonly class GeocodeResult
      * @param   string      $status       Short machine status (OK, ZERO_RESULTS, …).
      * @param   string      $message      Human-readable detail for the error log.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function __construct(
         public bool $found,
@@ -51,7 +51,7 @@ final readonly class GeocodeResult
      *
      * @return  self
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function found(float $lat, float $lng): self
     {
@@ -66,7 +66,7 @@ final readonly class GeocodeResult
      *
      * @return  self
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function notFound(string $status = 'ZERO_RESULTS', string $message = ''): self
     {
@@ -80,7 +80,7 @@ final readonly class GeocodeResult
      *
      * @return  self
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function rateLimited(string $message = ''): self
     {
@@ -95,7 +95,7 @@ final readonly class GeocodeResult
      *
      * @return  self
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function error(string $status, string $message = ''): self
     {

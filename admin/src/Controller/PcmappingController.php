@@ -20,7 +20,7 @@ use Joomla\CMS\MVC\Controller\FormController;
 /**
  * Phase D: edit-form controller for a single PC↔Joomla field mapping row.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class PcmappingController extends FormController
 {

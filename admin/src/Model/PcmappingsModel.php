@@ -24,7 +24,7 @@ use Joomla\Database\QueryInterface;
  * `#__fields` so the admin sees friendly Joomla field titles instead
  * of opaque numeric ids.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class PcmappingsModel extends ListModel
 {

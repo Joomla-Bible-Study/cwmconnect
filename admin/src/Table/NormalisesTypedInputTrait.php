@@ -29,7 +29,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Table;
  * them by reflection rather than repeating a hand-maintained column list that
  * would drift the moment a column is added.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 trait NormalisesTypedInputTrait
 {
@@ -37,7 +37,7 @@ trait NormalisesTypedInputTrait
      * Cache of numeric property names → [type, allowsNull], keyed by class.
      *
      * @var    array<string, array<string, array{0: string, 1: bool}>>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private static array $numericPropertyCache = [];
 
@@ -53,7 +53,7 @@ trait NormalisesTypedInputTrait
      *
      * @return  mixed
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function normaliseTypedInput(mixed $array): mixed
     {
@@ -85,7 +85,7 @@ trait NormalisesTypedInputTrait
      *
      * @return  array<string, array{0: string, 1: bool}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function numericProperties(): array
     {
