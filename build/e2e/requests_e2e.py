@@ -44,7 +44,7 @@ ERASE = r"""
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedPhotos;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\DatabasePrivacySuppressions;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\MemberErasure;
-new MemberErasure($db, new DatabasePrivacySuppressions($db), new CachedPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'), $index)->erase((int) $argv[1]);
+new MemberErasure($db, new DatabasePrivacySuppressions($db), new CachedPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos', \CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoFileNames::forSite('person')), $index)->erase((int) $argv[1]);
 echo json_encode(['erased' => (int) $argv[1]]);
 """
 

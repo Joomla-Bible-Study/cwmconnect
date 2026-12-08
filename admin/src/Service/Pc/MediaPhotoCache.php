@@ -21,7 +21,8 @@ use Joomla\CMS\Http\Http;
 
 /**
  * Phase E: production `PhotoCacheInterface` that stores avatars under
- * `media/com_cwmconnect/photos/`.
+ * `media/com_cwmconnect/photos/`, each named by {@see PhotoFileNames} so the
+ * name can't be worked out from the Planning Center id.
  *
  * Hash strategy: SHA-256 of the source URL itself. PC bakes the avatar
  * version into the URL path (e.g. `/uploads/.../abc123.png?v=…`), so two
@@ -66,6 +67,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      * @param   string  $cacheRoot  Absolute path to the photos directory.
      *                              Defaults to JPATH_ROOT/media/...; tests
      *                              point at a vfs path.
+     * @param   PhotoFileNames  $names  Names the cached files.
      * @param   int     $timeoutSeconds  HTTP timeout for the download.
      *
      * @since   __DEPLOY_VERSION__
@@ -73,6 +75,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
     public function __construct(
         private readonly Http $http,
         private readonly string $cacheRoot,
+        private readonly PhotoFileNames $names,
         private readonly int $timeoutSeconds = 30,
         private readonly ?PhotoThumbnailer $thumbnailer = null,
         private readonly ?ImageVariants $variants = null,
@@ -88,14 +91,14 @@ final class MediaPhotoCache implements PhotoCacheInterface
             return null;
         }
 
-        $hash = hash('sha256', $avatarUrl);
+        $hash         = hash('sha256', $avatarUrl);
+        $relativePath = $this->relativePathFor($pcPersonId, $avatarUrl);
 
-        if ($currentHash !== null && hash_equals($currentHash, $hash)) {
-            // URL unchanged — assume the existing file is still good. We
-            // don't re-verify on disk; a missing file is a separate
-            // concern (admin can hit "Refresh now" to force re-download).
-            $relativePath = $this->relativePathFor($pcPersonId, $avatarUrl);
-
+        // URL unchanged and the file is where its name says: keep it. A file
+        // that isn't there, because the site's secret changed or the cache
+        // was cleared or never renamed, is downloaded again under its name.
+        if ($currentHash !== null && hash_equals($currentHash, $hash)
+            && is_file(rtrim($this->cacheRoot, '/') . '/' . $relativePath)) {
             return new PhotoCacheResult($relativePath, $hash, false);
         }
 
@@ -105,7 +108,6 @@ final class MediaPhotoCache implements PhotoCacheInterface
             return null;
         }
 
-        $relativePath = $this->relativePathFor($pcPersonId, $avatarUrl);
         $this->writeBytes($relativePath, $bytes);
         $this->writeThumbnail($relativePath);
         $this->writeWebVariants($relativePath);
@@ -193,9 +195,9 @@ final class MediaPhotoCache implements PhotoCacheInterface
     }
 
     /**
-     * Build the relative path stored in `#__cwmconnect_details.image`.
-     * Extension is derived from the URL path, defaulting to `jpg` when
-     * the URL doesn't carry a clean extension.
+     * Build the relative path stored in `#__cwmconnect_details.image`: the
+     * id's {@see PhotoFileNames} stem plus an extension derived from the URL
+     * path, defaulting to `jpg` when the URL doesn't carry a clean one.
      *
      * @param   int     $pcPersonId
      * @param   string  $avatarUrl
@@ -213,7 +215,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
             $ext = 'jpg';
         }
 
-        return $pcPersonId . '.' . $ext;
+        return $this->names->stem($pcPersonId) . '.' . $ext;
     }
 
     /**

@@ -206,14 +206,17 @@ final class SyncRunner
             'leader'         => (string) $this->params->get('pc_field_leader', PersonMapper::DEFAULT_ROLE_FIELDS['leader']),
         ];
 
-        $searchIndex = new FinderSearchIndex($this->db);
+        $searchIndex     = new FinderSearchIndex($this->db);
+        $photoRoot       = JPATH_ROOT . '/media/com_cwmconnect/photos';
+        $personNames     = PhotoFileNames::forSite(PhotoFileNames::PERSON);
+        $householdNames  = PhotoFileNames::forSite(PhotoFileNames::HOUSEHOLD);
 
         return new SyncEngine(
             client: $this->buildClient(),
             repository: new DatabaseMemberRepository(
                 $this->db,
                 MemberGroupSync::configured($this->db),
-                new CachedPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'),
+                new CachedPhotos($photoRoot, $personNames),
                 $searchIndex,
             ),
             mapper: new PersonMapper($roleFieldSlugs, (int) $this->params->get('member_access', 2)),
@@ -221,21 +224,23 @@ final class SyncRunner
             fieldWriter: new DatabaseCustomFieldWriter($this->db),
             photoCache: new MediaPhotoCache(
                 http: HttpFactory::getHttp(),
-                cacheRoot: JPATH_ROOT . '/media/com_cwmconnect/photos',
+                cacheRoot: $photoRoot,
+                names: $personNames,
             ),
             pairing: new DatabaseMemberPairing($this->db, MemberGroupSync::configured($this->db)),
             households: new DatabaseHouseholdRepository(
                 $this->db,
-                new CachedHouseholdPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'),
+                new CachedHouseholdPhotos($photoRoot, $householdNames),
                 (int) $this->params->get('member_access', 2),
             ),
             householdPhotoCache: new MediaPhotoCache(
                 http: HttpFactory::getHttp(),
-                cacheRoot: JPATH_ROOT . '/media/com_cwmconnect/photos/households',
+                cacheRoot: $photoRoot . '/households',
+                names: $householdNames,
             ),
             suppressions: new DatabasePrivacySuppressions(
                 $this->db,
-                new CachedPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'),
+                new CachedPhotos($photoRoot, $personNames),
                 $searchIndex,
             ),
             searchIndex: $searchIndex,

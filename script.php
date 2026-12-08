@@ -11,6 +11,8 @@
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\LegacyPhotoNames;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoFileNames;
 use CWM\Component\Cwmconnect\Administrator\Service\Search\FinderSearchIndex;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
@@ -120,6 +122,7 @@ class Com_cwmconnectInstallerScript
 
         if ($route === 'update') {
             $this->removeChildrenFromSearch();
+            $this->renameLegacyPhotos();
         }
 
         if ($route === 'install') {
@@ -163,6 +166,35 @@ class Com_cwmconnectInstallerScript
         }
 
         @rmdir($folder);
+    }
+
+    /**
+     * Rename the photos earlier versions cached under Planning Center ids. On
+     * a server that ignores the cache folder's `.htaccess`, such as nginx,
+     * anyone could fetch those by counting ids (see LegacyPhotoNames). A
+     * failure must not fail the update, so it is named in a warning instead.
+     * The sync downloads any photo it can't find under its new name again.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function renameLegacyPhotos(): void
+    {
+        try {
+            new LegacyPhotoNames(
+                Factory::getContainer()->get('DatabaseDriver'),
+                JPATH_ROOT . '/media/com_cwmconnect/photos',
+                PhotoFileNames::forSite(PhotoFileNames::PERSON),
+                PhotoFileNames::forSite(PhotoFileNames::HOUSEHOLD),
+            )->migrate();
+        } catch (\Throwable $e) {
+            Factory::getApplication()->enqueueMessage(
+                'Cached member photos could not be renamed: ' . $e->getMessage()
+                . ' Until they are, a server that ignores .htaccess, such as nginx, must block direct access to media/com_cwmconnect/photos.',
+                'warning'
+            );
+        }
     }
 
     /**

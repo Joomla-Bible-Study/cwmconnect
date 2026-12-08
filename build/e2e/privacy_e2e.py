@@ -97,11 +97,29 @@ values.update({'context': "'com_cwmconnect.member'", 'name': "'probe-secret'", '
 fid = int(sql(f"INSERT INTO {t('fields')} ({', '.join(values)}) VALUES ({', '.join(values.values())}); SELECT LAST_INSERT_ID();")[0][0])
 sql(f"INSERT INTO {t('fields_values')} (field_id, item_id, value) VALUES ({fid}, '{mid}', 'pat secret'); "
     f"REPLACE INTO {t('cwmconnect_geoupdate')} (member_id, status) VALUES ({mid}, 'ok')")
+# The cache names files by a keyed hash of the id (PhotoFileNames); a cache from
+# before that kept them under the id. A removal must take both.
+KEYED = dict(zip((PC, NEIGHBOUR, DEPARTED), json.loads(php(
+    "echo json_encode(array_map(fn($id) => new \\CWM\\Component\\Cwmconnect\\Administrator\\Service\\Pc\\PhotoFileNames((new \\JConfig())->secret, 'person')->stem((int) $id), array_slice($argv, 1)));",
+    PC, NEIGHBOUR, DEPARTED))))
+
+
+def files_of(pc):
+    k = KEYED[pc]
+    return container_files(f'{pc}.*', f'web/{pc}-*', f'thumb/{pc}.*', f'{k}.*', f'web/{k}-*', f'thumb/{k}.*')
+
+
+def neighbour_files():
+    k = KEYED[NEIGHBOUR]
+    return [f'{NEIGHBOUR}.jpg', f'web/{NEIGHBOUR}-medium.jpg', f'thumb/{NEIGHBOUR}.jpg', f'{k}.jpg', f'web/{k}-medium.jpg', f'thumb/{k}.jpg']
+
+
 for rel in (f'{PC}.jpg', f'web/{PC}-medium.jpg', f'web/{PC}-thumb.webp', f'thumb/{PC}.jpg',
-            f'{NEIGHBOUR}.jpg', f'web/{NEIGHBOUR}-medium.jpg', f'thumb/{NEIGHBOUR}.jpg', f'{DEPARTED}.jpg', f'thumb/{DEPARTED}.jpg'):
+            f'{KEYED[PC]}.jpg', f'web/{KEYED[PC]}-medium.jpg', f'thumb/{KEYED[PC]}.jpg',
+            *neighbour_files(), f'{DEPARTED}.jpg', f'thumb/{DEPARTED}.jpg', f'{KEYED[DEPARTED]}.jpg', f'thumb/{KEYED[DEPARTED]}.jpg'):
     os.makedirs(os.path.dirname(f'{PHOTOS}/{rel}'), exist_ok=True)
     open(f'{PHOTOS}/{rel}', 'w').write('x')
-print(f'  member {mid}, user {uid}, field {fid}, photos', container_files(f'{PC}.*', f'web/{PC}-*', f'thumb/{PC}.*'))
+print(f'  member {mid}, user {uid}, field {fid}, photos', files_of(PC))
 
 # What only an admin save creates: a Smart Search entry, when --finder switches it on
 # (Joomla 6's finder query is broken, so that half runs on Joomla 5 only).
@@ -137,9 +155,8 @@ check('suppressed, not released', suppression(PC) == 'NULL', str(suppression(PC)
 check('custom-field value gone, field kept', sql(f"SELECT COUNT(*) FROM {t('fields_values')} WHERE item_id = '{mid}'")[0][0] == '0'
       and sql(f"SELECT COUNT(*) FROM {t('fields')} WHERE id = {fid}")[0][0] == '1')
 check('geocoding status gone', sql(f"SELECT COUNT(*) FROM {t('cwmconnect_geoupdate')} WHERE member_id = {mid}")[0][0] == '0')
-check('their photos are gone', container_files(f'{PC}.*', f'web/{PC}-*', f'thumb/{PC}.*') == [])
-check("a neighbour's photos stay", container_files(f'{NEIGHBOUR}.*', f'web/{NEIGHBOUR}-*', f'thumb/{NEIGHBOUR}.*')
-      == sorted([f'{NEIGHBOUR}.jpg', f'web/{NEIGHBOUR}-medium.jpg', f'thumb/{NEIGHBOUR}.jpg']))
+check('their photos are gone, by either name', files_of(PC) == [], str(files_of(PC)))
+check("a neighbour's photos stay", files_of(NEIGHBOUR) == sorted(neighbour_files()), str(files_of(NEIGHBOUR)))
 if user_id('probe-local') is None:
     admin_save_user(admin, 0, name='probe-local', username='probe-local', email='probe-local@example.com', password=PW, password2=PW)
 _, _, body = site_login('probe-local', PW).get(SITE + '/index.php?option=com_cwmconnect&view=members&limit=0')
@@ -191,18 +208,19 @@ sql(f"INSERT INTO {t('cwmconnect_details')} (pc_person_id, name, lname, alias, p
 others = [int(r[0]) for r in sql(f"SELECT pc_person_id FROM {t('cwmconnect_details')} WHERE pc_person_id IS NOT NULL AND pc_person_id <> {DEPARTED}")]
 deleted = php("echo new \\CWM\\Component\\Cwmconnect\\Administrator\\Service\\Pc\\DatabaseMemberRepository($db, "
               "new \\CWM\\Component\\Cwmconnect\\Administrator\\Service\\Pairing\\MemberGroupSync($db, 0), "
-              "new \\CWM\\Component\\Cwmconnect\\Administrator\\Service\\Pc\\CachedPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'))"
+              "new \\CWM\\Component\\Cwmconnect\\Administrator\\Service\\Pc\\CachedPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos', "
+              "new \\CWM\\Component\\Cwmconnect\\Administrator\\Service\\Pc\\PhotoFileNames((new \\JConfig())->secret, 'person')))"
               "->deleteMissingPcPersonIds(array_map('intval', array_slice($argv, 1)));", *others)
 check('only the departed row went', deleted == '1' and sql(f"SELECT COUNT(*) FROM {t('cwmconnect_details')} WHERE pc_person_id = {DEPARTED}")[0][0] == '0',
       f'deleted {deleted}')
-check('and their photos with it', container_files(f'{DEPARTED}.*', f'thumb/{DEPARTED}.*') == [])
-check("a neighbour's photos still stay", len(container_files(f'{NEIGHBOUR}.*', f'web/{NEIGHBOUR}-*', f'thumb/{NEIGHBOUR}.*')) == 3)
+check('and their photos with it, by either name', files_of(DEPARTED) == [], str(files_of(DEPARTED)))
+check("a neighbour's photos still stay", files_of(NEIGHBOUR) == sorted(neighbour_files()), str(files_of(NEIGHBOUR)))
 
 sql(f"DELETE FROM {t('fields')} WHERE id = {fid}")
 sql(f"UPDATE {t('extensions')} SET params = '{saved_params}' WHERE element = 'com_cwmconnect' AND type = 'component'")
 for ext_id, enabled in saved_plugins:
     sql(f"UPDATE {t('extensions')} SET enabled = {enabled} WHERE extension_id = {ext_id}")
-for rel in (f'{NEIGHBOUR}.jpg', f'web/{NEIGHBOUR}-medium.jpg', f'thumb/{NEIGHBOUR}.jpg'):
+for rel in neighbour_files():
     if os.path.exists(f'{PHOTOS}/{rel}'):
         os.remove(f'{PHOTOS}/{rel}')
 print(f'{sum(results)} passed, {len(results) - sum(results)} failed')

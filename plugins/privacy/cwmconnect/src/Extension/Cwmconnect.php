@@ -20,6 +20,7 @@ use CWM\Component\Cwmconnect\Administrator\Service\Invitations\Invitations;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\DatabaseMemberPairing;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedPhotos;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoFileNames;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\DatabasePrivacySuppressions;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\ExportByEmail;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\MemberErasure;
@@ -270,7 +271,7 @@ final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
         $erasure = new MemberErasure(
             $db,
             new DatabasePrivacySuppressions($db),
-            new CachedPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'),
+            new CachedPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos', PhotoFileNames::forSite(PhotoFileNames::PERSON)),
             new FinderSearchIndex($db),
         );
 

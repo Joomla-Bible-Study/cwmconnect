@@ -17,9 +17,9 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
 
 /**
  * The family photos kept for a Planning Center household: what the sync
- * caches under `households/`, named by household id, and the thumbnails the
- * printed directory makes beside the members' in `thumb/`, named after the
- * household's `image` value.
+ * caches under `households/`, named by the household's {@see PhotoFileNames}
+ * stem, and the thumbnails the printed directory makes beside the members' in
+ * `thumb/`, named after the household's `image` value.
  *
  * @since  __DEPLOY_VERSION__
  */
@@ -32,14 +32,15 @@ final readonly class CachedHouseholdPhotos
      * @var    list<string>
      * @since  __DEPLOY_VERSION__
      */
-    private const array PRINT_PREFIXES = ['hh-', 'hhn-'];
+    public const array PRINT_PREFIXES = ['hh-', 'hhn-'];
 
     /**
-     * @param   string  $root  Absolute path to the photo cache directory (`photos`).
+     * @param   string          $root   Absolute path to the photo cache directory (`photos`).
+     * @param   PhotoFileNames  $names  Names the household files (the HOUSEHOLD domain).
      *
      * @since   __DEPLOY_VERSION__
      */
-    public function __construct(private string $root) {}
+    public function __construct(private string $root, private PhotoFileNames $names) {}
 
     /**
      * Delete every cached file of one household. Best-effort: a file that
@@ -56,7 +57,7 @@ final readonly class CachedHouseholdPhotos
     public function forget(int $pcHouseholdId, string $image): int
     {
         $root    = rtrim($this->root, '/');
-        $deleted = new CachedPhotos($root . '/households')->forget($pcHouseholdId);
+        $deleted = new CachedPhotos($root . '/households', $this->names)->forget($pcHouseholdId);
         $thumb   = PhotoThumbnailer::thumbFilename($image);
 
         if ($thumb === '') {
