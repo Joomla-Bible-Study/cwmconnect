@@ -30,7 +30,7 @@ The legacy Joomla 3 source tree has been deleted in phases 4a–4d. Every compon
 | 6 | Frontend: drop LESS pipeline, register WebAssets via `joomla.asset.json` | done |
 | 7 | SQL: utf8mb4 + J5/J6 update files | done |
 | 8 | Tests + CI parity (`tests/unit/`, J5×J6 × PHP 8.4 matrix) | done |
-| 9 | Release plumbing: changelog skeleton + `<changelogurl>` + ARS placeholders | done (placeholders) |
+| 9 | Release plumbing: changelog + `<changelogurl>` + ARS category and update stream | done |
 
 ### Feature build (phases A–M): v2 design spec implementation
 
@@ -50,7 +50,7 @@ The legacy Joomla 3 source tree has been deleted in phases 4a–4d. Every compon
 | L | Privacy plugin — GDPR export + pseudonymisation (`plg_privacy_cwmconnect`) | #132 | done |
 | M | Polish — finder hidden-row fix, `createQuery()` sweep (62→0), action logs | #133 | done |
 
-**All spec phases complete.** The next milestone is **live testing** against a J5/J6 install — wiring up integrations, fixing what live testing surfaces, and populating real ARS category / stream IDs (currently `0` in [cwm-build.config.json](cwm-build.config.json)) before the first production release.
+**All spec phases complete**, live testing is done, and **2.0.0 is the first release** of the rewrite (ARS category 2, update stream 3; see "ARS IDs" below).
 
 ## Target shape (Proclaim-mirrored, unprefixed Joomla-standard naming)
 
@@ -112,11 +112,11 @@ composer lint-queries            # $db->createQuery() over $db->getQuery(true)
 composer lint-deprecations       # Joomla 6/7 upgrade blockers (bootstrap.modal, jQuery, Joomla.Modal)
 composer lint-comments           # issue numbers don't belong in comments — git blame already links them
 composer lint-workflows          # CI path filters that match no tracked file (fails closed: job silently skipped)
-composer test                    # phpunit (288 tests under tests/unit/)
+composer test                    # phpunit (tests/unit/)
 composer check                   # lint:syntax + the four lint-* checks + lint + test
 composer build                   # pkg_cwmconnect-{version}.zip via cwm-package (8 inner zips)
-composer release                 # full 8-step pipeline via cwm-release (phase 9 prerequisites needed)
-composer bump-version            # cwm-bump (phase 9 prerequisites needed)
+composer release -- <version>    # 9-step pipeline via cwm-release, through pull requests (release.viaPullRequest)
+composer bump-version            # cwm-bump: write a version into every manifest
 composer ars-list                # discover ARS categoryId/updateStreamId for cwm-build.config.json
 ```
 
@@ -157,7 +157,7 @@ The linked dev installs can't show whether the package *installs*: they see ever
 ```bash
 composer build
 libraries/vendor/bin/cwm-site-create cwmconnect-j6 --role test --php 8.4 --joomla 6.2.0 \
-    --db-port 33065 --package build/dist/pkg_cwmconnect-2.0.0-dev.zip
+    --db-port 33065 --package build/dist/pkg_cwmconnect-<version>.zip
 build/install-check/db-check.sh cwmconnect-j6     # extension rows, admin menu, schema, installed files
 (cd <site> && ddev exec php cli/joomla.php config:set error_reporting=maximum)   # so warnings reach the page
 build/install-check/smoke.sh cwmconnect-j6        # every admin view, Options, the guest wall, the member views
@@ -183,5 +183,6 @@ Keep scripts there, not in the session scratchpad: macOS clears `/private/tmp`, 
 - **Joomla installs only what the manifests list.** The zip can carry a file the installer never copies, and the symlinked dev installs hide it. The first real install found `joomla.asset.json`, `vendor/`, `photos/` and the site `forms/` and `layouts/` missing, which 500s every page that loads a cwmconnect asset, and the privacy plugin installed with no element because its manifest had no `plugin="cwmconnect"`. [tests/unit/Package/ManifestFilesTest.php](tests/unit/Package/ManifestFilesTest.php) now holds every manifest in the package against the tracked tree; still run the install check above before a release.
 - **Two stopgap excludePaths (`.php`, `nect.xml`) work around a cwm-build-tools bug.** `PackageBuilder::addDirectory()` names zip entries with `substr(getRealPath(), strlen($sourceReal) + 1)`. `getRealPath()` follows symlinks, so the untracked `admin/script.php` and `admin/cwmconnect.xml` dev symlinks that `composer link` creates resolve *above* the source root and get sliced into the corrupt entries `admin/.php` and `admin/nect.xml`. Drop both globs once PackageBuilder skips symlink targets that escape the source root.
 - **ARS IDs.** [cwm-build.config.json](cwm-build.config.json) publishes to category 2 (Connect) and update stream 3. That stream once served the Joomla 3 `com_churchdirectory` component; in ARS its element must be `pkg_cwmconnect` and its type package, or installed sites never match its updates. The package manifest's update server URL carries the same stream id, which `tests/unit/Package/UpdateServerTest.php` holds to the config. `composer ars-list -- streams` shows what ARS has.
-- **Manifest version is `2.0.0-dev`.** Pre-modernization the component shipped at 1.8.3; we're using 2.0.0-dev to flag the J3→J5/6 break. Adjust before first stable release if a different scheme is preferred.
+- **Versions and release notes.** 2.0.0 is the first release of the rewrite; the Joomla 3 line ended at 1.8.3. `composer release -- <version>` bumps every manifest. Write the version's notes in `build/release-notes-<version>.md` (`release.notesFile`) and its entry in [build/cwmconnect-changelog.xml](build/cwmconnect-changelog.xml) before releasing. GitHub's generated list of merged pull requests since the last stable tag is added under the notes, on GitHub and on the ARS download page.
+- **Cached photos are never named by Planning Center id.** `media/com_cwmconnect/photos` sits in the web root. Apache and IIS honour its `.htaccess` and `web.config`; nginx ignores both. [PhotoFileNames](admin/src/Service/Pc/PhotoFileNames.php) names each file by a keyed hash of the id, pages reach photos only through the gated `photo.serve` proxy, and the update renames older caches (`LegacyPhotoNames`).
 - **`<namespace>` is mandatory.** Joomla 5/6's MVCFactory class-name resolver only finds your unprefixed `MemberController` / `MemberModel` / `MemberTable` if the component manifest declares `<namespace path="src">CWM\Component\Cwmconnect</namespace>` and `services/provider.php` registers an `MVCFactory` provider. Both land in phase 2/3 — without them the legacy `Cwm`-prefix workaround would creep back in.

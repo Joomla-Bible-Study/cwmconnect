@@ -103,7 +103,5 @@ class HtmlView extends BaseHtmlView
             ToolbarHelper::preferences('com_cwmconnect');
             ToolbarHelper::divider();
         }
-
-        ToolbarHelper::help('churchdirectory', true);
     }
 }

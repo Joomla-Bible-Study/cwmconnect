@@ -115,8 +115,6 @@ class HtmlView extends BaseHtmlView
         if ($this->canDo && $this->canDo->get('core.admin')) {
             ToolbarHelper::preferences('com_cwmconnect');
         }
-
-        ToolbarHelper::help('cwmconnect_geoupdate', true);
     }
 
     /**

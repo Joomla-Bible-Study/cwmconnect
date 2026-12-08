@@ -199,8 +199,6 @@ class HtmlView extends BaseHtmlView
         if ($canDo->get('core.admin', 'com_cwmconnect') || $user->authorise('core.options', 'com_cwmconnect')) {
             ToolbarHelper::preferences('com_cwmconnect');
         }
-
-        ToolbarHelper::help('cwmconnect_members', true);
     }
 
     /**

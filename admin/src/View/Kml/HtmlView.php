@@ -132,8 +132,5 @@ class HtmlView extends BaseHtmlView
 
             ToolbarHelper::cancel('kml.cancel', 'JTOOLBAR_CLOSE');
         }
-
-        ToolbarHelper::divider();
-        ToolbarHelper::help('cwmconnect_kml', true);
     }
 }

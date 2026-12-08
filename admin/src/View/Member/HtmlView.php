@@ -191,9 +191,6 @@ class HtmlView extends BaseHtmlView
 
             ToolbarHelper::cancel('member.cancel', 'JTOOLBAR_CLOSE');
         }
-
-        ToolbarHelper::divider();
-        ToolbarHelper::help('cwmconnect_member', true);
     }
 
     /**
