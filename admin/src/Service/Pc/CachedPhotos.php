@@ -16,21 +16,26 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
 // phpcs:enable PSR1.Files.SideEffects
 
 /**
- * The member photos the sync caches, all named by Planning Center person id:
- * the downloaded original (`<id>.<ext>`), its web copies (`web/<id>-<size>.<ext>`)
- * and its thumbnail (`thumb/<id>.jpg`). The id is matched whole, so forgetting
- * person 12 leaves person 123 alone.
+ * The member photos the sync caches, all named by the person's
+ * {@see PhotoFileNames} stem: the downloaded original (`<stem>.<ext>`), its
+ * web copies (`web/<stem>-<size>.<ext>`) and its thumbnail (`thumb/<stem>.jpg`).
+ *
+ * Caches from before those names were keyed are named by the Planning Center
+ * id itself. The update renames them, but forgetting a person deletes both
+ * sets, so a file the rename missed doesn't outlive its owner. The id is
+ * matched whole, so forgetting person 12 leaves person 123 alone.
  *
  * @since  __DEPLOY_VERSION__
  */
 final readonly class CachedPhotos
 {
     /**
-     * @param   string  $root  Absolute path to the photo cache directory.
+     * @param   string          $root   Absolute path to the photo cache directory.
+     * @param   PhotoFileNames  $names  Names the cached files.
      *
      * @since   __DEPLOY_VERSION__
      */
-    public function __construct(private string $root) {}
+    public function __construct(private string $root, private PhotoFileNames $names) {}
 
     /**
      * Delete every cached file of one person. Best-effort: a file that can't
@@ -51,10 +56,12 @@ final readonly class CachedPhotos
         $root    = rtrim($this->root, '/');
         $deleted = 0;
 
-        foreach ([$root . '/' . $pcPersonId . '.*', $root . '/web/' . $pcPersonId . '-*', $root . '/thumb/' . $pcPersonId . '.*'] as $pattern) {
-            foreach (glob($pattern, \GLOB_NOSORT) ?: [] as $path) {
-                if (is_file($path) && !is_link($path) && @unlink($path)) {
-                    $deleted++;
+        foreach ([$this->names->stem($pcPersonId), (string) $pcPersonId] as $stem) {
+            foreach ([$root . '/' . $stem . '.*', $root . '/web/' . $stem . '-*', $root . '/thumb/' . $stem . '.*'] as $pattern) {
+                foreach (glob($pattern, \GLOB_NOSORT) ?: [] as $path) {
+                    if (is_file($path) && !is_link($path) && @unlink($path)) {
+                        $deleted++;
+                    }
                 }
             }
         }

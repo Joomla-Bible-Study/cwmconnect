@@ -6,6 +6,7 @@ namespace CWM\Component\Cwmconnect\Tests\Service\Pc;
 
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedHouseholdPhotos;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedPhotos;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoFileNames;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -58,7 +59,7 @@ final class CachedHouseholdPhotosTest extends TestCase
     #[Test]
     public function forgettingAHouseholdDeletesOnlyItsFiles(): void
     {
-        self::assertSame(6, new CachedHouseholdPhotos($this->root)->forget(55, '55.jpg'));
+        self::assertSame(6, new CachedHouseholdPhotos($this->root, $this->names())->forget(55, '55.jpg'));
 
         self::assertSame([
             '55.jpg',
@@ -74,7 +75,7 @@ final class CachedHouseholdPhotosTest extends TestCase
     #[Test]
     public function aPhotoPickedByPathHasItsPrintThumbnailsFoundByThatPath(): void
     {
-        self::assertSame(1, new CachedHouseholdPhotos($this->root)->forget(0, 'images/families/smith.jpg'));
+        self::assertSame(1, new CachedHouseholdPhotos($this->root, $this->names())->forget(0, 'images/families/smith.jpg'));
         self::assertNotContains('thumb/hhn-' . sha1('images/families/smith.jpg') . '.jpg', $this->remaining());
         self::assertCount(12, $this->remaining());
     }
@@ -82,8 +83,33 @@ final class CachedHouseholdPhotosTest extends TestCase
     #[Test]
     public function aHouseholdWithoutAPhotoLeavesTheThumbnailsAlone(): void
     {
-        self::assertSame(4, new CachedHouseholdPhotos($this->root)->forget(55, ''));
+        self::assertSame(4, new CachedHouseholdPhotos($this->root, $this->names())->forget(55, ''));
         self::assertContains('thumb/hhn-55.jpg', $this->remaining());
+    }
+
+    #[Test]
+    public function forgettingAHouseholdDeletesItsKeyedFiles(): void
+    {
+        $stem = $this->names()->stem(55);
+
+        foreach ([
+            'households/' . $stem . '.jpg', 'households/web/' . $stem . '-thumb.webp', 'households/thumb/' . $stem . '.jpg',
+            'thumb/hh-' . $stem . '.jpg', 'thumb/hhn-' . $stem . '.jpg',
+        ] as $file) {
+            touch($this->root . '/' . $file);
+        }
+
+        // The five keyed files, and the four cached files still named by the
+        // id. Print thumbnails follow the `image` value, so those named by the
+        // id are left to the update's sweep (LegacyPhotoNames).
+        self::assertSame(9, new CachedHouseholdPhotos($this->root, $this->names())->forget(55, $stem . '.jpg'));
+        self::assertSame([], array_values(array_filter($this->remaining(), static fn(string $file): bool => str_contains($file, $stem))));
+        self::assertContains('households/550.jpg', $this->remaining());
+    }
+
+    private function names(): PhotoFileNames
+    {
+        return new PhotoFileNames('unit-test-secret', PhotoFileNames::HOUSEHOLD);
     }
 
     /**

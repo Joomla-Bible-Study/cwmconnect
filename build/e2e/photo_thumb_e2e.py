@@ -51,6 +51,7 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseMemberRepository;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\MediaPhotoCache;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\MemberRepositoryInterface;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\PersonMapper;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoFileNames;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\SyncEngine;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\UpsertOutcome;
 use Joomla\CMS\Http\HttpFactory;
@@ -82,17 +83,21 @@ $repo = new class ($real) implements MemberRepositoryInterface {
     public function findImageHashByPcPersonId(int $id): ?string { return $this->inner->findImageHashByPcPersonId($id); }
 };
 // The photo cache exactly as SyncRunner builds it.
-$photos = new MediaPhotoCache(http: HttpFactory::getHttp(), cacheRoot: JPATH_ROOT . '/media/com_cwmconnect/photos');
+$names  = PhotoFileNames::forSite(PhotoFileNames::PERSON);
+$photos = new MediaPhotoCache(http: HttpFactory::getHttp(), cacheRoot: JPATH_ROOT . '/media/com_cwmconnect/photos', names: $names);
 $report = new SyncEngine($client, $repo, new PersonMapper(), photoCache: $photos)->run([]);
 
 $member = $db->setQuery($db->createQuery()->select(['id', 'image'])->from('#__cwmconnect_details')->where('pc_person_id = ' . (int) $pcId))->loadObject();
 $root   = JPATH_ROOT . '/media/com_cwmconnect/photos/';
-$thumb  = @getimagesize($root . 'thumb/' . $pcId . '.jpg');
+$stem   = $names->stem((int) $pcId);
+$thumb  = @getimagesize($root . 'thumb/' . $stem . '.jpg');
 echo json_encode([
     'report' => $report->toArray(),
     'image'  => (string) ($member->image ?? ''),
     'thumb'  => $thumb ? $thumb[0] . 'x' . $thumb[1] : null,
-    'web'    => array_map('basename', glob($root . 'web/' . $pcId . '-*') ?: []),
+    'web'    => array_map('basename', glob($root . 'web/' . $stem . '-*') ?: []),
+    'stem'   => $stem,
+    'by_id'  => array_map('basename', glob($root . '{,web/,thumb/}' . $pcId . '[.-]*', GLOB_BRACE) ?: []),
 ]);
 """
 
@@ -147,6 +152,9 @@ def layout(value):
 
 
 def cleanup():
+    for (image,) in sql(f"SELECT image FROM {t('cwmconnect_details')} WHERE pc_person_id = {PC_ID} AND image NOT LIKE '%/%' AND image <> ''"):
+        stem = image.rsplit('.', 1)[0]
+        ctr('bash', '-c', f'rm -f media/com_cwmconnect/photos/{image} media/com_cwmconnect/photos/thumb/{stem}.jpg media/com_cwmconnect/photos/web/{stem}-*')
     ids = [r[0] for r in sql(f"SELECT id FROM {t('cwmconnect_details')} WHERE alias = '{ALIAS}' OR pc_person_id = {PC_ID}")]
     ids = [i for i in ids if link(int(i)) is not None]
     if ids:
@@ -186,9 +194,10 @@ try:
     else:
         check('the photo is downloaded with no errors', report['photosDownloaded'] == 1 and errors == [],
               f"downloaded {report['photosDownloaded']}, errors {errors}")
-        check('... the member gets it', out['image'] == f'{PC_ID}.jpg', repr(out['image']))
+        check('... the member gets it, under its keyed name', out['image'] == out['stem'] + '.jpg', repr(out['image']))
+        check('... and no file is named by the Planning Center id', out['by_id'] == [], str(out['by_id']))
         check('... with its 300x400 directory thumbnail', out['thumb'] == '300x400', str(out['thumb']))
-        check('... and its four web sizes', sorted(out['web']) == sorted(f'{PC_ID}-{s}.{f}' for s in ('thumb', 'medium') for f in ('webp', 'jpg')),
+        check('... and its four web sizes', sorted(out['web']) == sorted(f"{out['stem']}-{s}.{f}" for s in ('thumb', 'medium') for f in ('webp', 'jpg')),
               str(out['web']))
     ours = [n for n in notices if 'cwmconnect' in n]
     check('PHP raised no warning or notice in our code', ours == [], str(ours[:3]))

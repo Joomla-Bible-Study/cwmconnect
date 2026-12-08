@@ -54,7 +54,7 @@ SWEEP = r"""
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedHouseholdPhotos;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseHouseholdRepository;
 
-$households = new DatabaseHouseholdRepository($db, new CachedHouseholdPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'));
+$households = new DatabaseHouseholdRepository($db, new CachedHouseholdPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos', \CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoFileNames::forSite('household')));
 echo json_encode(['removed' => $households->deleteEmpty()]);
 """
 
@@ -100,7 +100,7 @@ $repo = new class ($real) implements MemberRepositoryInterface {
     public function updateImageByPcPersonId(int $id, string $path, string $hash): void { $this->inner->updateImageByPcPersonId($id, $path, $hash); }
     public function findImageHashByPcPersonId(int $id): ?string { return $this->inner->findImageHashByPcPersonId($id); }
 };
-$households = new DatabaseHouseholdRepository($db, new CachedHouseholdPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos'));
+$households = new DatabaseHouseholdRepository($db, new CachedHouseholdPhotos(JPATH_ROOT . '/media/com_cwmconnect/photos', \CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoFileNames::forSite('household')));
 $report     = new SyncEngine(client: $client, repository: $repo, mapper: new PersonMapper(), households: $households)->run([], includePhotos: false);
 echo json_encode($report->toArray());
 """
