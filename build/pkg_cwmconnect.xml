@@ -28,5 +28,5 @@
         <server type="extension" priority="1" name="CWM Connect Package">https://www.christianwebministries.org/index.php?option=com_ars&amp;view=update&amp;task=stream&amp;format=xml&amp;id=3&amp;dummy=extension.xml</server>
     </updateservers>
 
-    <changelogurl>https://raw.githubusercontent.com/Joomla-Bible-Study/cwmconnect/master/build/cwmconnect-changelog.xml</changelogurl>
+    <changelogurl>https://raw.githubusercontent.com/Joomla-Bible-Study/cwmconnect/main/build/cwmconnect-changelog.xml</changelogurl>
 </extension>

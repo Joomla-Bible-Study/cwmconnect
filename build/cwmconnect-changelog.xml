@@ -8,7 +8,7 @@
     (### Fixes, ### Features, ### Changes, etc.) into Joomla changelog types.
 
     Hosted at:
-    https://raw.githubusercontent.com/Joomla-Bible-Study/cwmconnect/master/build/cwmconnect-changelog.xml
+    https://raw.githubusercontent.com/Joomla-Bible-Study/cwmconnect/main/build/cwmconnect-changelog.xml
 
     Joomla reads this file from two places. Extensions → Manage takes the
     URL from the `<changelogurl>` element in the package manifest
