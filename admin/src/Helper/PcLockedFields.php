@@ -44,7 +44,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Helper;
  * `ordering`, `language`, ...) stay editable so admins keep control over
  * directory-local concerns.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class PcLockedFields
 {
@@ -52,7 +52,7 @@ final class PcLockedFields
      * Always-locked local columns when the row is PC-linked.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const BASE_LOCKED = [
         'name',
@@ -83,7 +83,7 @@ final class PcLockedFields
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function forItem(?object $item): array
     {

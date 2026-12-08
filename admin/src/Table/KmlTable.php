@@ -178,7 +178,7 @@ class KmlTable extends Table
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function bind($array, $ignore = ''): bool

@@ -25,7 +25,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pairing;
  * a pure contract, and so tests can swap in an in-memory implementation
  * without a real DB.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface MemberPairingInterface
 {
@@ -45,7 +45,7 @@ interface MemberPairingInterface
      *
      * @return  int|null  Member row id, or null on no-match / ambiguous.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function findUnpairedMemberIdByEmail(string $email): ?int;
 
@@ -63,7 +63,7 @@ interface MemberPairingInterface
      *
      * @return  int|null  Joomla user id, or null on no-match / ambiguous.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function findJoomlaUserIdByEmail(string $email): ?int;
 
@@ -79,7 +79,7 @@ interface MemberPairingInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function recordVerifiedEmail(int $userId, string $email, string $source): void;
 
@@ -92,7 +92,7 @@ interface MemberPairingInterface
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function hasVerifiedEmail(int $userId, string $email): bool;
 
@@ -103,7 +103,7 @@ interface MemberPairingInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function forgetVerifiedEmail(int $userId): void;
 
@@ -118,7 +118,7 @@ interface MemberPairingInterface
      *
      * @return  bool  True if the row was paired by this call.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function pairMemberToUser(int $memberId, int $userId): bool;
 
@@ -130,7 +130,7 @@ interface MemberPairingInterface
      *
      * @return  int  How many member rows were unpaired.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function unpairUser(int $userId): int;
 }

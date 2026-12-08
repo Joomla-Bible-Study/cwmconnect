@@ -21,14 +21,14 @@ use Joomla\Database\QueryInterface;
 /**
  * List model for admin feed-token management.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class FeedtokensModel extends ListModel
 {
     /**
      * @param   array  $config  Configuration array.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct($config = [])
     {
@@ -52,7 +52,7 @@ class FeedtokensModel extends ListModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function populateState($ordering = 'a.created_at', $direction = 'desc'): void
     {
@@ -73,7 +73,7 @@ class FeedtokensModel extends ListModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function getStoreId($id = ''): string
     {
@@ -86,7 +86,7 @@ class FeedtokensModel extends ListModel
     /**
      * @return  QueryInterface
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function getListQuery(): QueryInterface
     {

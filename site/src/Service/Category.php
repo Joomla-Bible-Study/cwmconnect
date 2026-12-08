@@ -25,14 +25,14 @@ use Joomla\CMS\Categories\Categories;
  * the categories views) to return a tree rather than null. Maps the category
  * counts to the member table.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class Category extends Categories
 {
     /**
      * @param   array  $options  Category tree options.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct($options = [])
     {

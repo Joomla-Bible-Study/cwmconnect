@@ -32,7 +32,7 @@ use Joomla\CMS\Language\Text;
  * rotation is not committed until Options is saved: an admin who clicks by
  * accident can navigate away and the live code is untouched.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class AccesscodeField extends TextField
 {
@@ -40,7 +40,7 @@ class AccesscodeField extends TextField
      * The form field type.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected $type = 'Accesscode';
 
@@ -49,7 +49,7 @@ class AccesscodeField extends TextField
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function getInput(): string
     {
@@ -97,7 +97,7 @@ class AccesscodeField extends TextField
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function statusLine(): string
     {

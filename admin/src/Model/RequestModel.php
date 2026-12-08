@@ -26,7 +26,7 @@ use Joomla\Database\ParameterType;
  * it. Approving a link request gives the account the entry, and with it the
  * directory, so the checks are shown rather than left to memory.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class RequestModel extends BaseDatabaseModel
 {
@@ -37,7 +37,7 @@ class RequestModel extends BaseDatabaseModel
      *
      * @return  object|null  Null when there is no such request.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getItem(int $id): ?object
     {
@@ -82,7 +82,7 @@ class RequestModel extends BaseDatabaseModel
      *
      * @return  object|null  Its `email`, `source` and `verified_at`.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function provenEmail(int $userId): ?object
     {
@@ -104,7 +104,7 @@ class RequestModel extends BaseDatabaseModel
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function othersWithEmail(string $email, int $memberId): int
     {
@@ -125,7 +125,7 @@ class RequestModel extends BaseDatabaseModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function householdName(int $householdId): string
     {

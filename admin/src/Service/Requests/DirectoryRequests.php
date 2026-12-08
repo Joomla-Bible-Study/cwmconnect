@@ -36,36 +36,36 @@ use Joomla\Database\ParameterType;
  * entry may also ask to be linked to it. Nothing is applied until an
  * administrator approves the request, because some are made in bad faith.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DirectoryRequests
 {
     /**
      * Hide details of the entry, or all of it.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string TYPE_HIDE = 'hide';
 
     /**
      * Link the requester's account to the entry.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string TYPE_LINK = 'link';
 
     /**
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string PENDING = 'pending';
 
     /**
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string APPROVED = 'approved';
 
     /**
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string DECLINED = 'declined';
 
@@ -73,21 +73,21 @@ final class DirectoryRequests
      * How many requests one account may have waiting at once, so nobody can
      * bury the reviewers in notices.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const int MAX_PENDING = 5;
 
     /**
      * The longest message or review note kept, as the columns hold.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const int TEXT_LENGTH = 1000;
 
     /**
      * @param   DatabaseInterface  $db  Database the requests and members are in.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private readonly DatabaseInterface $db) {}
 
@@ -102,7 +102,7 @@ final class DirectoryRequests
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function offers(int $entryUserId, int $viewerId, bool $viewerLinked): array
     {
@@ -121,7 +121,7 @@ final class DirectoryRequests
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function choiceAfter(string $current, object $request): string
     {
@@ -138,7 +138,7 @@ final class DirectoryRequests
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function describe(object $request): string
     {
@@ -179,7 +179,7 @@ final class DirectoryRequests
      *
      * @throws  RequestRefused  When the request may not be made.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function submit(object $member, int $userId, bool $userLinked, string $type, mixed $details, bool $wholeEntry, string $message): object
     {
@@ -224,7 +224,7 @@ final class DirectoryRequests
      *
      * @return  object|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function find(int $requestId): ?object
     {
@@ -245,7 +245,7 @@ final class DirectoryRequests
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function pendingTypes(int $userId, int $memberId): array
     {
@@ -270,7 +270,7 @@ final class DirectoryRequests
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function pendingCount(?int $userId = null): int
     {
@@ -301,7 +301,7 @@ final class DirectoryRequests
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function blockers(object $request, ?object $member, ?User $account): array
     {
@@ -343,7 +343,7 @@ final class DirectoryRequests
      *
      * @return  object|null  The entry's `id` and `name`.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function linkedEntry(int $userId): ?object
     {
@@ -367,7 +367,7 @@ final class DirectoryRequests
      *
      * @return  object|null  Its `id`, `name`, `user_id`, `funitid`, `hidden_fields` and `display_in_directory`.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function entry(int $memberId): ?object
     {
@@ -391,7 +391,7 @@ final class DirectoryRequests
      *
      * @throws  RequestRefused  When it can't be approved as things stand.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function approve(int $requestId, int $reviewerId, string $note): object
     {
@@ -429,7 +429,7 @@ final class DirectoryRequests
      *
      * @throws  RequestRefused  When it is already decided.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function decline(int $requestId, int $reviewerId, string $note): object
     {
@@ -449,7 +449,7 @@ final class DirectoryRequests
      *
      * @return  int  How many were deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function delete(array $requestIds): int
     {
@@ -463,7 +463,7 @@ final class DirectoryRequests
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function deleteForUser(int $userId): void
     {
@@ -478,7 +478,7 @@ final class DirectoryRequests
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function deleteForMembers(array $memberIds): void
     {
@@ -495,7 +495,7 @@ final class DirectoryRequests
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function hide(object $member, object $request): void
     {
@@ -538,7 +538,7 @@ final class DirectoryRequests
      *
      * @throws  RequestRefused  When another administrator decided it first.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function decide(object $request, string $status, int $reviewerId, string $note): object
     {
@@ -581,7 +581,7 @@ final class DirectoryRequests
      *
      * @return  int  How many were deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function deleteWhere(string $column, array $ids): int
     {

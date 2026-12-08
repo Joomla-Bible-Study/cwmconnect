@@ -31,7 +31,7 @@ namespace CWM\Component\Cwmconnect\Site\Helper;
  *  - The standard Joomla login/logout/register views (which we never
  *    serve — they live under com_users).
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class LoginWall
 {
@@ -49,7 +49,7 @@ final class LoginWall
      * @return  string|null  Absolute-ish redirect URL when the wall fires,
      *                       or null when the user is allowed through.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function redirectForGuest(int $userId, string $currentUrl): ?string
     {

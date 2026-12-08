@@ -149,7 +149,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function removePublicExports(): void
     {
@@ -177,7 +177,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function renameLegacyPhotos(): void
     {
@@ -210,7 +210,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function removeChildrenFromSearch(): void
     {
@@ -265,7 +265,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function ensureHiddenMenu(): void
     {
@@ -368,7 +368,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function getComponentId(object $db): int
     {

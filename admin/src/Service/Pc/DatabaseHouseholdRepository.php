@@ -24,12 +24,12 @@ use Joomla\Database\ParameterType;
  * Households live as `#__cwmconnect_familyunit` rows (the table reserves
  * `pc_household_id` + `pc_last_synced_at`); this links members to them.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
 {
     /**
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const TABLE = '#__cwmconnect_familyunit';
 
@@ -39,7 +39,7 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
      * directory can group it immediately.
      *
      * @var array<string, mixed>
-     * @since __DEPLOY_VERSION__
+     * @since 2.0.0
      */
     private const INSERT_DEFAULTS = [
         'description' => '',
@@ -59,7 +59,7 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
      *                                               every household gets, as every member
      *                                               does, at each sync.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private readonly DatabaseInterface $db,
@@ -177,7 +177,7 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
      *
      * @return  int|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function findRowIdByHouseholdId(int $pcHouseholdId): ?int
     {

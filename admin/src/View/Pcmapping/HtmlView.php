@@ -27,7 +27,7 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
 /**
  * Phase D: edit view for one PC ↔ Joomla field mapping row.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {

@@ -24,14 +24,14 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
 /**
  * Edit view for a single feed token.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     protected ?Form $form = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     protected ?object $item = null;
 
     /**
@@ -39,7 +39,7 @@ class HtmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void
@@ -55,7 +55,7 @@ class HtmlView extends BaseHtmlView
     /**
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function addToolbar(): void
     {

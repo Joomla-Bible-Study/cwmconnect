@@ -43,7 +43,7 @@ use Joomla\Registry\Registry;
  * which reconciles *its* group from pairing state and would otherwise strip a
  * code-granted user right back out again.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class AccessCodeService
 {
@@ -52,21 +52,21 @@ final readonly class AccessCodeService
      * shapes people mistranscribe removed (0/O, 1/I/L, 5/S, 8/B, U/V), because
      * these get read aloud and copied off paper.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const ALPHABET = '234679ACDEFGHJKMNPQRTWXYZ';
 
     /**
      * Generated code length, before grouping.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const LENGTH = 8;
 
     /**
      * @param   Registry  $params  Component parameters.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private Registry $params) {}
 
@@ -75,7 +75,7 @@ final readonly class AccessCodeService
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function generate(): string
     {
@@ -98,7 +98,7 @@ final readonly class AccessCodeService
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function canonical(string $code): string
     {
@@ -110,7 +110,7 @@ final readonly class AccessCodeService
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function isEnabled(): bool
     {
@@ -124,7 +124,7 @@ final readonly class AccessCodeService
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function groupId(): int
     {
@@ -136,7 +136,7 @@ final readonly class AccessCodeService
      *
      * @return  bool  False when no expiry is set.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function hasExpired(): bool
     {
@@ -166,7 +166,7 @@ final readonly class AccessCodeService
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function matches(string $submitted): bool
     {
@@ -191,7 +191,7 @@ final readonly class AccessCodeService
      *
      * @return  bool  False when the feature is off or the id is not a user.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function grant(int $userId): bool
     {

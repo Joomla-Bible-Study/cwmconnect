@@ -29,7 +29,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  *                  its content is updated, but it stays hidden, as the sync
  *                  leaves visibility to administrators. Counted separately.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 enum UpsertOutcome: string
 {

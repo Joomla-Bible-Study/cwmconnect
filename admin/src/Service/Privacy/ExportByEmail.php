@@ -26,28 +26,28 @@ use Joomla\Database\DatabaseInterface;
  * request's address, whatever its state, and no other account is linked to
  * it. Otherwise nothing is included, and the reason says why.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class ExportByEmail
 {
     /**
      * More than one entry has the address.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string SHARED = 'shared';
 
     /**
      * The one entry with the address is linked to another account.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string LINKED_ELSEWHERE = 'linked';
 
     /**
      * @param   DatabaseInterface  $db  The site database.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private readonly DatabaseInterface $db) {}
 
@@ -61,7 +61,7 @@ final class ExportByEmail
      *                                               entry is found, or when no
      *                                               entry has the address.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function find(string $email, int $userId): array
     {
@@ -76,7 +76,7 @@ final class ExportByEmail
      *
      * @return  array{member: ?int, reason: string}
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function decide(array $entries, int $userId): array
     {
@@ -106,7 +106,7 @@ final class ExportByEmail
      *
      * @return  array<int, int>  Entry id => the account linked to it, 0 for none.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function entriesWith(string $email): array
     {

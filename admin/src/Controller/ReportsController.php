@@ -95,7 +95,7 @@ class ReportsController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function generatepdf(): void
     {
@@ -135,7 +135,7 @@ class ReportsController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function sendPdf(array $pdf): void
     {
@@ -165,7 +165,7 @@ class ReportsController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function sendJson(JsonResponse $response, int $httpStatus = 200): void
     {
@@ -184,7 +184,7 @@ class ReportsController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function logHiddenPrintOverride(): void
     {

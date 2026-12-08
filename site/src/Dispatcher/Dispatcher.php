@@ -43,7 +43,7 @@ class Dispatcher extends ComponentDispatcher
      * without a Joomla session. Anything else falls through to the wall.
      *
      * @var    array<int, array{view: string, format: string}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const PUBLIC_ROUTES = [
         ['view' => 'members', 'format' => 'kml'],
@@ -73,7 +73,7 @@ class Dispatcher extends ComponentDispatcher
      * exempting it safe.
      *
      * @var    array<int, string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const PUBLIC_TASKS = [
         'photo.serve',
@@ -130,7 +130,7 @@ class Dispatcher extends ComponentDispatcher
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function viewerHasMemberAccess(): bool
     {
@@ -142,7 +142,7 @@ class Dispatcher extends ComponentDispatcher
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function shouldEnforceWall(): bool
     {

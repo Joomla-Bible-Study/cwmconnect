@@ -20,7 +20,7 @@ use Joomla\CMS\MVC\Controller\BaseController;
 /**
  * Phase G: `view=households` browse the directory by household.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HouseholdsController extends BaseController
 {

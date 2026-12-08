@@ -22,7 +22,7 @@ use Joomla\Database\DatabaseInterface;
  *
  * Read-only on the sync path; the admin Mapping screen owns writes.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DatabaseFieldMapRepository implements FieldMapRepositoryInterface
 {

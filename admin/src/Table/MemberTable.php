@@ -156,7 +156,7 @@ class MemberTable extends Table
      * The details the member keeps from the general membership
      * ({@see MemberVisibility}).
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public ?string $hidden_fields = null;
     /** @since 2.0.0 */

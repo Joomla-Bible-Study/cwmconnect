@@ -31,7 +31,7 @@ use Joomla\Event\SubscriberInterface;
  * fresh on a cron without anyone opening the admin, and runs headless from the
  * CLI via `php cli/joomla.php scheduler:run`.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class Cwmconnect extends CMSPlugin implements SubscriberInterface
 {
@@ -41,20 +41,20 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      * The routines this plugin advertises to the Scheduler.
      *
      * @var    array<string, array{langConstPrefix: string}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     /**
      * Seconds of avatar fetching per slice. Small enough that the budget below
      * is honoured closely rather than overshot by most of a slice.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const PHOTO_SLICE_SECONDS = 5.0;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     private const PHOTO_BUDGET_CLI = 300.0;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     private const PHOTO_BUDGET_WEB = 20.0;
 
     private const TASKS_MAP = [
@@ -67,7 +67,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      * Autoload the plugin's language file.
      *
      * @var    boolean
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected $autoloadLanguage = true;
 
@@ -76,7 +76,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  array<string, string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function getSubscribedEvents(): array
     {
@@ -93,7 +93,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function runSync(ExecuteTaskEvent $event): void
     {
@@ -158,7 +158,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  array{downloaded: int, done: bool}
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function fetchPhotosWithinBudget(): array
     {
@@ -203,7 +203,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      * member sync has already spent part of it — less a slice's worth of
      * headroom so the budget expires before PHP does.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function photoBudget(): float
     {

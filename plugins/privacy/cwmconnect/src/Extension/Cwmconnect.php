@@ -51,14 +51,14 @@ use Joomla\Event\SubscriberInterface;
  *    all feed tokens, forgets the proven email address and deletes the
  *    account's directory requests and accepted invitations.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
 {
     /**
      * @return  array<string, string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function getSubscribedEvents(): array
     {
@@ -76,7 +76,7 @@ final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function onPrivacyExportRequest(ExportRequestEvent $event): void
     {
@@ -249,7 +249,7 @@ final class Cwmconnect extends PrivacyPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function onPrivacyRemoveData(RemoveDataEvent $event): void
     {

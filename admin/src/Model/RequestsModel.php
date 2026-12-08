@@ -23,7 +23,7 @@ use Joomla\Database\QueryInterface;
 /**
  * Directory requests, waiting ones first by default.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class RequestsModel extends ListModel
 {
@@ -31,7 +31,7 @@ class RequestsModel extends ListModel
      * @param   array<string, mixed>      $config   Model configuration.
      * @param   MVCFactoryInterface|null  $factory  The MVC factory.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct($config = [], ?MVCFactoryInterface $factory = null)
     {
@@ -55,7 +55,7 @@ class RequestsModel extends ListModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     protected function populateState($ordering = 'a.created', $direction = 'desc'): void
@@ -68,7 +68,7 @@ class RequestsModel extends ListModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     protected function getStoreId($id = ''): string
@@ -83,7 +83,7 @@ class RequestsModel extends ListModel
     /**
      * @return  QueryInterface
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     protected function getListQuery(): QueryInterface

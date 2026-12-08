@@ -32,7 +32,7 @@ use Joomla\Database\DatabaseInterface;
  * entry no account is linked to to be hidden, or for their own account to be
  * linked to it. An administrator reviews each one before anything changes.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class RequestController extends BaseController
 {
@@ -41,7 +41,7 @@ class RequestController extends BaseController
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function submit(): bool
     {

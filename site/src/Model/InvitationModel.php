@@ -22,14 +22,14 @@ use Joomla\CMS\MVC\Model\FormModel;
 /**
  * The account form an invitation shows someone without an account.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class InvitationModel extends FormModel
 {
     /**
      * Where what was typed waits after a refusal, without the passwords.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string STATE = 'com_cwmconnect.invitation.data';
 
@@ -39,7 +39,7 @@ class InvitationModel extends FormModel
      *
      * @return  Form|false
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function getForm($data = [], $loadData = true): Form|false
@@ -53,7 +53,7 @@ class InvitationModel extends FormModel
      *
      * @return  array<string, mixed>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     protected function loadFormData(): array

@@ -97,7 +97,7 @@ class Client
      *
      * @throws  ApiException  On HTTP / transport / decoding failure.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function listFieldDefinitions(): array
     {
@@ -157,7 +157,7 @@ class Client
      *
      * @throws  ApiException  On HTTP / decoding failure or pagination runaway.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function listCampuses(): array
     {
@@ -195,7 +195,7 @@ class Client
      *
      * @throws  ApiException
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function listResults(int $listId): array
     {
@@ -233,7 +233,7 @@ class Client
      *
      * @return  array<string, string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function indexFieldDefinitionTabs(array $included): array
     {
@@ -265,7 +265,7 @@ class Client
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function resolveTabName(array $row, array $tabsByKey): string
     {
@@ -305,7 +305,7 @@ class Client
      *
      * @throws  ApiException  When the host check fails or the call fails.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getJsonAbsolute(string $url): array
     {
@@ -335,7 +335,7 @@ class Client
      *
      * @throws  ApiException
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function assertSameHostAsBase(string $url): void
     {

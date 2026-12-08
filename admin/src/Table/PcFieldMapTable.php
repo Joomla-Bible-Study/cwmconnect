@@ -27,7 +27,7 @@ use Joomla\Database\DatabaseInterface;
  * Validation here enforces the integrity that the schema's UNIQUE keys
  * also catch — but with friendly admin-facing error messages.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class PcFieldMapTable extends Table
 {
@@ -61,7 +61,7 @@ class PcFieldMapTable extends Table
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function bind($array, $ignore = ''): bool
@@ -73,7 +73,7 @@ class PcFieldMapTable extends Table
      * Validate before save. The DB's UNIQUE indexes are the source of truth;
      * this method just turns collisions into actionable admin messages.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function check(): bool
@@ -123,7 +123,7 @@ class PcFieldMapTable extends Table
     /**
      * Stamp timestamps before delegating to the parent store.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function store($updateNulls = false): bool

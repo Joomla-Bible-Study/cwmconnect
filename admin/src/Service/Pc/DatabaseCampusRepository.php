@@ -24,19 +24,19 @@ use Joomla\Database\ParameterType;
  * Campuses live as `#__cwmconnect_dirheader` rows (the table reserves
  * `pc_campus_id` + `pc_last_synced_at`); this adds the synced contact columns.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DatabaseCampusRepository implements CampusRepositoryInterface
 {
     /**
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const TABLE = '#__cwmconnect_dirheader';
 
     /**
      * @param   DatabaseInterface  $db  Component database driver.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private readonly DatabaseInterface $db) {}
 
@@ -84,7 +84,7 @@ final class DatabaseCampusRepository implements CampusRepositoryInterface
      *
      * @return  int|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function findRowIdByCampusId(int $campusId): ?int
     {
@@ -106,7 +106,7 @@ final class DatabaseCampusRepository implements CampusRepositoryInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function updateRow(int $rowId, array $fields, string $now): void
     {
@@ -138,7 +138,7 @@ final class DatabaseCampusRepository implements CampusRepositoryInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function insertRow(array $fields, string $now): void
     {
@@ -188,7 +188,7 @@ final class DatabaseCampusRepository implements CampusRepositoryInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function bindCampusValues(\Joomla\Database\QueryInterface $query, array $fields, string $now): void
     {

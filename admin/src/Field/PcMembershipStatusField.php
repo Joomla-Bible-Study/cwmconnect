@@ -25,17 +25,17 @@ use Joomla\CMS\Http\HttpFactory;
  * API and renders them as checkboxes. Falls back to a static list if the
  * API is unreachable or PC is not configured.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class PcMembershipStatusField extends CheckboxesField
 {
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     protected $type = 'PcMembershipStatus';
 
     /**
      * @return  array
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function getOptions(): array
     {
@@ -65,7 +65,7 @@ class PcMembershipStatusField extends CheckboxesField
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function fetchFromPc(): array
     {
@@ -116,7 +116,7 @@ class PcMembershipStatusField extends CheckboxesField
      * Static fallback when PC is not configured or unreachable.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const FALLBACK = [
         'Member',

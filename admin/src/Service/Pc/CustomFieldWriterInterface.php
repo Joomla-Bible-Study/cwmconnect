@@ -24,7 +24,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  *
  * Context is always `com_cwmconnect.member`.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface CustomFieldWriterInterface
 {
@@ -38,7 +38,7 @@ interface CustomFieldWriterInterface
      *
      * @return  int  How many fields changed.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function writeValues(int $memberId, array $values): int;
 }

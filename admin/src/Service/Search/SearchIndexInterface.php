@@ -20,7 +20,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Search;
  * saves it already hears: by the Planning Center sync, the My Profile portal,
  * Reconcile and a privacy removal.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface SearchIndexInterface
 {
@@ -32,7 +32,7 @@ interface SearchIndexInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function memberChanged(int $memberId): void;
 
@@ -43,7 +43,7 @@ interface SearchIndexInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function membersRemoved(array $memberIds): void;
 }

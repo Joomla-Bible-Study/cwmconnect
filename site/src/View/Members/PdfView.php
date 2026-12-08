@@ -37,7 +37,7 @@ use Joomla\Registry\Registry;
  * report too), renders the print template, and streams the result through mpdf.
  * Pagination is removed so the PDF contains every matching row.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class PdfView extends BaseHtmlView
 {
@@ -49,7 +49,7 @@ class PdfView extends BaseHtmlView
      * @return  void
      *
      * @throws  \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void
@@ -237,7 +237,7 @@ class PdfView extends BaseHtmlView
      *
      * @return  list<object>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function loadHouseholdChildren(array $adults, DirectoryViewer $viewer): array
     {
@@ -282,7 +282,7 @@ class PdfView extends BaseHtmlView
      *
      * @return  array<int, object>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function loadFamilies(array $items, DirectoryViewer $viewer): array
     {
@@ -333,7 +333,7 @@ class PdfView extends BaseHtmlView
      *
      * @return  array<string, mixed>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function resolveCover(Registry $params, CMSApplicationInterface $app): array
     {
@@ -366,7 +366,7 @@ class PdfView extends BaseHtmlView
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function resolvePdfImage(string $image): ?string
     {
@@ -387,7 +387,7 @@ class PdfView extends BaseHtmlView
      *
      * @return  object|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function getCoverCampus(): ?object
     {
@@ -407,7 +407,7 @@ class PdfView extends BaseHtmlView
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function campusAddress(?object $campus): string
     {

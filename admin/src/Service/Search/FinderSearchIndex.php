@@ -27,18 +27,18 @@ use Joomla\Event\DispatcherInterface;
  * {@see SearchIndexInterface} through Smart Search's own events, which the
  * component's finder plugin answers. Does nothing while that plugin is off.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class FinderSearchIndex implements SearchIndexInterface
 {
     /**
      * @param   DatabaseInterface  $db  Database driver.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private DatabaseInterface $db) {}
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function memberChanged(int $memberId): void
     {
         $dispatcher = $this->dispatcher();
@@ -66,7 +66,7 @@ final readonly class FinderSearchIndex implements SearchIndexInterface
         ]));
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function membersRemoved(array $memberIds): void
     {
         $dispatcher = $this->dispatcher();
@@ -89,7 +89,7 @@ final readonly class FinderSearchIndex implements SearchIndexInterface
      *
      * @return  DispatcherInterface|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function dispatcher(): ?DispatcherInterface
     {

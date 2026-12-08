@@ -22,7 +22,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Geocode;
  * normaliser strips unit designators and drops PO-box street lines so the
  * lookup falls back to a city/state pin instead of returning nothing.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class AddressNormalizer
 {
@@ -30,7 +30,7 @@ final class AddressNormalizer
      * Secondary-unit keywords kept deliberately unambiguous — common English
      * words (floor, room, lot) are excluded so real street names survive.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const string UNIT_KEYWORDS = 'apt|apartment|unit|ste|suite|bldg|building|dept|department|spc|space|trlr|trailer';
 
@@ -44,7 +44,7 @@ final class AddressNormalizer
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function compose(string $street, string $city, string $state, string $country): string
     {
@@ -62,7 +62,7 @@ final class AddressNormalizer
      *
      * @return  string  Cleaned street, or '' for a PO box.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function cleanStreet(string $street): string
     {

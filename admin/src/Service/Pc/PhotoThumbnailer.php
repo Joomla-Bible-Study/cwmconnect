@@ -26,7 +26,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * Pure GD (no Joomla\CMS\Image dependency) so it runs on Joomla 6 natively and
  * is unit-testable. Transparency is flattened onto white.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class PhotoThumbnailer
 {
@@ -35,7 +35,7 @@ final class PhotoThumbnailer
      * @param   int  $height   Target thumbnail height in px (3:4 of width).
      * @param   int  $quality  JPEG quality (0–100).
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private readonly int $width = 300,
@@ -52,7 +52,7 @@ final class PhotoThumbnailer
      *
      * @return  string  Thumbnail filename (e.g. `123.jpg`), or '' when blank.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function thumbFilename(string $imageValue): string
     {
@@ -88,7 +88,7 @@ final class PhotoThumbnailer
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function generate(string $sourcePath, string $destPath, string $format = 'jpg', string $fit = 'crop'): bool
     {
@@ -168,7 +168,7 @@ final class PhotoThumbnailer
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function placeholder(string $text, string $destPath, ?string $fontPath = null): bool
     {
@@ -218,7 +218,7 @@ final class PhotoThumbnailer
      *
      * @return  \GdImage|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function load(string $path): ?\GdImage
     {

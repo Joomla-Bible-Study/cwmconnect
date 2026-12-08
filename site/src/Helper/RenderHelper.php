@@ -363,7 +363,7 @@ class RenderHelper
      *
      * @return  list<object>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function shownTo(array $records, string $detail, ?User $user, DatabaseInterface $db): array
     {

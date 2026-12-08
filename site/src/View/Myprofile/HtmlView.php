@@ -56,7 +56,7 @@ class HtmlView extends BaseHtmlView
      * Where an unlinked account finds its entry, to ask for it to be linked.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected string $directoryUrl = '';
 
@@ -64,7 +64,7 @@ class HtmlView extends BaseHtmlView
      * Current user's live map feeds, each tagged with a computed status.
      *
      * @var    list<object>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected array $feeds = [];
 
@@ -72,7 +72,7 @@ class HtmlView extends BaseHtmlView
      * Maximum live feeds the member may hold at once.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected int $maxFeeds = 5;
 
@@ -80,7 +80,7 @@ class HtmlView extends BaseHtmlView
      * True when the member has reached the feed cap.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected bool $atFeedCap = false;
 
@@ -89,7 +89,7 @@ class HtmlView extends BaseHtmlView
      * template can render the download link + raw URL.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected string $newFeedCleartext = '';
 

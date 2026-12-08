@@ -28,7 +28,7 @@ use Joomla\Database\DatabaseInterface;
  * runs under a separate session, so the backend needs its own delivery path.
  * Gated by `core.manage`; staff see every photo.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class PhotoController extends BaseController
 {
@@ -38,7 +38,7 @@ class PhotoController extends BaseController
      * @return  void
      *
      * @throws  NotAllowed
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function serve(): void
     {

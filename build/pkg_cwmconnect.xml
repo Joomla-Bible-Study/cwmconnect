@@ -7,8 +7,8 @@
     <authorUrl>https://www.christianwebministries.org</authorUrl>
     <copyright>(C) 2026 CWM Team All rights reserved.</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
-    <version>2.0.0-dev</version>
-    <creationDate>2026-05-12</creationDate>
+    <version>2.0.0</version>
+    <creationDate>2026-12-08</creationDate>
     <description>CWM Connect — Church Photo Directory component for Joomla 5/6, with a birthday/anniversary site module and Smart Search adapter for directory entries.</description>
 
     <scriptfile>script.install.php</scriptfile>

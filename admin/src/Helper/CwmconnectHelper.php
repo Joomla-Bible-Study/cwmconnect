@@ -230,7 +230,7 @@ class CwmconnectHelper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function nameWithMembership(object $member): string
     {

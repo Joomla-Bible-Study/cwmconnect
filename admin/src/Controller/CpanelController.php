@@ -79,7 +79,7 @@ class CpanelController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function pcTestConnection(): void
     {
@@ -121,7 +121,7 @@ class CpanelController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     /**
      * Seconds of work per avatar slice.
@@ -130,7 +130,7 @@ class CpanelController extends BaseController
      * proxy). The engine can only check the clock between pages, so the real
      * ceiling is this plus one page of downloads — about 13s measured.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const PHOTO_SLICE_SECONDS = 5.0;
 
@@ -200,7 +200,7 @@ class CpanelController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function pcPhotos(): void
     {
@@ -251,7 +251,7 @@ class CpanelController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function pcSyncProgress(): void
     {
@@ -297,7 +297,7 @@ class CpanelController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function assertAdminAjax(): void
     {
@@ -321,7 +321,7 @@ class CpanelController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     /**
      * Write a sync result to com_actionlogs.
@@ -331,7 +331,7 @@ class CpanelController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function logSyncResult(array $data, bool $success): void
     {
@@ -367,7 +367,7 @@ class CpanelController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function writeSyncLogFile(array $data): void
     {
@@ -419,7 +419,7 @@ class CpanelController extends BaseController
     /**
      * @return  PcClient
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function createPcClient(): PcClient
     {
@@ -445,7 +445,7 @@ class CpanelController extends BaseController
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function progressFilePath(): string
     {
@@ -464,7 +464,7 @@ class CpanelController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function writeProgress(string $file, string $phase, int $pagesCompleted, int $totalSeen): void
     {

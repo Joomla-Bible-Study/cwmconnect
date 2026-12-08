@@ -31,7 +31,7 @@ use Joomla\CMS\Uri\Uri;
  * `onValidateChurchDirectory` plugin hook is dropped; anti-spam lives in the
  * form's validation rules).
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class ProfileController extends BaseController
 {
@@ -42,7 +42,7 @@ class ProfileController extends BaseController
      * @return  boolean
      *
      * @throws  \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function submit(): bool
     {
@@ -120,7 +120,7 @@ class ProfileController extends BaseController
      *
      * @return  bool|\Throwable  Send result, or the throwable on failure.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function sendEmail(array $data, object $member, bool $copyEnabled): bool|\Throwable
     {

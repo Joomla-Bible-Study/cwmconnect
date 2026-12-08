@@ -20,13 +20,13 @@ use Joomla\CMS\MVC\Controller\FormController;
 /**
  * Feed token single-item form controller.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class FeedtokenController extends FormController
 {
     /**
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     protected $view_list = 'feedtokens';
 }

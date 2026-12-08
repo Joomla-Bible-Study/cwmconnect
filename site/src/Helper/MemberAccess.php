@@ -33,7 +33,7 @@ use Joomla\CMS\User\UserFactoryInterface;
  * a Joomla session, which means it must re-apply this check itself — for the
  * session viewer *and* for the member a feed token authorises as.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class MemberAccess
 {
@@ -42,7 +42,7 @@ final class MemberAccess
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function requiredLevel(): int
     {
@@ -56,7 +56,7 @@ final class MemberAccess
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function userHas(?User $user): bool
     {
@@ -78,7 +78,7 @@ final class MemberAccess
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function userIdHas(int $userId): bool
     {

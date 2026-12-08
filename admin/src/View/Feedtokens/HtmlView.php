@@ -26,23 +26,23 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
 /**
  * List view for feed token management.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public array $items = [];
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public ?Pagination $pagination = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public mixed $state = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public ?object $filterForm = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public array $activeFilters = [];
 
     /**
@@ -50,7 +50,7 @@ class HtmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void
@@ -74,7 +74,7 @@ class HtmlView extends BaseHtmlView
     /**
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function addToolbar(): void
     {

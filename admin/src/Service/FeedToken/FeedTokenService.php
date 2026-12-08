@@ -25,21 +25,21 @@ use Joomla\Database\ParameterType;
  * only the SHA-256 hash; the cleartext is returned to the caller exactly
  * once at creation time.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class FeedTokenService
 {
     /**
      * Token is live and usable.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const STATUS_ACTIVE = 'active';
 
     /**
      * Token was explicitly revoked.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const STATUS_REVOKED = 'revoked';
 
@@ -47,14 +47,14 @@ final readonly class FeedTokenService
      * Token lapsed — past its absolute expiry, or unused beyond the inactivity
      * window.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const STATUS_EXPIRED = 'expired';
 
     /**
      * @param   DatabaseInterface  $db  Database connection.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private DatabaseInterface $db) {}
 
@@ -78,7 +78,7 @@ final readonly class FeedTokenService
      *
      * @return  string  One of the STATUS_* constants.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function statusOf(object $row, int $inactivityDays = 0, ?\DateTimeImmutable $now = null): string
     {
@@ -110,7 +110,7 @@ final readonly class FeedTokenService
      *
      * @return  array{cleartext: string, hash: string}
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function generate(): array
     {
@@ -133,7 +133,7 @@ final readonly class FeedTokenService
      *
      * @return  object|null  The token row, or null if invalid / revoked / expired.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function validate(string $cleartext, int $inactivityDays = 0): ?object
     {
@@ -173,7 +173,7 @@ final readonly class FeedTokenService
      *
      * @return  array{cleartext: string, id: int}  The one-time cleartext + new row id.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function issue(int $userId, string $label, ?string $expiresAt = null): array
     {
@@ -206,7 +206,7 @@ final readonly class FeedTokenService
      *
      * @return  string  The new cleartext token.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function regenerate(int $id): string
     {
@@ -238,7 +238,7 @@ final readonly class FeedTokenService
      * @return  list<object>  Rows: id, user_id, label, created_at, last_used_at,
      *                        revoked_at, expires_at, status.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function listForUser(int $userId, int $inactivityDays = 0, bool $includeRevoked = false): array
     {
@@ -273,7 +273,7 @@ final readonly class FeedTokenService
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function touchLastUsed(int $id): void
     {
@@ -295,7 +295,7 @@ final readonly class FeedTokenService
      *
      * @return  int  Number of rows affected.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function revoke(array $ids): int
     {
@@ -324,7 +324,7 @@ final readonly class FeedTokenService
      *
      * @return  int  Number of tokens revoked.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function revokeAllForUser(int $userId): int
     {

@@ -26,7 +26,7 @@ use Joomla\Database\QueryInterface;
  * `#__cwmconnect_privacy_suppressions`. The suppression is kept apart from
  * the member row so that deleting the blanked row does not lift it.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class DatabasePrivacySuppressions implements PrivacySuppressionsInterface
 {
@@ -37,7 +37,7 @@ final readonly class DatabasePrivacySuppressions implements PrivacySuppressionsI
      * @param   SearchIndexInterface|null  $searchIndex  Smart Search, for erasing a row
      *                                                   again. Null leaves its copy.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private DatabaseInterface $db,
@@ -45,7 +45,7 @@ final readonly class DatabasePrivacySuppressions implements PrivacySuppressionsI
         private ?SearchIndexInterface $searchIndex = null,
     ) {}
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function stateOf(int $pcPersonId): ?bool
     {
         $query = $this->db->createQuery()
@@ -59,7 +59,7 @@ final readonly class DatabasePrivacySuppressions implements PrivacySuppressionsI
         return $row === null ? null : $row->released_at !== null;
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function suppress(int $pcPersonId): void
     {
         if ($pcPersonId <= 0) {
@@ -86,7 +86,7 @@ final readonly class DatabasePrivacySuppressions implements PrivacySuppressionsI
         $this->db->insertObject('#__cwmconnect_privacy_suppressions', $row);
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function releaseMembers(array $memberIds): int
     {
         $now   = gmdate('Y-m-d H:i:s');
@@ -105,7 +105,7 @@ final readonly class DatabasePrivacySuppressions implements PrivacySuppressionsI
         return (int) $this->db->getAffectedRows();
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function unreleaseMembers(array $memberIds): void
     {
         $query = $this->forMembers($memberIds);
@@ -120,7 +120,7 @@ final readonly class DatabasePrivacySuppressions implements PrivacySuppressionsI
         $this->db->setQuery($query)->execute();
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function ensureRemoved(int $pcPersonId): void
     {
         $query = $this->db->createQuery()
@@ -152,7 +152,7 @@ final readonly class DatabasePrivacySuppressions implements PrivacySuppressionsI
         $this->db->insertObject('#__cwmconnect_details', $row);
     }
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function completeRestore(int $pcPersonId): void
     {
         $query = $this->db->createQuery()
@@ -179,7 +179,7 @@ final readonly class DatabasePrivacySuppressions implements PrivacySuppressionsI
      *
      * @return  QueryInterface|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function forMembers(array $memberIds): ?QueryInterface
     {

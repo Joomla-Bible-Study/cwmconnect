@@ -29,7 +29,7 @@ use Joomla\Utilities\ArrayHelper;
 /**
  * Sends invitations from Directory Invitations.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class InvitationsController extends BaseController
 {
@@ -40,7 +40,7 @@ class InvitationsController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function send(): void
     {

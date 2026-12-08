@@ -24,7 +24,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Visibility;
  * household when any of them hides it, or a household-mate's entry would show
  * it anyway. Who sees past the choices is decided by {@see DirectoryViewer}.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class MemberVisibility
 {
@@ -32,7 +32,7 @@ final class MemberVisibility
      * Each detail a member can hide, and the columns it covers.
      *
      * @var    array<string, list<string>>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const DETAILS = [
         'email'       => ['email_to'],
@@ -48,7 +48,7 @@ final class MemberVisibility
      * The details the whole household shares.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const SHARED = ['phone', 'address', 'anniversary'];
 
@@ -59,7 +59,7 @@ final class MemberVisibility
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function parse(mixed $choice): array
     {
@@ -76,7 +76,7 @@ final class MemberVisibility
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function encode(mixed $choice): string
     {
@@ -90,7 +90,7 @@ final class MemberVisibility
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function sharedHidden(iterable $choices): array
     {
@@ -114,7 +114,7 @@ final class MemberVisibility
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function hiddenFor(object $member, array $householdShared = []): array
     {
@@ -135,7 +135,7 @@ final class MemberVisibility
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function scrub(object $member, array $hidden): void
     {

@@ -22,7 +22,7 @@ use Joomla\CMS\Table\Table;
 /**
  * Phase D: AdminModel for one `#__cwmconnect_pc_field_map` row.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class PcmappingModel extends AdminModel
 {

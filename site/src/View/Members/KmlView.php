@@ -41,7 +41,7 @@ use Joomla\Registry\Registry;
  * Dual auth: session for logged-in users, `?token=` for external clients.
  *
  * @see     https://developers.google.com/kml/documentation/kmlreference
- * @since   __DEPLOY_VERSION__
+ * @since   2.0.0
  */
 class KmlView extends BaseHtmlView
 {
@@ -50,7 +50,7 @@ class KmlView extends BaseHtmlView
      * read during placemark generation.
      *
      * @var    array<int, true>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private array $categoryIconMap = [];
 
@@ -60,7 +60,7 @@ class KmlView extends BaseHtmlView
      * through the gated photo proxy.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private string $feedToken = '';
 
@@ -70,7 +70,7 @@ class KmlView extends BaseHtmlView
      * @return  void
      *
      * @throws  \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void
@@ -156,7 +156,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function streamNetworkLink(object $app, string $token): void
     {
@@ -199,7 +199,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function buildKml(array $items, ?object $kmlSettings): string
     {
@@ -270,7 +270,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  string  Empty string if no settings available.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function buildLookAt(?object $kmlSettings): string
     {
@@ -314,7 +314,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function buildBalloonFragment(): string
     {
@@ -344,7 +344,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function buildDefaultStyle(string $balloonFragment): string
     {
@@ -364,7 +364,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function buildCategoryStyles(array $items, string $balloonFragment): string
     {
@@ -413,7 +413,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  string  Empty string if member has no coordinates.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function buildPlacemark(object $item): string
     {
@@ -528,7 +528,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function contactRow(string $label, string $value, bool $isEmail = false): string
     {
@@ -550,7 +550,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function buildAddress(object $item): string
     {
@@ -569,7 +569,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  array<string, list<object>>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function groupBy(array $items, string $field): array
     {
@@ -590,7 +590,7 @@ class KmlView extends BaseHtmlView
      *
      * @return  string  XML-escaped.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function esc(string $text): string
     {

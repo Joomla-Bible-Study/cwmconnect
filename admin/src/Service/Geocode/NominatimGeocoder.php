@@ -24,7 +24,7 @@ use Joomla\CMS\Http\Http;
  *
  * @see https://operations.osmfoundation.org/policies/nominatim/
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class NominatimGeocoder implements GeocoderInterface
 {
@@ -34,7 +34,7 @@ final readonly class NominatimGeocoder implements GeocoderInterface
      * @param   int     $throttleUs  Microseconds to sleep after each call (>= 1s
      *                                to honour the rate limit). Injectable for tests.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private Http $http,
@@ -45,7 +45,7 @@ final readonly class NominatimGeocoder implements GeocoderInterface
     /**
      * @inheritDoc
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function geocode(string $street, string $city, string $state, string $country): GeocodeResult
     {
@@ -88,7 +88,7 @@ final readonly class NominatimGeocoder implements GeocoderInterface
      *
      * @return  GeocodeResult
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function parse(array $json): GeocodeResult
     {
@@ -104,7 +104,7 @@ final readonly class NominatimGeocoder implements GeocoderInterface
     /**
      * @inheritDoc
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function composeAddress(string $street, string $city, string $state, string $country): string
     {
@@ -116,7 +116,7 @@ final readonly class NominatimGeocoder implements GeocoderInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function throttle(): void
     {

@@ -64,7 +64,7 @@ final class Cwmconnect extends Adapter implements SubscriberInterface
      * general membership, as {@see getListQuery()} names it.
      *
      * @var    array<string, list<string>>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const DETAIL_PROPERTIES = [
         'email'   => ['email'],
@@ -220,7 +220,7 @@ final class Cwmconnect extends Adapter implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function reindex($id): void
     {
@@ -247,7 +247,7 @@ final class Cwmconnect extends Adapter implements SubscriberInterface
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function remove($id, $removeTaxonomies = true): bool
     {

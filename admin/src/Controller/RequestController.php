@@ -31,7 +31,7 @@ use Joomla\Database\DatabaseInterface;
  * Approves or declines a directory request, logs the decision and tells the
  * person who asked.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class RequestController extends BaseController
 {
@@ -40,7 +40,7 @@ class RequestController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function approve(): void
     {
@@ -52,7 +52,7 @@ class RequestController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function decline(): void
     {
@@ -64,7 +64,7 @@ class RequestController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function decide(bool $approve): void
     {

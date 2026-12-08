@@ -28,11 +28,11 @@ use Joomla\CMS\Table\Table;
  * {@see FeedTokenService::generate()} and stashes the one-time cleartext
  * in the user session so the redirect target can display it.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class FeedtokenModel extends AdminModel
 {
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public $typeAlias = 'com_cwmconnect.feedtoken';
 
     /**
@@ -42,7 +42,7 @@ class FeedtokenModel extends AdminModel
      *
      * @return  Table
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getTable($name = 'FeedToken', $prefix = '', $options = []): Table
     {
@@ -55,7 +55,7 @@ class FeedtokenModel extends AdminModel
      *
      * @return  Form|false
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getForm($data = [], $loadData = true): Form|false
     {
@@ -69,7 +69,7 @@ class FeedtokenModel extends AdminModel
     /**
      * @return  mixed
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function loadFormData(): mixed
     {
@@ -89,7 +89,7 @@ class FeedtokenModel extends AdminModel
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function save($data): bool
     {

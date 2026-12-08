@@ -27,13 +27,13 @@ use Joomla\Database\QueryInterface;
  * delete leftover/test rows or merge a row that duplicates a Planning Center
  * person. "Manual" means `pc_person_id IS NULL` — a row the sync never owns.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class ReconcileModel extends ListModel
 {
     /**
      * @var string
-     * @since __DEPLOY_VERSION__
+     * @since 2.0.0
      */
     private const TABLE = '#__cwmconnect_details';
 
@@ -43,7 +43,7 @@ class ReconcileModel extends ListModel
      * @param   array  $config  Configuration array.
      *
      * @throws \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct($config = [])
     {
@@ -63,7 +63,7 @@ class ReconcileModel extends ListModel
      * @return  void
      *
      * @throws \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function populateState($ordering = 'a.name', $direction = 'asc'): void
     {
@@ -82,7 +82,7 @@ class ReconcileModel extends ListModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function getStoreId($id = ''): string
     {
@@ -96,7 +96,7 @@ class ReconcileModel extends ListModel
      *
      * @return  QueryInterface
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     protected function getListQuery(): QueryInterface
     {
@@ -126,7 +126,7 @@ class ReconcileModel extends ListModel
      *
      * @return  array<int, string>  PC person id → display label.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getSyncedOptions(): array
     {
@@ -161,7 +161,7 @@ class ReconcileModel extends ListModel
      * @return  bool  True when a row was deleted.
      *
      * @throws  \RuntimeException
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function deleteManual(int $id): bool
     {
@@ -189,7 +189,7 @@ class ReconcileModel extends ListModel
      *
      * @return  bool  True when a row was deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function deleteRow(int $id): bool
     {
@@ -218,7 +218,7 @@ class ReconcileModel extends ListModel
      * @return  string  'merged' (duplicate removed) or 'adopted' (row linked).
      *
      * @throws  \RuntimeException
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function mergeManual(int $manualId, int $pcPersonId): string
     {
@@ -277,7 +277,7 @@ class ReconcileModel extends ListModel
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function isManualRow(int $id): bool
     {
@@ -299,7 +299,7 @@ class ReconcileModel extends ListModel
      *
      * @return  object
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function loadRow(int $id): object
     {
@@ -320,7 +320,7 @@ class ReconcileModel extends ListModel
      *
      * @return  object|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function findRowByPcPersonId(int $pcPersonId): ?object
     {

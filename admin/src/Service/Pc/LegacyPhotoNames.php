@@ -38,7 +38,7 @@ use Joomla\Database\ParameterType;
  * whose `image` is anything else, such as a photo picked from Media, are
  * never touched.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class LegacyPhotoNames
 {
@@ -46,7 +46,7 @@ final readonly class LegacyPhotoNames
      * The extensions the cache writes for an original photo.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const string EXTENSIONS = 'jpg|jpeg|png|gif|webp';
 
@@ -56,7 +56,7 @@ final readonly class LegacyPhotoNames
      * @param   PhotoFileNames     $people      Names for people's photos.
      * @param   PhotoFileNames     $households  Names for household photos.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private DatabaseInterface $db,
@@ -73,7 +73,7 @@ final readonly class LegacyPhotoNames
      *                                                     renamed, leftover
      *                                                     files deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function migrate(): array
     {
@@ -112,7 +112,7 @@ final readonly class LegacyPhotoNames
      *                                                 `<id>.<ext>` or the original
      *                                                 isn't there under either name.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function renamePerson(int $pcPersonId, string $image): ?array
     {
@@ -128,7 +128,7 @@ final readonly class LegacyPhotoNames
      *
      * @return  array{image: string, files: int}|null  As {@see renamePerson()}.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function renameHousehold(int $pcHouseholdId, string $image): ?array
     {
@@ -151,7 +151,7 @@ final readonly class LegacyPhotoNames
      *
      * @return  int  How many files were deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function removeLeftovers(array $keep): int
     {
@@ -202,7 +202,7 @@ final readonly class LegacyPhotoNames
      *
      * @return  array{image: string, files: int}|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function rename(string $dir, int $id, string $image, string $stem, array $prefixes): ?array
     {
@@ -248,7 +248,7 @@ final readonly class LegacyPhotoNames
      *
      * @return  bool  True when the file now has the new name because of this move.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function move(string $from, string $to): bool
     {
@@ -273,7 +273,7 @@ final readonly class LegacyPhotoNames
      *
      * @return  list<object>  Each with `id`, `pc_id` and `image`.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function rowsWithAnImage(string $table, string $idColumn): array
     {
@@ -295,7 +295,7 @@ final readonly class LegacyPhotoNames
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function setImage(string $table, int $id, string $image): void
     {
@@ -314,7 +314,7 @@ final readonly class LegacyPhotoNames
      *
      * @return  array<string, true>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function referencedStems(): array
     {

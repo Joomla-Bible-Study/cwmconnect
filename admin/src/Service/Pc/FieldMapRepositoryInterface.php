@@ -28,7 +28,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  *   ['id' => int, 'pc_field_id' => int, 'pc_field_slug' => string,
  *    'pc_field_name' => string, 'joomla_field_id' => int].
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface FieldMapRepositoryInterface
 {
@@ -38,7 +38,7 @@ interface FieldMapRepositoryInterface
      *
      * @return  array<int, array{id: int, pc_field_id: int, pc_field_slug: string, pc_field_name: string, joomla_field_id: int}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function allKeyedByPcFieldId(): array;
 
@@ -56,7 +56,7 @@ interface FieldMapRepositoryInterface
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function lockedJoomlaFieldNames(): array;
 }

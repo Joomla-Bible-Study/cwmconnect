@@ -21,7 +21,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * member's `funitid` points at the local row returned here, which is what the
  * directory uses to group a household together.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface HouseholdRepositoryInterface
 {
@@ -34,7 +34,7 @@ interface HouseholdRepositoryInterface
      *
      * @return  int  The local `#__cwmconnect_familyunit.id`.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function upsertByPcHouseholdId(array $fields): int;
 
@@ -46,7 +46,7 @@ interface HouseholdRepositoryInterface
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function findImageHashByPcHouseholdId(int $pcHouseholdId): ?string;
 
@@ -60,7 +60,7 @@ interface HouseholdRepositoryInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function updateImageByPcHouseholdId(int $pcHouseholdId, string $relativePath, string $hash): void;
 
@@ -72,7 +72,7 @@ interface HouseholdRepositoryInterface
      *
      * @return  int  How many households were deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function deleteEmpty(): int;
 }

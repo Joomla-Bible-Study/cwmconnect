@@ -23,7 +23,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * sync pass. The cover then resolves each field as "manual override, else PC
  * value, else site name" (see {@see \CWM\Component\Cwmconnect\Site\View\Members\PdfView}).
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class CampusSync
 {
@@ -32,7 +32,7 @@ final class CampusSync
      * @param   CampusMapper               $mapper      Campus → dirheader transform.
      * @param   CampusRepositoryInterface  $repository  Persistence.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private readonly Client $client,
@@ -45,7 +45,7 @@ final class CampusSync
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function run(): int
     {

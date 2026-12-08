@@ -34,21 +34,21 @@ use Joomla\CMS\User\UserFactoryInterface;
  * turned away: the code is not a login, and handing it to an anonymous visitor
  * would make it one.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class RedeemController extends BaseController
 {
     /**
      * Failed attempts allowed before the form stops accepting tries.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const MAX_ATTEMPTS = 5;
 
     /**
      * How long a locked-out user waits, in seconds.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private const LOCKOUT_SECONDS = 900;
 
@@ -57,7 +57,7 @@ class RedeemController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function submit(): void
     {
@@ -137,7 +137,7 @@ class RedeemController extends BaseController
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function isLockedOut(): bool
     {
@@ -163,7 +163,7 @@ class RedeemController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function recordFailure(): void
     {
@@ -178,7 +178,7 @@ class RedeemController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function clearFailures(): void
     {

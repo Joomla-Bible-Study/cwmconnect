@@ -25,7 +25,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * sets, so a file the rename missed doesn't outlive its owner. The id is
  * matched whole, so forgetting person 12 leaves person 123 alone.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class CachedPhotos
 {
@@ -33,7 +33,7 @@ final readonly class CachedPhotos
      * @param   string          $root   Absolute path to the photo cache directory.
      * @param   PhotoFileNames  $names  Names the cached files.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private string $root, private PhotoFileNames $names) {}
 
@@ -45,7 +45,7 @@ final readonly class CachedPhotos
      *
      * @return  int  How many files were deleted.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function forget(int $pcPersonId): int
     {

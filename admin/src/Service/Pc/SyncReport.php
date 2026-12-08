@@ -23,7 +23,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * offending PC person id) so a single bad payload doesn't abort the run —
  * see spec §5.5.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class SyncReport
 {
@@ -32,7 +32,7 @@ final class SyncReport
      * that subsequently errored.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $seen = 0;
 
@@ -40,7 +40,7 @@ final class SyncReport
      * Local rows newly inserted this run.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $added = 0;
 
@@ -48,7 +48,7 @@ final class SyncReport
      * Local rows updated in place this run.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $updated = 0;
 
@@ -57,7 +57,7 @@ final class SyncReport
      * inactive in PC or left the org and so were not seen this run.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $deleted = 0;
 
@@ -67,7 +67,7 @@ final class SyncReport
      * "people who returned."
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $unarchived = 0;
 
@@ -76,7 +76,7 @@ final class SyncReport
      * request: nothing from Planning Center was written for them.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $suppressed = 0;
 
@@ -85,7 +85,7 @@ final class SyncReport
      * listed again.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $restored = 0;
 
@@ -95,7 +95,7 @@ final class SyncReport
      * holding what Planning Center does isn't counted.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $customFieldsWritten = 0;
 
@@ -104,7 +104,7 @@ final class SyncReport
      * from the stored value, or no hash was stored yet).
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $photosDownloaded = 0;
 
@@ -114,7 +114,7 @@ final class SyncReport
      * summary distinguishes "we saved bandwidth" from "we wrote bytes."
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $photosUnchanged = 0;
 
@@ -125,7 +125,7 @@ final class SyncReport
      * successful state changes from unpaired → paired count.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $paired = 0;
 
@@ -135,7 +135,7 @@ final class SyncReport
      * of distinct households.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $householdsLinked = 0;
 
@@ -144,7 +144,7 @@ final class SyncReport
      * to them any more, with their cached family photos.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public int $householdsRemoved = 0;
 
@@ -152,19 +152,19 @@ final class SyncReport
      * Per-person error list, one entry per failure.
      *
      * @var    list<array{pcPersonId: int|null, message: string}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public array $errors = [];
 
     /**
      * @var    \DateTimeImmutable
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public \DateTimeImmutable $startedAt;
 
     /**
      * @var    \DateTimeImmutable|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public ?\DateTimeImmutable $finishedAt = null;
 
@@ -175,7 +175,7 @@ final class SyncReport
      *                                               so production callers don't need
      *                                               to wire a clock.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(?\DateTimeImmutable $startedAt = null)
     {
@@ -192,7 +192,7 @@ final class SyncReport
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function recordError(?int $pcPersonId, string $message): void
     {
@@ -204,7 +204,7 @@ final class SyncReport
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function finish(): void
     {
@@ -216,7 +216,7 @@ final class SyncReport
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function errorCount(): int
     {
@@ -228,7 +228,7 @@ final class SyncReport
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function success(): bool
     {
@@ -241,7 +241,7 @@ final class SyncReport
      *
      * @return  float|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function durationSeconds(): ?float
     {
@@ -258,7 +258,7 @@ final class SyncReport
      *
      * @return  array<string, mixed>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function toArray(): array
     {

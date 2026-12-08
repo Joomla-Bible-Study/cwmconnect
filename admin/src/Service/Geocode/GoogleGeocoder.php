@@ -21,7 +21,7 @@ use Joomla\CMS\Http\Http;
  * Google Maps Geocoding API backend (JSON endpoint). Requires an API key from a
  * Google Cloud project with the Geocoding API enabled and billing active.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class GoogleGeocoder implements GeocoderInterface
 {
@@ -29,14 +29,14 @@ final readonly class GoogleGeocoder implements GeocoderInterface
      * @param   Http    $http    HTTP client.
      * @param   string  $apiKey  Google Geocoding API key.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private Http $http, private string $apiKey) {}
 
     /**
      * @inheritDoc
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function geocode(string $street, string $city, string $state, string $country): GeocodeResult
     {
@@ -80,7 +80,7 @@ final readonly class GoogleGeocoder implements GeocoderInterface
      *
      * @return  GeocodeResult
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function parse(array $json): GeocodeResult
     {
@@ -111,7 +111,7 @@ final readonly class GoogleGeocoder implements GeocoderInterface
     /**
      * @inheritDoc
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function composeAddress(string $street, string $city, string $state, string $country): string
     {

@@ -31,7 +31,7 @@ use Joomla\Database\ParameterType;
  * requests made about them, the invitations sent to them and their cached
  * photos.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class MemberErasure
 {
@@ -40,7 +40,7 @@ final readonly class MemberErasure
      * column is NOT NULL, null only where it allows it.
      *
      * @var    array<string, string|int|null>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const array BLANK = [
         // The member form requires both names, so the row can still be saved.
@@ -108,7 +108,7 @@ final readonly class MemberErasure
      * decision.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const array KEEP = [
         'id',
@@ -141,7 +141,7 @@ final readonly class MemberErasure
      * @param   SearchIndexInterface|null     $searchIndex   Smart Search, which keeps its own copy
      *                                                       of the member. Null leaves it.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(
         private DatabaseInterface $db,
@@ -157,7 +157,7 @@ final readonly class MemberErasure
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function erase(int $memberId): void
     {
@@ -243,7 +243,7 @@ final readonly class MemberErasure
      *
      * @return  array<string, string|int|null>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function removedRow(DatabaseInterface $db, int $pcPersonId, int $memberId = 0): array
     {

@@ -24,7 +24,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Privacy;
  * the row, lists them again and forgets the suppression. Archiving the row
  * again before that sync takes the release back.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface PrivacySuppressionsInterface
 {
@@ -37,7 +37,7 @@ interface PrivacySuppressionsInterface
      * @return  bool|null  Null when not suppressed; otherwise whether an
      *                     administrator has released them.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function stateOf(int $pcPersonId): ?bool;
 
@@ -49,7 +49,7 @@ interface PrivacySuppressionsInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function suppress(int $pcPersonId): void;
 
@@ -61,7 +61,7 @@ interface PrivacySuppressionsInterface
      *
      * @return  int  How many people were released.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function releaseMembers(array $memberIds): int;
 
@@ -72,7 +72,7 @@ interface PrivacySuppressionsInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function unreleaseMembers(array $memberIds): void;
 
@@ -86,7 +86,7 @@ interface PrivacySuppressionsInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function ensureRemoved(int $pcPersonId): void;
 
@@ -98,7 +98,7 @@ interface PrivacySuppressionsInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function completeRestore(int $pcPersonId): void;
 }

@@ -30,7 +30,7 @@ use Joomla\Registry\Registry;
  * refused every value. The sync writes a member's mapped fields as it writes
  * their other columns: the mapping an administrator set up is the authority.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
 {
@@ -39,18 +39,18 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      * row per value, or one. Loaded on first use.
      *
      * @var    array<int, bool>|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     private ?array $fields = null;
 
     /**
      * @param   DatabaseInterface  $db  Database driver.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private readonly DatabaseInterface $db) {}
 
-    /** @inheritDoc @since __DEPLOY_VERSION__ */
+    /** @inheritDoc @since 2.0.0 */
     public function writeValues(int $memberId, array $values): int
     {
         // A mapping can outlive the field it points at.
@@ -106,7 +106,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      *
      * @return  list<string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function rows(int $fieldId, array $values): array
     {
@@ -131,7 +131,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private static function sameRows(array $a, array $b): bool
     {
@@ -150,7 +150,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function replace(int $fieldId, string $itemId, array $rows): void
     {
@@ -175,7 +175,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      *
      * @return  array<int, bool>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function fields(): array
     {

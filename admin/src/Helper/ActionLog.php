@@ -21,7 +21,7 @@ use Joomla\Component\Actionlogs\Administrator\Model\ActionlogModel;
 /**
  * Writes to Users > User Actions Log.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class ActionLog
 {
@@ -37,7 +37,7 @@ final class ActionLog
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function add(string $messageKey, array $message, string $context): void
     {

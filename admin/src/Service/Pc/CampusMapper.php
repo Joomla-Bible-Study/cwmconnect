@@ -22,7 +22,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * Pure transform (no I/O) so it can be unit-tested in isolation, mirroring
  * {@see PersonMapper}.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final class CampusMapper
 {
@@ -34,7 +34,7 @@ final class CampusMapper
      *
      * @return  array{pc_campus_id: int, name: string, pc_street: string, pc_city: string, pc_state: string, pc_zip: string, pc_country: string, pc_phone: string, pc_email: string, pc_website: string}|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function map(array $campus): ?array
     {

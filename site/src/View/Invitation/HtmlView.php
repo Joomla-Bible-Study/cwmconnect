@@ -36,19 +36,19 @@ use Joomla\Database\DatabaseInterface;
  *  - `link`: a signed-in account is linked with one click.
  *  - `has-entry`: the signed-in account already has an entry.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class HtmlView extends BaseHtmlView
 {
     /**
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public string $token = '';
 
     /**
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public string $mode = 'refused';
 
@@ -56,13 +56,13 @@ class HtmlView extends BaseHtmlView
      * The invitation with its entry, once its link is known to work.
      *
      * @var    object|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public ?object $invitation = null;
 
     /**
      * @var    Form|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public ?Form $form = null;
 
@@ -70,19 +70,19 @@ class HtmlView extends BaseHtmlView
      * The signed-in account, as shown before linking it.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public string $account = '';
 
     /**
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public string $loginUrl = '';
 
     /**
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public string $resetUrl = '';
 
@@ -91,7 +91,7 @@ class HtmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function display($tpl = null): void

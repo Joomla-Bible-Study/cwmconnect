@@ -22,37 +22,37 @@ use Joomla\Database\DatabaseInterface;
 /**
  * Table class for `#__cwmconnect_feed_tokens`.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class FeedTokenTable extends Table
 {
     use NormalisesTypedInputTrait;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public ?int $id = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public ?int $user_id = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public ?string $token_hash = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public ?string $label = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public ?string $created_at = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public ?string $last_used_at = null;
 
-    /** @since __DEPLOY_VERSION__ */
+    /** @since 2.0.0 */
     public ?string $revoked_at = null;
 
     /**
      * @param   DatabaseInterface  $db  Database connector.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(DatabaseInterface $db)
     {
@@ -68,7 +68,7 @@ class FeedTokenTable extends Table
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function bind($array, $ignore = ''): bool
@@ -79,7 +79,7 @@ class FeedTokenTable extends Table
     /**
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     #[\Override]
     public function check(): bool

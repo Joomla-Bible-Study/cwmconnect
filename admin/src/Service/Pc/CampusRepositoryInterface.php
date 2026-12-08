@@ -20,7 +20,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * `#__cwmconnect_dirheader` rows keyed by `pc_campus_id`. The printed-directory
  * cover reads the primary campus from here; the campus sync writes to it.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 interface CampusRepositoryInterface
 {
@@ -32,7 +32,7 @@ interface CampusRepositoryInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function upsertByPcCampusId(array $fields): void;
 
@@ -42,7 +42,7 @@ interface CampusRepositoryInterface
      *
      * @return  object|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function findPrimary(): ?object;
 }

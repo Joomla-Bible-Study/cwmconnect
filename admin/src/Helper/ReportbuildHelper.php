@@ -344,7 +344,7 @@ class ReportbuildHelper
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function kmzPhotoPath(object $row): ?string
     {
@@ -382,7 +382,7 @@ class ReportbuildHelper
      *                                                name to send it under.
      *
      * @throws  \RuntimeException
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function getPdf(array $items = [], ?string $report = null, bool $includeHidden = false): array
     {

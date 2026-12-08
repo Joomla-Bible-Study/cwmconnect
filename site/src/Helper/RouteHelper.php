@@ -57,7 +57,7 @@ abstract class RouteHelper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function getPhotoRoute(int $memberId, string $size = ''): string
     {
@@ -75,7 +75,7 @@ abstract class RouteHelper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function getPhotoSrcset(int $memberId): string
     {
@@ -91,7 +91,7 @@ abstract class RouteHelper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function getHouseholdPhotoRoute(int $funitId, string $size = ''): string
     {
@@ -107,7 +107,7 @@ abstract class RouteHelper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function getHouseholdPhotoSrcset(int $funitId): string
     {

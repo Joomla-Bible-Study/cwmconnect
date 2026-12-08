@@ -25,13 +25,13 @@ use Joomla\CMS\Session\Session;
  * Reconcile tool controller — delete or merge hand-entered (non-PC) member
  * rows. A guard rejects anyone without delete/edit rights on the component.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 class ReconcileController extends BaseController
 {
     /**
      * @var string
-     * @since __DEPLOY_VERSION__
+     * @since 2.0.0
      */
     protected $default_view = 'reconcile';
 
@@ -43,7 +43,7 @@ class ReconcileController extends BaseController
      *
      * @return  static
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function display($cachable = false, $urlparams = []): static
     {
@@ -58,7 +58,7 @@ class ReconcileController extends BaseController
      * @return  void
      *
      * @throws  \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function delete(): void
     {
@@ -90,7 +90,7 @@ class ReconcileController extends BaseController
      * @return  void
      *
      * @throws  \Exception
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function merge(): void
     {
@@ -124,7 +124,7 @@ class ReconcileController extends BaseController
      * @return  void
      *
      * @throws  \Exception  On a bad token or insufficient rights.
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     private function assertAllowed(): void
     {

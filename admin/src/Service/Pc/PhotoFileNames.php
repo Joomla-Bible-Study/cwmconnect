@@ -33,7 +33,7 @@ use Joomla\CMS\Factory;
  * People and households hash in separate domains, so person 455 and household
  * 455 don't share a name.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.0
  */
 final readonly class PhotoFileNames
 {
@@ -41,7 +41,7 @@ final readonly class PhotoFileNames
      * Names for people's photos.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string PERSON = 'person';
 
@@ -49,7 +49,7 @@ final readonly class PhotoFileNames
      * Names for household photos.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.0
      */
     public const string HOUSEHOLD = 'household';
 
@@ -60,7 +60,7 @@ final readonly class PhotoFileNames
      * @throws  \InvalidArgumentException  For an empty key, which anyone could
      *                                     hash with, or an unknown domain.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function __construct(private string $key, private string $domain)
     {
@@ -82,7 +82,7 @@ final readonly class PhotoFileNames
      *
      * @throws  \InvalidArgumentException  When the site has no secret.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public static function forSite(string $domain): self
     {
@@ -97,7 +97,7 @@ final readonly class PhotoFileNames
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.0
      */
     public function stem(int $id): string
     {
