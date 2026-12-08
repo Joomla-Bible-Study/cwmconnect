@@ -388,6 +388,7 @@
         }
     },
     "release": {
-        "viaPullRequest": true
+        "viaPullRequest": true,
+        "notesFile": "build/release-notes-{version}.md"
     }
 }

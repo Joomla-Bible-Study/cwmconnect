@@ -143,8 +143,5 @@ class HtmlView extends BaseHtmlView
 
             ToolbarHelper::cancel('position.cancel', 'JTOOLBAR_CLOSE');
         }
-
-        ToolbarHelper::divider();
-        ToolbarHelper::help('cwmconnect_position', true);
     }
 }

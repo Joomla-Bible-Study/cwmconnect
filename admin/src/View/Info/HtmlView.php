@@ -55,6 +55,5 @@ class HtmlView extends BaseHtmlView
     protected function addToolbar(): void
     {
         ToolbarHelper::title(Text::_('COM_CWMCONNECT_MANAGER_INFO'), 'info');
-        ToolbarHelper::help('cwmconnect', true);
     }
 }
