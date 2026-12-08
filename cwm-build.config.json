@@ -119,6 +119,7 @@
     },
     "ars": {
         "endpoint": "https://www.christianwebministries.org",
+        "timezone": "America/Chicago",
         "_ids_comment": "Category 2 is Connect. Update stream 3 (Connect) once served the Joomla 3 com_churchdirectory component and is reused for pkg_cwmconnect: in ARS its element must be pkg_cwmconnect and its type package, or sites never match its updates. build/pkg_cwmconnect.xml's update server points at the same id.",
         "categoryId": 2,
         "updateStreamId": 3,
