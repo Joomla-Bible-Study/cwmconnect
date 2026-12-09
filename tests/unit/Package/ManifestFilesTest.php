@@ -24,9 +24,10 @@ final class ManifestFilesTest extends TestCase
      * installed, keyed by the repository folder they are in.
      */
     private const array NOT_INSTALLED = [
-        // The recipe the build runs to generate vendor/, and the script that trims its
-        // fonts after Composer installs it; nothing reads either at runtime.
-        'libraries/mpdf' => ['composer.json', 'prune-fonts.php'],
+        // The recipe the build runs to generate vendor/, the lock that pins what it
+        // installs, and the script that trims its fonts after Composer installs it;
+        // nothing reads any of them at runtime.
+        'libraries/mpdf' => ['composer.json', 'composer.lock', 'prune-fonts.php'],
     ];
 
     /**
