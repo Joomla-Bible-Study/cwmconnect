@@ -49,7 +49,7 @@ return new class implements InstallerScriptInterface {
      * Table::getDatabase(), which Joomla 5.4.0 added.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.1
      */
     private const string MINIMUM_JOOMLA = '5.4.0';
 
@@ -57,7 +57,7 @@ return new class implements InstallerScriptInterface {
      * The oldest PHP the package runs on.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.1
      */
     private const string MINIMUM_PHP = '8.4.0';
 

@@ -184,7 +184,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.1
      */
     private function removeObsoleteFiles(): void
     {

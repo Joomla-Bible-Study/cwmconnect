@@ -26,7 +26,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Install;
  * Paths are from the site root, as Joomla installs them. ObsoleteFilesTest
  * refuses an entry the package still ships, and anything in the photo cache.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.0.1
  */
 final readonly class ObsoleteFiles
 {
@@ -34,7 +34,7 @@ final readonly class ObsoleteFiles
      * Files to delete.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.1
      */
     public const array FILES = [
         // Builds before the first release installed it. The custom-field
@@ -46,7 +46,7 @@ final readonly class ObsoleteFiles
      * Folders to delete, with everything in them.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.0.1
      */
     public const array FOLDERS = [];
 
@@ -55,7 +55,7 @@ final readonly class ObsoleteFiles
      * @param   list<string>  $files    Files to delete, from the root.
      * @param   list<string>  $folders  Folders to delete, from the root.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.1
      */
     public function __construct(
         private string $root,
@@ -74,7 +74,7 @@ final readonly class ObsoleteFiles
      *          The listed paths that were deleted, that could not be deleted,
      *          and that lead out of the site.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.1
      */
     public function remove(): array
     {
@@ -131,7 +131,7 @@ final readonly class ObsoleteFiles
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.1
      */
     private function isInside(string $folder, string $root): bool
     {
@@ -148,7 +148,7 @@ final readonly class ObsoleteFiles
      *
      * @return  bool  Whether the folder is gone.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.0.1
      */
     private function deleteFolder(string $folder): bool
     {

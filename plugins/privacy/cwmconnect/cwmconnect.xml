@@ -6,8 +6,8 @@
     <authorUrl>https://www.christianwebministries.org</authorUrl>
     <copyright>(C) 2026 CWM Team All rights reserved.</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
-    <version>2.0.0</version>
-    <creationDate>2026-12-08</creationDate>
+    <version>2.0.1</version>
+    <creationDate>2026-12-09</creationDate>
     <description>PLG_PRIVACY_CWMCONNECT_XML_DESCRIPTION</description>
     <namespace path="src">CWM\Plugin\Privacy\Cwmconnect</namespace>
 
