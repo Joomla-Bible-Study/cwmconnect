@@ -81,6 +81,7 @@
         "lint-queries":      "cwm-lint-queries",
         "lint-deprecations": "cwm-lint-deprecations",
         "lint-comments":     "cwm-lint-comments",
+        "lint-language":     "cwm-lint-language",
         "lint-workflows":    "cwm-lint-workflows",
 
         "check":           ["@lint:syntax", "@lint-queries", "@lint-deprecations", "@lint-comments", "@lint-workflows", "@lint", "@test"],
