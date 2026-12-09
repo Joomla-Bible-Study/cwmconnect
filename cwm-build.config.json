@@ -112,9 +112,7 @@
             "photos/*.png",
             "photos/*.webp",
             "photos/*.gif",
-            "exports/*",
-            ".php",
-            "nect.xml"
+            "exports/*"
         ]
     },
     "ars": {
