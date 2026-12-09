@@ -52,6 +52,7 @@ The others:
 | `photo_thumb_e2e.py` | member photos work on a host without ext-exif | Disable the exif functions in a `.ddev/php` ini and `ddev restart`, or pass `--exif-on`. |
 | `pdf_buffer_e2e.py` | a directory PDF that fails part-way leaves nothing of itself in the reply | Disable `imagecreatetruecolor()` in a `.ddev/php` ini and `ddev restart`. |
 | `tz_roundtrip.py` | birthdays and anniversaries survive every save on a site that isn't on UTC | Set the site's time zone, for example to America/Chicago. |
+| `feed_update_e2e.py` | a site takes the published release through Joomla's own updater: the update server offers it, the download matches the feed's checksum, every part of the package updates, and nothing newer is offered afterwards | Publish a release first, and run it on a site still running an older version. It changes the site, after a database snapshot whose restore command it prints. |
 
 ## Things to know
 
