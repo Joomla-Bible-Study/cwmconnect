@@ -174,6 +174,16 @@ libraries/vendor/bin/cwm-site-remove cwmconnect-j6 --yes
 
 Keep scripts there, not in the session scratchpad: macOS clears `/private/tmp`, and that wiped the scripts once.
 
+**Stop the test sites when you're done with them.** Do it at the end of the task, before reporting back or waiting on CI or a merge, unless the very next step needs them. Stop only the sites you used, because another project's sites may be in use:
+
+```bash
+ddev stop cwmconnect-j5 cwmconnect-j6     # removes their containers; the databases stay
+ddev list                                # nothing else running? `ddev poweroff` also stops the router and SSH agent
+docker ps -a --format '{{.Names}}' | grep '^ddev-cwmconnect'   # must print nothing
+```
+
+`ddev pause` doesn't count as stopped. Nor do the exited containers a Docker Desktop restart leaves behind. `ddev stop` removes both. `ddev start <site>` brings a site back.
+
 ## Things to watch out for
 
 - **PHP: develop on 8.5, ship for 8.4.** Composer's platform pin and CI use 8.5. The package floor (`MIN_PHP_VERSION`, `script.php`, `<php minimum>`, the update feed) is 8.4, so don't use 8.5-only syntax or functions such as the pipe operator (`|>`), `clone()` with properties, or `array_first()` / `array_last()`.
