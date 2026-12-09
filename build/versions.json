@@ -3,7 +3,7 @@
     "_updated": "2026-12-08",
     "current": {
         "version": "2.0.0",
-        "description": "Last stable release (final Joomla 3 line before the J5/6 modernisation)"
+        "description": "Last stable release (from GitHub releases)"
     },
     "next": {
         "patch": "2.0.1",
