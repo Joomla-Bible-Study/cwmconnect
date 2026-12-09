@@ -45,18 +45,14 @@ class GeoupdateModel extends BaseDatabaseModel
     private const float SLICE_BUDGET = 2.0;
 
     /**
-     * Session namespace for serialized queue state.
+     * Session entry for the serialized queue state. The namespace is part of
+     * the name: Joomla 4.0 deprecated passing it as a separate argument. That
+     * argument was stored under this same name, so a queue saved before is
+     * still found.
      *
-     * @since 2.0.0
+     * @since __DEPLOY_VERSION__
      */
-    private const string SESSION_NAMESPACE = 'cwmconnect';
-
-    /**
-     * Session key for the serialized queue state.
-     *
-     * @since 2.0.0
-     */
-    private const string SESSION_KEY = 'geoupdate_stack';
+    private const string SESSION_NAME = 'cwmconnect.geoupdate_stack';
 
     /**
      * Time the current slice started (microseconds, float).
@@ -694,7 +690,7 @@ class GeoupdateModel extends BaseDatabaseModel
 
         $stack = base64_encode($stack);
 
-        Factory::getSession()->set(self::SESSION_KEY, $stack, self::SESSION_NAMESPACE);
+        Factory::getApplication()->getSession()->set(self::SESSION_NAME, $stack);
     }
 
     /**
@@ -706,7 +702,7 @@ class GeoupdateModel extends BaseDatabaseModel
      */
     private function resetStack(): void
     {
-        Factory::getSession()->set(self::SESSION_KEY, '', self::SESSION_NAMESPACE);
+        Factory::getApplication()->getSession()->set(self::SESSION_NAME, '');
         $this->membersStack = [];
         $this->totalMembers = 0;
         $this->doneMembers  = 0;
@@ -722,7 +718,7 @@ class GeoupdateModel extends BaseDatabaseModel
      */
     public function loadStack(): bool
     {
-        $stack = (string) Factory::getSession()->get(self::SESSION_KEY, '', self::SESSION_NAMESPACE);
+        $stack = (string) Factory::getApplication()->getSession()->get(self::SESSION_NAME, '');
 
         if ($stack === '') {
             $this->membersStack = [];

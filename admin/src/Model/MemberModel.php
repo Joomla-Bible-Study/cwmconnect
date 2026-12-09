@@ -191,29 +191,8 @@ class MemberModel extends AdminModel
         /** @var \CWM\Component\Cwmconnect\Administrator\Table\MemberTable $table */
         $table = $this->getTable();
 
+        // The parent loads the category and refuses an empty or missing one.
         if (!parent::checkCategoryId($categoryId)) {
-            return false;
-        }
-
-        if ($categoryId) {
-            $categoryTable = Table::getInstance('Category');
-
-            if (!$categoryTable->load($categoryId)) {
-                if ($error = $categoryTable->getError()) {
-                    Factory::getApplication()->enqueueMessage($error, 'error');
-
-                    return false;
-                }
-
-                $this->setError(Text::_('JLIB_APPLICATION_ERROR_BATCH_MOVE_CATEGORY_NOT_FOUND'));
-
-                return false;
-            }
-        }
-
-        if (empty($categoryId)) {
-            $this->setError(Text::_('JLIB_APPLICATION_ERROR_BATCH_MOVE_CATEGORY_NOT_FOUND'));
-
             return false;
         }
 

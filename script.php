@@ -11,13 +11,14 @@
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Service\Install\ObsoleteFiles;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\LegacyPhotoNames;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoFileNames;
 use CWM\Component\Cwmconnect\Administrator\Service\Search\FinderSearchIndex;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Language\Text;
-use Joomla\CMS\Table\Table;
+use Joomla\CMS\Table\Menu;
 use Joomla\Database\ParameterType;
 
 /**
@@ -40,11 +41,13 @@ class Com_cwmconnectInstallerScript
     protected string $minimumPhp = '8.4.0';
 
     /**
-     * Minimum Joomla version required.
+     * Minimum Joomla version required. The tables call Table::getDatabase(),
+     * which Joomla 5.4.0 added. The package's install script checks the same
+     * version first, before any part of the package installs.
      *
      * @since  2.0.0
      */
-    protected string $minimumJoomla = '5.0.0';
+    protected string $minimumJoomla = '5.4.0';
 
     /**
      * Method to install the extension.
@@ -123,18 +126,23 @@ class Com_cwmconnectInstallerScript
         if ($route === 'update') {
             $this->removeChildrenFromSearch();
             $this->renameLegacyPhotos();
+            $this->removeObsoleteFiles();
         }
+
+        // The version comes from the manifest being installed, so the message
+        // stays right from one release to the next.
+        $version = (string) $adapter->getManifest()->version;
 
         if ($route === 'install') {
             Factory::getApplication()->enqueueMessage(
-                'CWM Connect 2.0.0 has been installed successfully.',
+                'CWM Connect ' . $version . ' has been installed successfully.',
                 'message'
             );
         }
 
         if ($route === 'update') {
             Factory::getApplication()->enqueueMessage(
-                'CWM Connect has been updated to version 2.0.0.',
+                'CWM Connect has been updated to version ' . $version . '.',
                 'message'
             );
         }
@@ -166,6 +174,33 @@ class Com_cwmconnectInstallerScript
         }
 
         @rmdir($folder);
+    }
+
+    /**
+     * Delete what earlier builds installed and this one no longer ships (see
+     * ObsoleteFiles). Joomla's update copies each folder over the installed
+     * one but never deletes a file that has gone from it. A file that can't be
+     * deleted only warns: the update itself has succeeded.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function removeObsoleteFiles(): void
+    {
+        try {
+            $failed = new ObsoleteFiles(JPATH_ROOT)->remove()['failed'];
+        } catch (\Throwable $e) {
+            $failed = [$e->getMessage()];
+        }
+
+        if ($failed !== []) {
+            Factory::getApplication()->enqueueMessage(
+                'CWM Connect could not delete files it no longer uses: ' . implode(', ', $failed)
+                . '. They do no harm, and can be deleted by hand.',
+                'warning'
+            );
+        }
     }
 
     /**
@@ -343,7 +378,7 @@ class Com_cwmconnectInstallerScript
                 continue;
             }
 
-            $table = Table::getInstance('Menu');
+            $table = new Menu($db);
             $table->menutype     = $menuType;
             $table->title        = $meta['title'];
             $table->alias        = 'cwmconnect-' . $view;

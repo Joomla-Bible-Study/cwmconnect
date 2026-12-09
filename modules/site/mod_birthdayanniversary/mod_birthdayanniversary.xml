@@ -13,7 +13,7 @@
 
     <compatibility>
         <cms>
-            <targetplatform name="joomla" version="5[.0-9]" />
+            <targetplatform name="joomla" version="5\.[4-9]" />
             <targetplatform name="joomla" version="6[.0-9]" />
         </cms>
         <php minimum="8.4.0" />

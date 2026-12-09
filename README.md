@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Joomla-Bible-Study/cwmconnect/actions/workflows/ci.yml/badge.svg)](https://github.com/Joomla-Bible-Study/cwmconnect/actions/workflows/ci.yml)
 
-`pkg_cwmconnect` is a church photo directory component for Joomla 5/6 on PHP 8.4. It ships with a bundled birthday/anniversary site module and a Smart Search adapter for directory entries. The package element is `com_cwmconnect`; the PSR-4 namespace root is `CWM\Component\Cwmconnect`.
+`pkg_cwmconnect` is a church photo directory component for Joomla 5.4 or later and Joomla 6, on PHP 8.4. It ships with a bundled birthday/anniversary site module and a Smart Search adapter for directory entries. The package element is `com_cwmconnect`; the PSR-4 namespace root is `CWM\Component\Cwmconnect`.
 
 ## Status
 

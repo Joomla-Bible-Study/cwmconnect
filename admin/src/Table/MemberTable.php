@@ -401,36 +401,6 @@ class MemberTable extends Table
     }
 
     /**
-     * Returns the title used for the asset table.
-     *
-     * @return  string
-     *
-     * @since   2.0.0
-     */
-    protected function _getAssetTitle(): string
-    {
-        return (string) $this->name;
-    }
-
-    /**
-     * Get the parent asset id for the record.
-     *
-     * @param   Table|null  $table  Table object.
-     * @param   int|null    $id     Asset id.
-     *
-     * @return  int
-     *
-     * @since   2.0.0
-     */
-    protected function _getAssetParentId(?Table $table = null, $id = null): int
-    {
-        $asset = Table::getInstance('Asset');
-        $asset->loadByName('com_cwmconnect');
-
-        return (int) $asset->id;
-    }
-
-    /**
      * Generate a valid alias from the name (or the current date as a fallback).
      *
      * @return  string
