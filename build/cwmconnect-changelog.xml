@@ -22,6 +22,25 @@
 <changelogs>
 
     <!-- ============================================================ -->
+    <!-- 2.0.1                                                        -->
+    <!-- ============================================================ -->
+    <changelog>
+        <element>pkg_cwmconnect</element>
+        <type>package</type>
+        <version>2.0.1</version>
+        <date>2026-12-09</date>
+        <fix>
+            <item>The enquiry form on a member's profile sends its email. In 2.0.0 every enquiry failed with an invalid-address error.</item>
+            <item>The install and update messages name the version being installed, instead of always 2.0.0.</item>
+        </fix>
+        <change>
+            <item>Requires Joomla 5.4 or later, or Joomla 6. 2.0.0 claimed all of Joomla 5, but saving members and households needs 5.4. The installer now refuses an older Joomla before anything installs.</item>
+            <item>Updates delete files the package no longer includes, which Joomla's updater leaves behind.</item>
+            <item>The session, mailer and core-table calls that Joomla 7 removes have been replaced.</item>
+        </change>
+    </changelog>
+
+    <!-- ============================================================ -->
     <!-- 2.0.0                                                        -->
     <!-- ============================================================ -->
     <changelog>
