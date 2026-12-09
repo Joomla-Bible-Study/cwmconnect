@@ -15,6 +15,7 @@ use CWM\Component\Cwmconnect\Site\Model\ProfileModel;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Mail\MailerFactoryInterface;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
@@ -138,25 +139,29 @@ class ProfileController extends BaseController
         $body = Text::sprintf('COM_CWMCONNECT_ENQUIRY_TEXT', Uri::base())
             . "\n" . $name . ' <' . $email . '>' . "\r\n\r\n" . stripslashes((string) $body);
 
+        // One address per call: the mailer reads an array as a list of
+        // addresses, so the enquirer's name became a reply-to address of its
+        // own, which the mailer refused, and no enquiry was ever sent.
         try {
-            $mail = Factory::getMailer();
-            $mail->addRecipient($member->email_to);
-            $mail->addReplyTo([$email, $name]);
-            $mail->setSender([$mailfrom, $fromname]);
+            $mailer = Factory::getContainer()->get(MailerFactoryInterface::class);
+            $mail   = $mailer->createMailer();
+            $mail->addRecipient((string) $member->email_to);
+            $mail->addReplyTo($email, (string) $name);
+            $mail->setSender((string) $mailfrom, (string) $fromname);
             $mail->setSubject($sitename . ': ' . $subject);
             $mail->setBody($body);
-            $sent = $mail->Send();
+            $sent = $mail->send();
 
             if ($copyEnabled && !empty($data['cwmconnect_email_copy'])) {
                 $copy = Text::sprintf('COM_CWMCONNECT_COPYTEXT_OF', $member->name, $sitename) . "\r\n\r\n" . $body;
 
-                $mail = Factory::getMailer();
+                $mail = $mailer->createMailer();
                 $mail->addRecipient($email);
-                $mail->addReplyTo([$email, $name]);
-                $mail->setSender([$mailfrom, $fromname]);
+                $mail->addReplyTo($email, (string) $name);
+                $mail->setSender((string) $mailfrom, (string) $fromname);
                 $mail->setSubject(Text::sprintf('COM_CWMCONNECT_COPYSUBJECT_OF', $subject));
                 $mail->setBody($copy);
-                $sent = $mail->Send();
+                $sent = $mail->send();
             }
 
             return (bool) $sent;

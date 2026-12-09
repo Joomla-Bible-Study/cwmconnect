@@ -54,7 +54,7 @@ final class InvitationMail
                 'sitename' => (string) $app->get('sitename'),
                 'name'     => (string) $member->name,
                 'link'     => Route::link('site', 'index.php?option=com_cwmconnect&view=invitation&token=' . $token, false, Route::TLS_IGNORE, true),
-                'expires'  => HTMLHelper::_('date', $expires->toSql(), Text::_('DATE_FORMAT_LC3')),
+                'expires'  => HTMLHelper::date($expires->toSql(), Text::_('DATE_FORMAT_LC3')),
             ]);
 
             return $mailer->send();

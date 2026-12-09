@@ -45,6 +45,23 @@ return new class implements InstallerScriptInterface {
     private const array ENABLE_ON_INSTALL = ['content', 'privacy', 'task', 'user'];
 
     /**
+     * The oldest Joomla the package runs on. Its tables call
+     * Table::getDatabase(), which Joomla 5.4.0 added.
+     *
+     * @var    string
+     * @since  __DEPLOY_VERSION__
+     */
+    private const string MINIMUM_JOOMLA = '5.4.0';
+
+    /**
+     * The oldest PHP the package runs on.
+     *
+     * @var    string
+     * @since  __DEPLOY_VERSION__
+     */
+    private const string MINIMUM_PHP = '8.4.0';
+
+    /**
      * Runs on install.
      *
      * @param   InstallerAdapter  $adapter  The installer adapter
@@ -98,6 +115,24 @@ return new class implements InstallerScriptInterface {
      */
     public function preflight(string $type, InstallerAdapter $adapter): bool
     {
+        if ($type === 'uninstall') {
+            return true;
+        }
+
+        // Checked here, before any part installs: the library installs ahead
+        // of the component, whose own check would come too late to stop it.
+        $refusal = match (true) {
+            version_compare(PHP_VERSION, self::MINIMUM_PHP, '<') => \sprintf('CWM Connect needs PHP %s or later. This site runs PHP %s.', self::MINIMUM_PHP, PHP_VERSION),
+            version_compare(JVERSION, self::MINIMUM_JOOMLA, '<') => \sprintf('CWM Connect needs Joomla %s or later. This site runs Joomla %s.', self::MINIMUM_JOOMLA, JVERSION),
+            default                                              => null,
+        };
+
+        if ($refusal !== null) {
+            Factory::getApplication()->enqueueMessage($refusal, 'error');
+
+            return false;
+        }
+
         return true;
     }
 
