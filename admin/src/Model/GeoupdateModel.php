@@ -50,7 +50,7 @@ class GeoupdateModel extends BaseDatabaseModel
      * argument was stored under this same name, so a queue saved before is
      * still found.
      *
-     * @since __DEPLOY_VERSION__
+     * @since 2.0.1
      */
     private const string SESSION_NAME = 'cwmconnect.geoupdate_stack';
 
