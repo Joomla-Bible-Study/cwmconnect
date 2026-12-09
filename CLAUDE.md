@@ -170,6 +170,7 @@ libraries/vendor/bin/cwm-site-remove cwmconnect-j6 --yes
 **Live tests** are in [build/e2e/](build/e2e/README.md). These Python scripts use a test site the way members, leaders and administrators do, through HTTP, its database and its Mailpit.
 - `build/e2e/build_install.sh <site>...` builds the package and installs it on each site as an update.
 - `build/e2e/regress.sh <site>` runs the regression set, then both install checks.
+- `python3 build/e2e/feed_update_e2e.py <site>` updates a test site from the published update feed through Joomla's own updater, to check that sites can take a release. It snapshots the site's database first.
 - Every script refuses a site whose `builder.<site>.role` isn't `test`.
 
 Keep scripts there, not in the session scratchpad: macOS clears `/private/tmp`, and that wiped the scripts once.
