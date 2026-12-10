@@ -4,7 +4,7 @@
 On a failure it reads the failing column out of the error, fills that one field,
 and tries again, so one run lists every cause. Usage:
     probe_member_save.py <site-id> [--compat]
-      <site-id>  cwmconnect-j6 or cwmconnect-j5 (from build.properties)
+      <site-id>  a test site from build.properties, such as cwmconnect-j6
       --compat   switch on compat6 class aliases (J6) for the run
 """
 import re
