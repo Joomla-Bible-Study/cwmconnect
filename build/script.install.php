@@ -45,13 +45,13 @@ return new class implements InstallerScriptInterface {
     private const array ENABLE_ON_INSTALL = ['content', 'privacy', 'task', 'user'];
 
     /**
-     * The oldest Joomla the package runs on. Its tables call
-     * Table::getDatabase(), which Joomla 5.4.0 added.
+     * The oldest Joomla the package runs on. It supports Joomla 6 only;
+     * Joomla 5 sites stay on 2.0.1, the last release for them.
      *
      * @var    string
      * @since  2.0.1
      */
-    private const string MINIMUM_JOOMLA = '5.4.0';
+    private const string MINIMUM_JOOMLA = '6.0.0';
 
     /**
      * The oldest PHP the package runs on.

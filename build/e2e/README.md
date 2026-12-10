@@ -11,7 +11,7 @@ The scripts create and delete users, members, settings and schema rows. Each one
 Make the test sites first, as "Test-installing the built package" in `CLAUDE.md` describes. Then, from the repository root:
 
 ```bash
-build/e2e/build_install.sh cwmconnect-j6 cwmconnect-j5   # build the package, install it on each site
+build/e2e/build_install.sh cwmconnect-j6                 # build the package, install it on the site
 build/e2e/regress.sh cwmconnect-j6                       # the regression set, then the install checks
 python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 ```
@@ -19,7 +19,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 - Each script prints a PASS or FAIL line per check and ends with `N passed, M failed`.
 - They read each site's URL, folder and administrator login from `build.properties`: `builder.<site-id>.url`, `.path`, `.admin_user` and `.admin_pass`.
 - They test what is installed on the site, not the working tree. Run `build_install.sh` after changing the code.
-- They need the sites running. Start a stopped site with `ddev start cwmconnect-j6`. When you're done, stop the sites you used with `ddev stop cwmconnect-j6 cwmconnect-j5`, which keeps their databases. Don't leave them running while you wait on CI or a review.
+- They need the sites running. Start a stopped site with `ddev start cwmconnect-j6`. When you're done, stop the sites you used with `ddev stop cwmconnect-j6`, which keeps its database. Don't leave them running while you wait on CI or a review.
 - Some take options, listed in the usage line at the top of each script. For example, `pdf_download_e2e.py --install` installs the built package itself, `privacy_e2e.py --finder` adds the Smart Search checks, and `photo_thumb_e2e.py --exif-on` runs on a site that has exif.
 
 ## The scripts

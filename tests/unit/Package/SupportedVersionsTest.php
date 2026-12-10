@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  * The oldest Joomla and PHP the package runs on are written down in several
  * places: the package's install script, which checks them before anything
  * installs; the component's, which checks them again; and the manifests. The
- * code needs Joomla 5.4 (Table::getDatabase()), so all of them must agree.
+ * package supports Joomla 6 only, so all of them must agree on Joomla 6.
  */
 #[CoversNothing]
 final class SupportedVersionsTest extends TestCase
@@ -34,9 +34,9 @@ final class SupportedVersionsTest extends TestCase
     }
 
     #[Test]
-    public function theFloorIsJoomla54(): void
+    public function theFloorIsJoomla6(): void
     {
-        self::assertSame('5.4.0', self::package('MINIMUM_JOOMLA'), 'The tables call Table::getDatabase(), which Joomla 5.4.0 added.');
+        self::assertSame('6.0.0', self::package('MINIMUM_JOOMLA'), 'The package supports Joomla 6 only; Joomla 5 sites stay on 2.0.1.');
     }
 
     #[Test]
@@ -53,9 +53,9 @@ final class SupportedVersionsTest extends TestCase
             // Joomla reads a target platform as a pattern anchored at the start of its version.
             $claims = static fn(string $version): bool => array_any($platforms, static fn(string $pattern): bool => preg_match('#^' . $pattern . '#', $version) === 1);
 
-            self::assertTrue($claims('5.4.10'), "{$manifest} doesn't claim Joomla 5.4.");
-            self::assertTrue($claims('6.2.0'), "{$manifest} doesn't claim Joomla 6.");
-            self::assertFalse($claims('5.3.6'), "{$manifest} still claims Joomla 5.3.");
+            self::assertTrue($claims('6.0.0'), "{$manifest} doesn't claim Joomla 6.0.");
+            self::assertTrue($claims('6.2.0'), "{$manifest} doesn't claim Joomla 6.2.");
+            self::assertFalse($claims('5.4.10'), "{$manifest} still claims Joomla 5.4.");
             self::assertFalse($claims('5.0.0'), "{$manifest} still claims Joomla 5.0.");
         }
     }

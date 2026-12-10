@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-cwmconnect is in **active modernization**: a Joomla 3.x / PHP 7.x component is being rewritten as a Joomla 5/6 / PHP 8.4 package (`pkg_cwmconnect`) following the [Proclaim](../Proclaim) layout and the [cwm-build-tools](../cwm-build-tools) toolchain (with [CWMScriptureLinks](../CWMScriptureLinks) and [CWMLivingWord](../CWMLivingWord) as the wire-in references).
+cwmconnect is in **active modernization**: a Joomla 3.x / PHP 7.x component is being rewritten as a Joomla 6 / PHP 8.4 package (`pkg_cwmconnect`; 2.0.0 and 2.0.1 also ran on Joomla 5.4) following the [Proclaim](../Proclaim) layout and the [cwm-build-tools](../cwm-build-tools) toolchain (with [CWMScriptureLinks](../CWMScriptureLinks) and [CWMLivingWord](../CWMLivingWord) as the wire-in references).
 
 The legacy Joomla 3 source tree has been deleted in phases 4a–4d. Every component / module / plugin runtime path now lives under `admin/src/`, `site/src/`, `modules/site/mod_birthdayanniversary/src/`, and `plugins/finder/cwmconnect/src/`.
 
@@ -55,7 +55,7 @@ The legacy Joomla 3 source tree has been deleted in phases 4a–4d. Every compon
 ## Target shape (Proclaim-mirrored, unprefixed Joomla-standard naming)
 
 ```
-cwmconnect.xml                          # type=component, J5+J6, php 8.4
+cwmconnect.xml                          # type=component, J6, php 8.4
 cwmconnect.script.php                   # rewritten for namespaced base
 admin/
   services/provider.php                      # registers MVCFactory + ComponentDispatcherFactory
@@ -164,7 +164,7 @@ build/install-check/smoke.sh cwmconnect-j6        # every admin view, Options, t
 libraries/vendor/bin/cwm-site-remove cwmconnect-j6 --yes
 ```
 
-- **Add `builder.installs = j5dev, j6dev` to `build.properties` before the first `cwm-site-create`.** The tool appends each new site to that line but never creates it, and the `builder.<id>.path` key it writes flips install discovery to path-only, silently dropping j5dev/j6dev from `composer link`.
+- **Add `builder.installs = j6dev` to `build.properties` before the first `cwm-site-create`.** The tool appends each new site to that line but never creates it, and the `builder.<id>.path` key it writes flips install discovery to path-only, silently dropping j6dev from `composer link`. cwmconnect isn't linked into j5-dev, which stays on PHP 8.3 for other projects.
 - **Pass `--db-port`.** The tool's free-port check misses ports DDEV reserves for stopped projects; on this machine 33061–33063 belong to the Proclaim test sites.
 
 **Live tests** are in [build/e2e/](build/e2e/README.md). These Python scripts use a test site the way members, leaders and administrators do, through HTTP, its database and its Mailpit.
@@ -178,7 +178,7 @@ Keep scripts there, not in the session scratchpad: macOS clears `/private/tmp`, 
 **Stop the test sites when you're done with them.** Do it at the end of the task, before reporting back or waiting on CI or a merge, unless the very next step needs them. Stop only the sites you used, because another project's sites may be in use:
 
 ```bash
-ddev stop cwmconnect-j5 cwmconnect-j6     # removes their containers; the databases stay
+ddev stop cwmconnect-j6                   # removes its containers; the database stays
 ddev list                                # nothing else running? `ddev poweroff` also stops the router and SSH agent
 docker ps -a --format '{{.Names}}' | grep '^ddev-cwmconnect'   # must print nothing
 ```
@@ -187,9 +187,9 @@ docker ps -a --format '{{.Names}}' | grep '^ddev-cwmconnect'   # must print noth
 
 ## Things to watch out for
 
-- **Joomla 5.4 or later.** The tables call `Table::getDatabase()`, which Joomla 5.4.0 added; `getDbo()` is deprecated from 5.4 and goes in 7.0.
-  - The package's install script refuses an older Joomla before any part installs. The component's script checks again, and the manifests claim 5.4 and 6.
-  - [SupportedVersionsTest](tests/unit/Package/SupportedVersionsTest.php) keeps them in step.
+- **Joomla 6 only.** Decided 2026-12-10. 2.0.0 and 2.0.1 also ran on Joomla 5.4, and Joomla 5 sites stay on 2.0.1. The dev box j5-dev has to stay on PHP 8.3 for other projects' Joomla 5 support, while cwmconnect needs PHP 8.4, which Joomla 6 doesn't change.
+  - The package's install script refuses an older Joomla before any part installs. The component's script checks again, and the manifests claim only Joomla 6.
+  - [SupportedVersionsTest](tests/unit/Package/SupportedVersionsTest.php) keeps them in step. The release environments in `cwm-build.config.json` leave out ARS's Joomla 5 environment (45).
 - **A file a change removes stays on updated sites.** Joomla's update copies each folder over the installed one, but never deletes what has gone from it.
   - When a change deletes or renames a shipped file, add its installed path to `ObsoleteFiles::FILES` (or `FOLDERS`) in [ObsoleteFiles](admin/src/Service/Install/ObsoleteFiles.php). The component's install script deletes them on update.
   - [ObsoleteFilesListTest](tests/unit/Package/ObsoleteFilesListTest.php) refuses a path the package still ships, and anything in the photo cache.

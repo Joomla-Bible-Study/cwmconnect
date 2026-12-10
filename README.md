@@ -1,12 +1,12 @@
-# CWM Connect — Church Photo Directory for Joomla 5/6
+# CWM Connect — Church Photo Directory for Joomla 6
 
 [![CI](https://github.com/Joomla-Bible-Study/cwmconnect/actions/workflows/ci.yml/badge.svg)](https://github.com/Joomla-Bible-Study/cwmconnect/actions/workflows/ci.yml)
 
-`pkg_cwmconnect` is a church photo directory component for Joomla 5.4 or later and Joomla 6, on PHP 8.4. It ships with a bundled birthday/anniversary site module and a Smart Search adapter for directory entries. The package element is `com_cwmconnect`; the PSR-4 namespace root is `CWM\Component\Cwmconnect`.
+`pkg_cwmconnect` is a church photo directory component for Joomla 6, on PHP 8.4. It ships with a bundled birthday/anniversary site module and a Smart Search adapter for directory entries. The package element is `com_cwmconnect`; the PSR-4 namespace root is `CWM\Component\Cwmconnect`.
 
 ## Status
 
-**2.0.0 is the first release of the rewrite** for Joomla 5 and 6 on PHP 8.4. The port from the Joomla 3 component (phases 0–9) and the v2 feature build (phases A–M of [`docs/v2-design.md`](docs/v2-design.md)) are complete.
+**2.0.0 is the first release of the rewrite** for Joomla 5 and 6 on PHP 8.4. Releases after 2.0.1 support Joomla 6 only; Joomla 5 sites stay on 2.0.1. The port from the Joomla 3 component (phases 0–9) and the v2 feature build (phases A–M of [`docs/v2-design.md`](docs/v2-design.md)) are complete.
 
 It gives a church a members-only photo directory: optional one-way sync from Planning Center People, member self-service through My Profile, invitations, visibility each member controls, signed map feeds, directory PDFs, and Joomla privacy export and removal. What each release changed is in [`build/cwmconnect-changelog.xml`](build/cwmconnect-changelog.xml).
 
@@ -25,7 +25,7 @@ composer check          # lint:syntax + lint + test — runs in CI on every push
 composer build          # build build/dist/pkg_cwmconnect-<version>.zip
 ```
 
-Local dev against a real Joomla install (multi-version supported — j5 + j6 side by side):
+Local dev against a real Joomla 6 install:
 
 ```bash
 cp build.dist.properties build.properties   # one-time per clone; gitignored
