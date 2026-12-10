@@ -59,4 +59,12 @@ final class RouterTest extends TestCase
     {
         self::assertSame(42, $this->router->getProfileId('42-ann-vizier-pc-990881', []));
     }
+
+    #[Test]
+    public function aHouseholdSegmentIsTheIdAloneAndResolvesBack(): void
+    {
+        self::assertSame([7 => '7'], $this->router->getHouseholdSegment('7:smith-household-pchh-123', []));
+        self::assertSame(7, $this->router->getHouseholdId('7', []));
+        self::assertSame(7, $this->router->getHouseholdId('7-smith-household-pchh-123', []));
+    }
 }

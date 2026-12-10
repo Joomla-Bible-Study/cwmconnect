@@ -192,14 +192,19 @@ def shows_photo(body, mid):
     return re.search(r'<img[^>]+src="[^"]*photo\.serve[^"]*id=' + str(mid) + r'\b', body) is not None
 
 
+def household_link(hid):
+    """How the Households page links to a household's page, SEF or not."""
+    return r'(?:/household/' + str(hid) + r'|view=household&amp;id=' + str(hid) + r')"'
+
+
 def household_item(body, hid):
     """A household's entry on the Households page, or ''."""
-    item = re.search(r'filter_household_id=' + str(hid) + r'".*?</li>', body, re.S)
+    item = re.search(household_link(hid) + r'.*?</li>', body, re.S)
     return item.group(0) if item is not None else ''
 
 
 def household_photo(body, hid):
-    item = re.search(r'filter_household_id=' + str(hid) + r'".*?</li>', body, re.S)
+    item = re.search(household_link(hid) + r'.*?</li>', body, re.S)
     return item is not None and '<img' in item.group(0)
 
 
@@ -349,10 +354,10 @@ try:
                                           ('jform[cwmconnect_subject]', 'Hello'), ('jform[cwmconnect_message]', 'Hello Ann'), (form_token(body), '1')])
     check("a message posted to Ann's contact form is refused", any("can't be contacted" in m for m in messages(body)), str(messages(body)))
     _, body = page(who['vz-cal'], 'view=households&limit=100')
-    check("the Vizier household's photo is left out, since Ann hides hers", not household_photo(body, h1) and f'filter_household_id={h1}' in body)
+    check("the Vizier household's photo is left out, since Ann hides hers", not household_photo(body, h1) and household_item(body, h1) != '')
     check('... and it counts the two adults he finds there, not their children', '2 members' in household_item(body, h1),
           re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', household_item(body, h1))).strip())
-    check("the Hollow household, whose only member hid herself, isn't listed at all", f'filter_household_id={h5}' not in body
+    check("the Hollow household, whose only member hid herself, isn't listed at all", household_item(body, h5) == '' and not re.search(household_link(h5), body)
           and 'Hollow household' not in body)
     status, body = page(who['vz-cal'], f'view=profile&id={dee}')
     check("Dee, who hid herself, can't be opened", status == 404, f'HTTP {status}')

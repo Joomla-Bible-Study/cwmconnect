@@ -172,6 +172,7 @@ CREATE TABLE IF NOT EXISTS `#__cwmconnect_dirheader` (
 CREATE TABLE IF NOT EXISTS `#__cwmconnect_familyunit` (
   `id`                INT(11)             NOT NULL AUTO_INCREMENT,
   `pc_household_id`   BIGINT              NULL,
+  `pc_primary_contact_id` BIGINT          NULL,
   `pc_last_synced_at` DATETIME            NULL,
   `name`             VARCHAR(255)        NOT NULL DEFAULT '',
   `alias`            VARCHAR(255)
