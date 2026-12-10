@@ -40,6 +40,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `invitations_e2e.py` | invitations go only to members with an address of their own, and their link makes or links an account once, checked again at every step |
 | `enquiry_e2e.py` | the enquiry form on a member's profile emails the member, with replies going to the enquirer, and sends the enquirer the copy they ask for |
 | `tables_e2e.py` | every admin table checks a record, and the schema check runs, without a PHP warning or notice |
+| `directory_groups_e2e.py` | the directory lists each household under its own heading, households in name order and their members by name, then everyone in no household, in the grid and the table |
 | `profile_urls_e2e.py` | a profile URL never names its member: with Strict Routing on, a guest who asks for a profile by number is redirected to an address with only the number, then to the login page, and an older link that ends in the member's name still opens the profile |
 | `pc_fields_e2e.py` | the Planning Center field picker lists the fields that hold member data, picks the Joomla field with the same name, makes text, text area and yes/no fields and maps them, and refuses a bad choice whole; Planning Center is faked by a file the site serves to itself |
 | `profile_fields_e2e.py` | a profile shows the member's custom fields to viewers their access level reaches; a member's "Other details" choice hides them from the membership but not from leadership |

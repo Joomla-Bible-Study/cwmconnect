@@ -186,6 +186,7 @@ class MembersModel extends ListModel
         ->select($db->quoteName('c.params', 'category_params'))
         ->select($db->quoteName('d.name', 'dirheader_name'))
         ->select($db->quoteName('fu.name', 'household_name'))
+            ->select($db->quoteName('fu.id', 'household_id'))
         ->from($db->quoteName('#__cwmconnect_details', 'a'))
         ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
         ->join('LEFT', $db->quoteName('#__cwmconnect_dirheader', 'd') . ' ON d.id = a.kmlid')
@@ -237,7 +238,14 @@ class MembersModel extends ListModel
         $orderCol  = $this->state->get('list.ordering', 'a.surname');
         $orderDirn = $this->state->get('list.direction', 'asc');
 
-        $query->order($db->escape($orderCol . ' ' . $orderDirn));
+        // Households first, by name, each member next to the rest of theirs;
+        // then everyone in no household. The chosen order applies within each,
+        // and the name settles ties, such as a household sharing a surname.
+        $query->order('CASE WHEN ' . $db->quoteName('fu.id') . ' IS NULL THEN 1 ELSE 0 END ASC')
+            ->order($db->quoteName('fu.name') . ' ASC')
+            ->order($db->quoteName('fu.id') . ' ASC')
+            ->order($db->escape($orderCol . ' ' . $orderDirn))
+            ->order($db->quoteName('a.name') . ' ASC');
 
         return $query;
     }
