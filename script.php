@@ -58,7 +58,7 @@ class Com_cwmconnectInstallerScript
     /**
      * The group pairing fills with real members ("Directory member group").
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.1.0
      */
     private const MEMBER_GROUP = 'Church Members';
 
@@ -66,14 +66,14 @@ class Com_cwmconnectInstallerScript
      * The group the shared access code grants. Kept apart from the member
      * group, which pairing manages and would empty of anyone not paired.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.1.0
      */
     private const GUEST_GROUP = 'Directory Guests';
 
     /**
      * The view level both groups hold: the "Member view level".
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.1.0
      */
     private const MEMBER_LEVEL = 'Church Directory';
 
@@ -462,7 +462,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  int  The member view level's id, or 0 when nothing could be set up.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     private function setUpMemberAccess(): int
     {
@@ -526,7 +526,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  int  The group's id.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     private function findOrCreateGroup(DatabaseInterface $db, string $title): int
     {
@@ -564,7 +564,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  int  The level's id.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     private function findOrCreateLevel(DatabaseInterface $db, string $title, array $groups): int
     {
@@ -590,7 +590,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  list<int>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     private function superUserGroups(DatabaseInterface $db): array
     {
@@ -611,7 +611,7 @@ class Com_cwmconnectInstallerScript
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     private function allow(DatabaseInterface $db, string $action, int $group): void
     {

@@ -45,7 +45,7 @@ class HtmlView extends BaseHtmlView
      * The permission that opens the member map.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.1.0
      */
     public const MAP_PERMISSION = 'cwmconnect.directory.map';
 
@@ -53,7 +53,7 @@ class HtmlView extends BaseHtmlView
      * Whether the viewer may open the member map.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.1.0
      */
     public bool $canViewMap = false;
 
@@ -61,7 +61,7 @@ class HtmlView extends BaseHtmlView
      * The map's pins, for the map layout.
      *
      * @var    list<array<string, mixed>>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.1.0
      */
     public array $pins = [];
 
@@ -100,7 +100,7 @@ class HtmlView extends BaseHtmlView
      * @return  void
      *
      * @throws  \RuntimeException  403 when the viewer lacks the map permission.
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     private function prepareMap(MembersModel $model): void
     {
