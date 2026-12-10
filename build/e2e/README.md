@@ -40,6 +40,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `invitations_e2e.py` | invitations go only to members with an address of their own, and their link makes or links an account once, checked again at every step |
 | `enquiry_e2e.py` | the enquiry form on a member's profile emails the member, with replies going to the enquirer, and sends the enquirer the copy they ask for |
 | `tables_e2e.py` | every admin table checks a record, and the schema check runs, without a PHP warning or notice |
+| `profile_urls_e2e.py` | a profile URL never names its member: with Strict Routing on, a guest who asks for a profile by number is redirected to an address with only the number, then to the login page, and an older link that ends in the member's name still opens the profile |
 
 The others:
 

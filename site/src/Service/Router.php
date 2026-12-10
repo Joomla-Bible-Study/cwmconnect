@@ -17,7 +17,6 @@ namespace CWM\Component\Cwmconnect\Site\Service;
 
 use Joomla\CMS\Application\SiteApplication;
 use Joomla\CMS\Categories\CategoryFactoryInterface;
-use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Component\Router\RouterView;
 use Joomla\CMS\Component\Router\RouterViewConfiguration;
 use Joomla\CMS\Component\Router\Rules\MenuRules;
@@ -25,7 +24,6 @@ use Joomla\CMS\Component\Router\Rules\NomenuRules;
 use Joomla\CMS\Component\Router\Rules\StandardRules;
 use Joomla\CMS\Menu\AbstractMenu;
 use Joomla\Database\DatabaseInterface;
-use Joomla\Database\ParameterType;
 
 /**
  * Site router for com_cwmconnect.
@@ -36,20 +34,30 @@ use Joomla\Database\ParameterType;
  * categories→category→member hierarchy and the home/directory/featured views
  * were dropped here ahead of deleting those view stacks.
  *
+ * A profile's segment is the member's id and nothing else. The member's alias
+ * holds their name and Planning Center id, and Joomla builds these URLs for
+ * anyone, guests included. With the SEF plugin's Strict Routing on, a guest's
+ * `?option=com_cwmconnect&view=profile&id=N` is redirected to its SEF form
+ * before the login wall runs, so an alias there would name every member,
+ * children included, to anyone counting through the ids.
+ *
  * @since  2.0.0
  */
 class Router extends RouterView
 {
-    /** @var bool When true, drop numeric ids from segments and rely on aliases (sef_ids param). */
-    protected $noIDs = false;
-
-    private DatabaseInterface $db;
-
     /**
      * The 4-arg signature is fixed by the core RouterFactory, which always
-     * calls `new Router($app, $menu, $categoryFactory, $db)` positionally. The
-     * category factory is no longer used (the category hierarchy was dropped in
-     * Phase 1) but must stay in the signature so `$db` binds correctly.
+     * calls `new Router($app, $menu, $categoryFactory, $db)` positionally.
+     * Neither the category factory (the category hierarchy was dropped in
+     * Phase 1) nor the database (segments carry only the id) is used, but both
+     * stay in the signature so each argument keeps its meaning.
+     *
+     * @param   SiteApplication           $app              The site application.
+     * @param   AbstractMenu              $menu             The site menu.
+     * @param   CategoryFactoryInterface  $categoryFactory  Unused.
+     * @param   DatabaseInterface         $db               Unused.
+     *
+     * @since   2.0.0
      */
     public function __construct(
         SiteApplication $app,
@@ -57,10 +65,7 @@ class Router extends RouterView
         CategoryFactoryInterface $categoryFactory,
         DatabaseInterface $db,
     ) {
-        $this->db    = $db;
-        $this->noIDs = (bool) ComponentHelper::getParams('com_cwmconnect')->get('sef_ids');
-
-        // Single-member public profile, reached from the directory list.
+        // Single-member profile, reached from the directory list.
         $this->registerView(new RouterViewConfiguration('profile')->setKey('id'));
 
         parent::__construct($app, $menu);
@@ -71,40 +76,26 @@ class Router extends RouterView
     }
 
     /**
-     * Segment for a profile — always `id:alias`, dropping the id when noIDs is on.
+     * Segment for a profile: the member's id alone, never the alias, even
+     * when given an `id:alias` slug (see the class comment).
      *
      * @param   int|string            $id     Member id (optionally `id:alias`).
      * @param   array<string, mixed>  $query  The (mutable) URL query.
      *
-     * @return  array<int|string, string>
+     * @return  array<int, string>
      *
      * @since   2.0.0
      */
     public function getProfileSegment(int|string $id, array $query): array
     {
-        if (!str_contains((string) $id, ':')) {
-            $dbquery = $this->db->createQuery()
-                ->select($this->db->quoteName('alias'))
-                ->from($this->db->quoteName('#__cwmconnect_details'))
-                ->where($this->db->quoteName('id') . ' = :id')
-                ->bind(':id', $id, ParameterType::INTEGER);
+        $id = (int) $id;
 
-            $alias = (string) $this->db->setQuery($dbquery)->loadResult();
-            $id   .= ':' . $alias;
-        }
-
-        if ($this->noIDs) {
-            [$rawId, $segment] = explode(':', (string) $id, 2);
-
-            return [$rawId => $segment];
-        }
-
-        return [(int) $id => (string) $id];
+        return [$id => (string) $id];
     }
 
     /**
-     * Resolve a profile segment back to its member id. Looks up the alias when
-     * noIDs is on; otherwise takes the leading integer.
+     * Resolve a profile segment back to its member id: its leading integer.
+     * Older links end in `-<alias>` after the id, and still resolve.
      *
      * @param   string                $segment  The URL segment.
      * @param   array<string, mixed>  $query    The (mutable) URL query.
@@ -115,16 +106,6 @@ class Router extends RouterView
      */
     public function getProfileId(string $segment, array $query): int
     {
-        if ($this->noIDs) {
-            $dbquery = $this->db->createQuery()
-                ->select($this->db->quoteName('id'))
-                ->from($this->db->quoteName('#__cwmconnect_details'))
-                ->where($this->db->quoteName('alias') . ' = :alias')
-                ->bind(':alias', $segment);
-
-            return (int) $this->db->setQuery($dbquery)->loadResult();
-        }
-
         return (int) $segment;
     }
 }
