@@ -37,6 +37,59 @@
             }
         },
         {
+            "name": "com_cwmconnect.leaflet-vendor-css",
+            "type": "style",
+            "uri": "media/com_cwmconnect/vendor/leaflet/leaflet.css",
+            "dependencies": []
+        },
+        {
+            "name": "com_cwmconnect.leaflet-vendor",
+            "type": "script",
+            "uri": "media/com_cwmconnect/vendor/leaflet/leaflet.js",
+            "attributes": {
+                "defer": true
+            }
+        },
+        {
+            "name": "com_cwmconnect.markercluster-vendor-css",
+            "type": "style",
+            "uri": "media/com_cwmconnect/vendor/leaflet.markercluster/MarkerCluster.css",
+            "dependencies": [
+                "com_cwmconnect.leaflet-vendor-css"
+            ]
+        },
+        {
+            "name": "com_cwmconnect.markercluster-vendor-default-css",
+            "type": "style",
+            "uri": "media/com_cwmconnect/vendor/leaflet.markercluster/MarkerCluster.Default.css",
+            "dependencies": [
+                "com_cwmconnect.markercluster-vendor-css"
+            ]
+        },
+        {
+            "name": "com_cwmconnect.markercluster-vendor",
+            "type": "script",
+            "uri": "media/com_cwmconnect/vendor/leaflet.markercluster/leaflet.markercluster.js",
+            "dependencies": [
+                "com_cwmconnect.leaflet-vendor"
+            ],
+            "attributes": {
+                "defer": true
+            }
+        },
+        {
+            "name": "com_cwmconnect.member-map",
+            "type": "script",
+            "uri": "com_cwmconnect/member-map.js",
+            "dependencies": [
+                "core",
+                "com_cwmconnect.markercluster-vendor"
+            ],
+            "attributes": {
+                "defer": true
+            }
+        },
+        {
             "name": "com_cwmconnect.directory",
             "type": "style",
             "uri": "com_cwmconnect/cwmconnect.css",
