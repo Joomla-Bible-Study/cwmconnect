@@ -46,7 +46,7 @@ $search = (string) $this->state->get('filter.search', '');
         <ul class="list-group cwmconnect-household-list">
             <?php foreach ($this->items as $item) :
                 $count = (int) ($item->visible_count ?? 0);
-                $url   = Route::_('index.php?option=com_cwmconnect&view=members&filter_household_id=' . (int) $item->id);
+                $url   = Route::_('index.php?option=com_cwmconnect&view=household&id=' . (int) $item->id);
                 ?>
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     <a href="<?php echo $url; ?>" class="text-decoration-none d-flex align-items-center">

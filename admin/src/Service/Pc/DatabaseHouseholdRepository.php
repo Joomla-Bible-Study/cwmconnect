@@ -78,7 +78,7 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
         $now        = gmdate('Y-m-d H:i:s');
         $existingId = $this->findRowIdByHouseholdId($pcHouseholdId);
 
-        // Update touches only the name, the access level and the sync stamp,
+        // Update touches only the name, the head, the access level and the sync stamp,
         // leaving alias (SEF-stable) and published (an admin may have
         // unpublished it) untouched. The row must be a variable: updateObject()
         // takes it by reference.
@@ -91,6 +91,11 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
                 'modified'          => $now,
             ];
 
+            // The head can change; a household Planning Center names none for keeps its last.
+            if (!empty($fields['pc_primary_contact_id'])) {
+                $row->pc_primary_contact_id = (int) $fields['pc_primary_contact_id'];
+            }
+
             $this->db->updateObject(self::TABLE, $row, 'id');
 
             return $existingId;
@@ -98,6 +103,7 @@ final class DatabaseHouseholdRepository implements HouseholdRepositoryInterface
 
         $row = (object) array_merge(self::INSERT_DEFAULTS, [
             'pc_household_id'   => $pcHouseholdId,
+            'pc_primary_contact_id' => !empty($fields['pc_primary_contact_id']) ? (int) $fields['pc_primary_contact_id'] : null,
             'name'              => (string) $fields['name'],
             'alias'             => (string) ($fields['alias'] ?? ''),
             'access'            => $this->access,

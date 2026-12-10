@@ -68,6 +68,10 @@ class Router extends RouterView
         // Single-member profile, reached from the directory list.
         $this->registerView(new RouterViewConfiguration('profile')->setKey('id'));
 
+        // A household's page, also by id alone: its alias holds the family name
+        // and Planning Center id.
+        $this->registerView(new RouterViewConfiguration('household')->setKey('id'));
+
         parent::__construct($app, $menu);
 
         $this->attachRule(new MenuRules($this));
@@ -105,6 +109,38 @@ class Router extends RouterView
      * @since   2.0.0
      */
     public function getProfileId(string $segment, array $query): int
+    {
+        return (int) $segment;
+    }
+
+    /**
+     * Segment for a household: its id alone, never the alias (see the class comment).
+     *
+     * @param   int|string            $id     Household id (optionally `id:alias`).
+     * @param   array<string, mixed>  $query  The (mutable) URL query.
+     *
+     * @return  array<int, string>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function getHouseholdSegment(int|string $id, array $query): array
+    {
+        $id = (int) $id;
+
+        return [$id => (string) $id];
+    }
+
+    /**
+     * Resolve a household segment back to its id: its leading integer.
+     *
+     * @param   string                $segment  The URL segment.
+     * @param   array<string, mixed>  $query    The (mutable) URL query.
+     *
+     * @return  int
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function getHouseholdId(string $segment, array $query): int
     {
         return (int) $segment;
     }

@@ -103,7 +103,13 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
         ]); ?>
     <?php elseif ($layoutMode === 'grid') : ?>
         <?php foreach ($groups as $group) : ?>
-            <h2 class="h5 mt-4 mb-3 cwmconnect-household-heading"><?php echo $this->escape($groupTitle($group)); ?></h2>
+            <h2 class="h5 mt-4 mb-3 cwmconnect-household-heading">
+                <?php if ($group['id'] > 0) : ?>
+                    <a href="<?php echo Route::_('index.php?option=com_cwmconnect&view=household&id=' . $group['id']); ?>"><?php echo $this->escape($groupTitle($group)); ?></a>
+                <?php else : ?>
+                    <?php echo $this->escape($groupTitle($group)); ?>
+                <?php endif; ?>
+            </h2>
             <div class="cwmconnect-photo-grid">
                 <?php foreach ($group['members'] as $item) : ?>
                     <?php echo Layout::render('membercard', [
@@ -130,7 +136,13 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
             <?php foreach ($groups as $group) : ?>
             <tbody>
                 <tr class="cwmconnect-household-heading">
-                    <th scope="rowgroup" colspan="4" class="table-active"><?php echo $this->escape($groupTitle($group)); ?></th>
+                    <th scope="rowgroup" colspan="4" class="table-active">
+                        <?php if ($group['id'] > 0) : ?>
+                            <a href="<?php echo Route::_('index.php?option=com_cwmconnect&view=household&id=' . $group['id']); ?>"><?php echo $this->escape($groupTitle($group)); ?></a>
+                        <?php else : ?>
+                            <?php echo $this->escape($groupTitle($group)); ?>
+                        <?php endif; ?>
+                    </th>
                 </tr>
             <?php foreach ($group['members'] as $item) :
                 $profileUrl = $profileLink((int) $item->id);

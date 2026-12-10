@@ -519,6 +519,8 @@ final class PersonMapper
 
         return [
             'pc_household_id' => $id,
+            // The head of the household; null when Planning Center names none.
+            'pc_primary_contact_id' => (int) ($attrs['primary_contact_id'] ?? 0) ?: null,
             'name'            => $name,
             'alias'           => ($slug === '' ? 'household' : $slug) . '-pchh-' . $id,
             // Real uploaded family photo URL, or '' (generated -square.png
