@@ -41,7 +41,8 @@ final class MapMarkers
      * Build the pins.
      *
      * @param   iterable<object>          $items       Rows from the members list.
-     * @param   callable(int): string     $profileUrl  A member id's profile URL.
+     * @param   callable(string): string  $profileUrl  A member's profile URL, from their `id:alias` slug
+     *                                                (the alias spares the router a lookup per pin).
      * @param   callable(int): string     $photoUrl    A member id's photo URL.
      *
      * @return  list<array{lat: float, lng: float, address: string, members: list<array{name: string, household: string, position: string, url: string, photo: string}>}>
@@ -76,7 +77,7 @@ final class MapMarkers
                 'name'      => trim((string) (($item->name ?? '') ?: ($item->lname ?? ''))),
                 'household' => trim((string) ($item->household_name ?? '')),
                 'position'  => $position === '-1' ? '' : $position,
-                'url'       => $profileUrl($id),
+                'url'       => $profileUrl(self::slug($id, (string) ($item->alias ?? ''))),
                 'photo'     => trim((string) ($item->image ?? '')) !== '' ? $photoUrl($id) : '',
             ];
         }
@@ -116,6 +117,23 @@ final class MapMarkers
         }
 
         return abs($lat) <= 90 && abs($lng) <= 180;
+    }
+
+    /**
+     * A member's `id:alias` slug, or the bare id when they have no alias.
+     *
+     * @param   int     $id     Member id.
+     * @param   string  $alias  Member alias.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private static function slug(int $id, string $alias): string
+    {
+        $alias = trim($alias);
+
+        return $alias === '' ? (string) $id : $id . ':' . $alias;
     }
 
     /**

@@ -128,7 +128,7 @@ class HtmlView extends BaseHtmlView
         $this->state = $model->getState();
         $this->pins  = MapMarkers::build(
             $items,
-            static fn(int $id): string => Route::_(RouteHelper::getMemberRoute($id)),
+            static fn(string $slug): string => Route::_(RouteHelper::getMemberRoute($slug)),
             static fn(int $id): string => Route::_(RouteHelper::getPhotoRoute($id, 'thumb')),
         );
 

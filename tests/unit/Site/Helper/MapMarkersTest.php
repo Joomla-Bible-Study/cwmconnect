@@ -25,7 +25,7 @@ final class MapMarkersTest extends TestCase
     {
         return MapMarkers::build(
             $items,
-            static fn(int $id): string => '/profile/' . $id,
+            static fn(string $slug): string => '/profile/' . $slug,
             static fn(int $id): string => '/photo/' . $id,
         );
     }
@@ -35,6 +35,7 @@ final class MapMarkersTest extends TestCase
         return (object) array_merge([
             'id'             => $id,
             'name'           => 'Member ' . $id,
+            'alias'          => 'member-' . $id,
             'lname'          => '',
             'lat'            => 36.1,
             'lng'            => -86.8,
@@ -85,7 +86,15 @@ final class MapMarkersTest extends TestCase
 
         self::assertSame('/photo/1', $pins[0]['members'][0]['photo']);
         self::assertSame('', $pins[0]['members'][1]['photo']);
-        self::assertSame('/profile/2', $pins[0]['members'][1]['url']);
+        self::assertSame('/profile/2:member-2', $pins[0]['members'][1]['url']);
+    }
+
+    #[Test]
+    public function aMemberWithoutAnAliasLinksByIdAlone(): void
+    {
+        $pins = self::build([self::member(7, ['alias' => ''])]);
+
+        self::assertSame('/profile/7', $pins[0]['members'][0]['url']);
     }
 
     #[Test]
