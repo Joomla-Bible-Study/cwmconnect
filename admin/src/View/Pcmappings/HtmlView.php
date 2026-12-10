@@ -74,6 +74,8 @@ class HtmlView extends BaseHtmlView
 
         if ($canDo->get('core.create')) {
             $toolbar->addNew('pcmapping.add');
+            $toolbar->link('COM_CWMCONNECT_PCMAPPINGS_FROM_PC', 'index.php?option=com_cwmconnect&view=pcfields')
+                ->icon('icon-download');
         }
 
         if ($canDo->get('core.edit')) {
