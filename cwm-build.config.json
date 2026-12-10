@@ -57,6 +57,7 @@
         ]
     },
     "build": {
+        "verifyManifestEntries": true,
         "_comment": "Builds com_cwmconnect.zip — the component only (cwmconnect.xml, script.php, admin/, site/, media/com_cwmconnect/). cwm-package runs this as the 'self' include, then bundles it with the seven other sub-zips into pkg_cwmconnect-{version}.zip. outputGlob points at the PACKAGE output (what cwm-release publishes), not the component output.\nSources are listed explicitly rather than 'from: .' because this repo keeps docs/, tests/, libraries/vendor/ and node_modules/ at the top level — an allow-list is safer than a deny-list here.\nIMPORTANT: excludes/excludePaths match the path RELATIVE TO EACH source root, not the path inside the zip. So the photo rules are 'photos/*', not 'media/com_cwmconnect/photos/*'. Getting that wrong silently shipped 5183 live member photos (53 MB of PII) into the first build.\nThe photo rules are per-extension rather than a blanket 'photos' directory exclude so that photos/.htaccess and photos/web.config — both tracked, and the only thing that creates the directory and protects it on a fresh install — still ship. fnmatch '*' crosses '/', so these also cover photos/thumb, photos/web and photos/households.\nThe '.php' and 'nect.xml' excludePaths are a STOPGAP for a cwm-build-tools bug. PackageBuilder::addDirectory() derives the zip entry name with substr(getRealPath(), strlen($sourceReal) + 1). getRealPath() follows symlinks, so admin/script.php and admin/cwmconnect.xml — the untracked dev symlinks that `composer link` points at the repo root — resolve ABOVE the source root and get sliced into the corrupt entries 'admin/.php' and 'admin/nect.xml'. Those two globs drop them. Remove both once PackageBuilder skips symlink targets that escape the source root.",
         "command": "cwm-package",
         "outputGlob": "build/dist/pkg_cwmconnect-*.zip",
@@ -373,6 +374,7 @@
             }
         ],
         "verify": {
+            "manifestEntries": true,
             "expectedEntries": [
                 "pkg_cwmconnect.xml",
                 "script.install.php",
