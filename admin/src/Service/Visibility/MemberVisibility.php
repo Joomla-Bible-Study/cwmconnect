@@ -29,7 +29,9 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Visibility;
 final class MemberVisibility
 {
     /**
-     * Each detail a member can hide, and the columns it covers.
+     * Each detail a member can hide, and the columns it covers. `extras` is
+     * the member's custom fields: it blanks no column, and the profile leaves
+     * the fields out instead.
      *
      * @var    array<string, list<string>>
      * @since  2.0.0
@@ -42,6 +44,7 @@ final class MemberVisibility
         'birthdate'   => ['birthdate'],
         'anniversary' => ['anniversary'],
         'photo'       => ['image'],
+        'extras'      => [],
     ];
 
     /**

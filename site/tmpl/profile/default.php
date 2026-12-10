@@ -86,6 +86,15 @@ if ($this->enquiryForm !== null) {
 				<?php endif; ?>
 			</dl>
 
+			<?php if ($this->extraFields !== []) : ?>
+				<dl class="row mb-0 mt-3 com-cwmconnect-profile-fields">
+					<?php foreach ($this->extraFields as $field) : ?>
+						<dt class="col-sm-3"><?php echo $this->escape(Text::_((string) $field->label)); ?></dt>
+						<dd class="col-sm-9"><?php echo $field->value; ?></dd>
+					<?php endforeach; ?>
+				</dl>
+			<?php endif; ?>
+
 			<?php if ($social !== []) : ?>
 				<div class="mt-3">
 					<h2 class="h6 text-body-secondary"><?php echo Text::_('COM_CWMCONNECT_PROFILE_SOCIAL'); ?></h2>
