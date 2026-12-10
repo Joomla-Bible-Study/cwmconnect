@@ -225,8 +225,9 @@ final class SyncEngine
         $this->logger->info('PC sync started.', ['statuses' => $membershipStatuses]);
 
         // Discovery pass: which households contain a qualifying member? Their
-        // household-mates get pulled in below even when their own membership
-        // status wouldn't qualify (e.g. a Member's "Regular Attender" child).
+        // children get pulled in below even when their own membership status
+        // wouldn't qualify (e.g. a Member's "Regular Attender" child). Adults
+        // must qualify themselves.
         if ($onProgress !== null) {
             $onProgress(0, 0, 'preparing');
         }
@@ -516,8 +517,8 @@ final class SyncEngine
 
     /**
      * Discovery pass: collect every PC household id that contains at least one
-     * qualifying member, so the main pass can also import their household-mates
-     * (children, spouses) whose own membership status wouldn't qualify.
+     * qualifying member, so the main pass can also import their children
+     * whose own membership status wouldn't qualify.
      *
      * Walks the active people WITHOUT includes — only the household
      * relationship ids are needed — so it's a light, fast pass. An empty
@@ -601,6 +602,12 @@ final class SyncEngine
 
         if (\in_array($membership, $membershipStatuses, true)) {
             return true;
+        }
+
+        // A non-member comes in only as a member's child. A non-member adult,
+        // such as a visiting spouse, isn't listed as part of the family.
+        if (!$this->mapper->isChild($person)) {
+            return false;
         }
 
         foreach ($this->mapper->householdRefIds($person) as $householdId) {

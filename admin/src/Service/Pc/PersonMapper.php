@@ -406,10 +406,26 @@ final class PersonMapper
      * @since   2.0.0
      */
     /**
+     * Whether a Planning Center person is a child: under 18 by birthdate, or
+     * flagged a child by Planning Center when there is no birthdate. The same
+     * test that sets a member's `is_child`.
+     *
+     * @param   array<string, mixed>  $personData  PC Person row.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function isChild(array $personData): bool
+    {
+        return $this->isMinor(\is_array($personData['attributes'] ?? null) ? $personData['attributes'] : []);
+    }
+
+    /**
      * The PC household ids a person belongs to (relationship refs only — no
      * `included` lookup needed). Used by the sync's discovery pass to find
-     * households that contain a qualifying member, so their household-mates
-     * (children, spouses) can be pulled into the directory too.
+     * households that contain a qualifying member, so their children can be
+     * pulled into the directory too.
      *
      * @param   array<string, mixed>  $personData  PC Person row.
      *
