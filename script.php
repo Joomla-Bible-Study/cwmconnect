@@ -47,13 +47,13 @@ class Com_cwmconnectInstallerScript
     protected string $minimumPhp = '8.4.0';
 
     /**
-     * Minimum Joomla version required. The tables call Table::getDatabase(),
-     * which Joomla 5.4.0 added. The package's install script checks the same
-     * version first, before any part of the package installs.
+     * Minimum Joomla version required: Joomla 6 only. Joomla 5 sites stay on
+     * 2.0.1, the last release for them. The package's install script checks
+     * the same version first, before any part of the package installs.
      *
      * @since  2.0.0
      */
-    protected string $minimumJoomla = '5.4.0';
+    protected string $minimumJoomla = '6.0.0';
 
     /**
      * The group pairing fills with real members ("Directory member group").
