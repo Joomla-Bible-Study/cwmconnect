@@ -24,7 +24,7 @@ namespace CWM\Component\Cwmconnect\Site\Helper;
  * share one pin that lists them all, or their pins would sit exactly on top of
  * each other.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.1.0
  */
 final class MapMarkers
 {
@@ -33,7 +33,7 @@ final class MapMarkers
      * (about 10 cm).
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.1.0
      */
     private const PRECISION = 6;
 
@@ -47,7 +47,7 @@ final class MapMarkers
      *
      * @return  list<array{lat: float, lng: float, address: string, members: list<array{name: string, household: string, position: string, url: string, photo: string}>}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     public static function build(iterable $items, callable $profileUrl, callable $photoUrl): array
     {
@@ -92,7 +92,7 @@ final class MapMarkers
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     public static function memberCount(array $pins): int
     {
@@ -108,7 +108,7 @@ final class MapMarkers
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     private static function isPlaceable(float $lat, float $lng): bool
     {
@@ -126,7 +126,7 @@ final class MapMarkers
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.1.0
      */
     private static function address(object $item): string
     {
