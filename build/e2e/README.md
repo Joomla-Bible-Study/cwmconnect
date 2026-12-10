@@ -50,6 +50,7 @@ The others:
 | `member_group_e2e.py` | every way of pairing grants the member group, and every way of ending one takes it away | |
 | `custom_fields_e2e.py` | the sync writes mapped custom fields with no one signed in, as a scheduled sync runs | |
 | `map_e2e.py` | the member map opens only with its permission, shows one pin per address, leaves out hidden addresses and hidden members except for leadership, ignores a directory search, and serves Leaflet's files | |
+| `fresh_access_e2e.py` | a fresh install creates the Church Members and Directory Guests groups and the Church Directory level, points Options at them, and keeps registered non-members out | Run it on a site freshly made with `cwm-site-create --package`: an updated site keeps its own access settings. |
 | `lock_e2e.py` | the admin member form keeps a synced member's Planning Center fields | |
 | `probe_member_save.py` | every admin member and household save, and My Profile, saves as a browser sends it | |
 | `photo_thumb_e2e.py` | member photos work on a host without ext-exif | Disable the exif functions in a `.ddev/php` ini and `ddev restart`, or pass `--exif-on`. |
