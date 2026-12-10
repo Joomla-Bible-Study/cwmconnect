@@ -15,10 +15,15 @@ namespace CWM\Component\Cwmconnect\Site\View\Members;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Helper\DbHelper;
+use CWM\Component\Cwmconnect\Site\Helper\MapMarkers;
+use CWM\Component\Cwmconnect\Site\Helper\RouteHelper;
 use CWM\Component\Cwmconnect\Site\Model\MembersModel;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\GenericDataException;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Pagination\Pagination;
+use Joomla\CMS\Router\Route;
 
 /**
  * Phase G: members-only directory list view.
@@ -36,11 +41,44 @@ class HtmlView extends BaseHtmlView
 
     public string $layoutMode = 'grid';
 
+    /**
+     * The permission that opens the member map.
+     *
+     * @var    string
+     * @since  __DEPLOY_VERSION__
+     */
+    public const MAP_PERMISSION = 'cwmconnect.directory.map';
+
+    /**
+     * Whether the viewer may open the member map.
+     *
+     * @var    bool
+     * @since  __DEPLOY_VERSION__
+     */
+    public bool $canViewMap = false;
+
+    /**
+     * The map's pins, for the map layout.
+     *
+     * @var    list<array<string, mixed>>
+     * @since  __DEPLOY_VERSION__
+     */
+    public array $pins = [];
+
     #[\Override]
     public function display($tpl = null): void
     {
         /** @var MembersModel $model */
         $model = $this->getModel();
+
+        $this->canViewMap = $this->getCurrentUser()->authorise(self::MAP_PERMISSION, 'com_cwmconnect');
+
+        if ($this->getLayout() === 'map') {
+            $this->prepareMap($model);
+            parent::display($tpl);
+
+            return;
+        }
 
         $this->items      = $model->getItems() ?: [];
         $this->pagination = $model->getPagination();
@@ -52,5 +90,59 @@ class HtmlView extends BaseHtmlView
         }
 
         parent::display($tpl);
+    }
+
+    /**
+     * Load every member the viewer may see and turn them into the map's pins.
+     *
+     * @param   MembersModel  $model  The members list.
+     *
+     * @return  void
+     *
+     * @throws  \RuntimeException  403 when the viewer lacks the map permission.
+     * @since   __DEPLOY_VERSION__
+     */
+    private function prepareMap(MembersModel $model): void
+    {
+        if (!$this->canViewMap) {
+            throw new \RuntimeException(Text::_('COM_CWMCONNECT_MAP_ACCESS_DENIED'), 403);
+        }
+
+        // populateState() runs lazily and restores the list's page size and
+        // its filters from the session, so a search made on the directory
+        // would otherwise quietly narrow the map. The map shows everyone.
+        $model->getState();
+        $model->setState('list.start', 0);
+        $model->setState('list.limit', 0);
+        $model->setState('filter.search', '');
+        $model->setState('filter.category_id', 0);
+        $model->setState('filter.dirheader_id', 0);
+        $model->setState('filter.household_id', 0);
+
+        $items = $model->getItems() ?: [];
+
+        if (\count($errors = $model->getErrors())) {
+            throw new GenericDataException(implode("\n", $errors), 500);
+        }
+
+        $this->state = $model->getState();
+        $this->pins  = MapMarkers::build(
+            $items,
+            static fn(int $id): string => Route::_(RouteHelper::getMemberRoute($id)),
+            static fn(int $id): string => Route::_(RouteHelper::getPhotoRoute($id, 'thumb')),
+        );
+
+        $settings = new DbHelper()->getKmlSettings();
+        $centre   = [(float) ($settings->lat ?? 0), (float) ($settings->lng ?? 0)];
+
+        $this->getDocument()->addScriptOptions('com_cwmconnect.map', [
+            'pins'        => $this->pins,
+            'centre'      => $centre === [0.0, 0.0] ? null : $centre,
+            'tiles'       => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            'attribution' => '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            'text'        => [
+                'directions' => Text::_('COM_CWMCONNECT_MAP_DIRECTIONS'),
+            ],
+        ]);
     }
 }

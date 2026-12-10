@@ -63,6 +63,13 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
     </form>
 
     <div class="d-flex justify-content-end align-items-end gap-2 mb-3 flex-wrap">
+        <?php if ($this->canViewMap) : ?>
+            <a href="<?php echo Route::_('index.php?option=com_cwmconnect&view=members&layout=map'); ?>"
+               class="btn btn-outline-primary btn-sm"
+               title="<?php echo $this->escape(Text::_('COM_CWMCONNECT_MAP_BUTTON_TITLE')); ?>">
+                <span class="icon-location" aria-hidden="true"></span> <?php echo Text::_('COM_CWMCONNECT_MAP_BUTTON'); ?>
+            </a>
+        <?php endif; ?>
         <a href="<?php echo Route::_('index.php?option=com_cwmconnect&view=members&format=pdf'); ?>"
            class="btn btn-primary btn-sm" target="_blank" rel="noopener"
            title="<?php echo $this->escape(Text::_('COM_CWMCONNECT_PDF_DOWNLOAD_BUTTON_TITLE')); ?>">
