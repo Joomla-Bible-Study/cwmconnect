@@ -68,6 +68,14 @@ class HtmlView extends BaseHtmlView
     public int $hiddenHouseholdCount = 0;
 
     /**
+     * The member's custom fields to show, each with its label and rendered value.
+     *
+     * @var    list<object>
+     * @since  __DEPLOY_VERSION__
+     */
+    public array $extraFields = [];
+
+    /**
      * The "contact this member" enquiry form, or null when disabled / the
      * member has no email to receive it.
      *
@@ -122,7 +130,8 @@ class HtmlView extends BaseHtmlView
             throw new \RuntimeException(Text::_('COM_CWMCONNECT_PROFILE_NOT_FOUND'), 404);
         }
 
-        $this->item = $item;
+        $this->item        = $item;
+        $this->extraFields = $model->getExtraFields($item);
 
         $viewerUserId      = (int) ($this->getCurrentUser()->id ?? 0);
         $viewerHouseholdId = $model->viewerHouseholdId($viewerUserId);

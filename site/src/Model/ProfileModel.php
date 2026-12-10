@@ -17,6 +17,7 @@ use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\MVC\Model\FormModel;
+use Joomla\Component\Fields\Administrator\Helper\FieldsHelper;
 use Joomla\Database\ParameterType;
 
 // phpcs:disable PSR1.Files.SideEffects
@@ -294,5 +295,31 @@ class ProfileModel extends FormModel
             ->bind(':exclude', $excludeId, ParameterType::INTEGER);
 
         return (int) $db->setQuery($query)->loadResult();
+    }
+
+    /**
+     * The member's custom fields that have a value, rendered for the page.
+     *
+     * Core's field list keeps to the viewer's access levels, so a field set to
+     * a level the viewer lacks is left out. A member who hid their other
+     * details from this viewer shows none; leadership, who see everything,
+     * are never shown a member as hidden.
+     *
+     * @param   object  $item  The member, after DirectoryPrivacy has applied their choices.
+     *
+     * @return  list<object>  Fields, each with its `label` and rendered `value`.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function getExtraFields(object $item): array
+    {
+        if (\in_array('extras', (array) ($item->hidden_details ?? []), true)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            FieldsHelper::getFields('com_cwmconnect.member', $item, true),
+            static fn(object $field): bool => trim(strip_tags((string) ($field->value ?? ''))) !== '',
+        ));
     }
 }

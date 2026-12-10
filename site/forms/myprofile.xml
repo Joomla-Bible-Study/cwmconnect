@@ -134,6 +134,7 @@
 			<option value="birthdate">COM_CWMCONNECT_DETAIL_BIRTHDATE</option>
 			<option value="anniversary">COM_CWMCONNECT_DETAIL_ANNIVERSARY</option>
 			<option value="photo">COM_CWMCONNECT_DETAIL_PHOTO</option>
+			<option value="extras">COM_CWMCONNECT_DETAIL_EXTRAS</option>
 		</field>
 
 		<field name="sortname1"

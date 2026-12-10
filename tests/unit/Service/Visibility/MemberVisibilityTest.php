@@ -99,4 +99,23 @@ final class MemberVisibilityTest extends TestCase
         self::assertFalse($unlinked->seesAllOf($member));
         self::assertFalse(new DirectoryViewer(householdIds: [0])->seesAllOf($loner), 'No household is nobody\'s household.');
     }
+
+    #[Test]
+    public function otherDetailsAreAChoiceOfTheirOwn(): void
+    {
+        self::assertSame('email,extras', MemberVisibility::encode('extras, email'));
+        self::assertSame([], MemberVisibility::sharedHidden(['extras']), 'Hiding other details hides only the member\'s own.');
+    }
+
+    #[Test]
+    public function hidingOtherDetailsBlanksNoColumnButIsRecorded(): void
+    {
+        $member = (object) ['email_to' => 'a@example.com', 'image' => 'a.jpg', 'hidden_fields' => 'extras'];
+
+        MemberVisibility::scrub($member, MemberVisibility::hiddenFor($member));
+
+        self::assertSame('a@example.com', $member->email_to);
+        self::assertSame('a.jpg', $member->image);
+        self::assertSame(['extras'], $member->hidden_details);
+    }
 }
