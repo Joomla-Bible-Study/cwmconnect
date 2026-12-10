@@ -11,6 +11,7 @@
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Site\Helper\HouseholdGroups;
 use CWM\Component\Cwmconnect\Site\Helper\Layout;
 use Joomla\CMS\Factory;
 use Joomla\CMS\HTML\HTMLHelper;
@@ -21,6 +22,10 @@ use Joomla\CMS\Router\Route;
 
 $search      = (string) $this->state->get('filter.search', '');
 $layoutMode  = $this->layoutMode === 'table' ? 'table' : 'grid';
+$groups      = HouseholdGroups::group($this->items);
+$groupTitle  = static fn(array $group): string => $group['id'] === 0
+    ? Text::_('COM_CWMCONNECT_MEMBERS_NO_HOUSEHOLD')
+    : ($group['name'] !== '' ? $group['name'] : Text::_('COM_CWMCONNECT_MEMBERS_HOUSEHOLD_UNNAMED'));
 $gridActive  = $layoutMode === 'grid' ? ' active' : '';
 $tableActive = $layoutMode === 'table' ? ' active' : '';
 
@@ -97,17 +102,20 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
             'message' => Text::_('COM_CWMCONNECT_MEMBERS_EMPTY'),
         ]); ?>
     <?php elseif ($layoutMode === 'grid') : ?>
-        <div class="cwmconnect-photo-grid">
-            <?php foreach ($this->items as $item) : ?>
-                <?php echo Layout::render('membercard', [
-                    'id'         => (int) $item->id,
-                    'name'       => trim(($item->name ?: '') ?: ($item->lname ?: '')),
-                    'hasPhoto'   => (string) ($item->image ?? '') !== '',
-                    'profileUrl' => $profileLink((int) $item->id),
-                    'household'  => (string) ($item->household_name ?? ''),
-                ]); ?>
-            <?php endforeach; ?>
-        </div>
+        <?php foreach ($groups as $group) : ?>
+            <h2 class="h5 mt-4 mb-3 cwmconnect-household-heading"><?php echo $this->escape($groupTitle($group)); ?></h2>
+            <div class="cwmconnect-photo-grid">
+                <?php foreach ($group['members'] as $item) : ?>
+                    <?php echo Layout::render('membercard', [
+                        'id'         => (int) $item->id,
+                        'name'       => trim(($item->name ?: '') ?: ($item->lname ?: '')),
+                        'hasPhoto'   => (string) ($item->image ?? '') !== '',
+                        'profileUrl' => $profileLink((int) $item->id),
+                        'household'  => '',
+                    ]); ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endforeach; ?>
     <?php else : ?>
         <table class="table table-striped">
             <caption class="visually-hidden"><?php echo Text::_('COM_CWMCONNECT_MEMBERS_TABLE_CAPTION'); ?></caption>
@@ -119,8 +127,12 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
                     <th scope="col" class="d-none d-lg-table-cell"><?php echo Text::_('COM_CWMCONNECT_MEMBERS_TABLE_CONTACT'); ?></th>
                 </tr>
             </thead>
+            <?php foreach ($groups as $group) : ?>
             <tbody>
-            <?php foreach ($this->items as $item) :
+                <tr class="cwmconnect-household-heading">
+                    <th scope="rowgroup" colspan="4" class="table-active"><?php echo $this->escape($groupTitle($group)); ?></th>
+                </tr>
+            <?php foreach ($group['members'] as $item) :
                 $profileUrl = $profileLink((int) $item->id);
                 ?>
                 <tr>
@@ -139,6 +151,7 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
                 </tr>
             <?php endforeach; ?>
             </tbody>
+            <?php endforeach; ?>
         </table>
     <?php endif; ?>
 
