@@ -22,6 +22,26 @@
 <changelogs>
 
     <!-- ============================================================ -->
+    <!-- 2.1.0                                                        -->
+    <!-- ============================================================ -->
+    <changelog>
+        <element>pkg_cwmconnect</element>
+        <type>package</type>
+        <version>2.1.0</version>
+        <date>2026-12-10</date>
+        <security>
+            <item>Profile addresses carry only the member's number. With Joomla's Strict Routing on, a visitor who wasn't logged in could read members' names, children's included, from the address Joomla redirected them to before the directory asked them to log in.</item>
+        </security>
+        <addition>
+            <item>A member map: one pin per address, following the directory's privacy rules, for groups given the new "View the member map" permission. Pins need members' addresses to be geocoded.</item>
+            <item>A new install limits the directory to church members. It creates the Church Members and Directory Guests groups and a Church Directory view level, and points Options at them. Updates change nothing.</item>
+        </addition>
+        <remove>
+            <item>Joomla 5 support. Joomla 5 sites stay on 2.0.1, and the installer refuses Joomla 5 before anything installs.</item>
+        </remove>
+    </changelog>
+
+    <!-- ============================================================ -->
     <!-- 2.0.1                                                        -->
     <!-- ============================================================ -->
     <changelog>
