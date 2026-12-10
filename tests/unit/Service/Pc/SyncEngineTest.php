@@ -181,15 +181,15 @@ final class SyncEngineTest extends TestCase
     }
 
     #[Test]
-    public function householdMatesOfMembersAreImported(): void
+    public function childrenOfMembersAreImported(): void
     {
         // P1 is a Member in household H; P2 a "Regular Attender" child in the
         // same household H; P3 a Visitor in household X. With statuses=Member,
-        // P1 qualifies directly, P2 via the shared household, P3 is excluded.
+        // P1 qualifies directly, P2 as a child of the household, P3 is excluded.
         $client = $this->fakeClient([
             $this->pcPage([
                 $this->pcPerson(1, 'Parent', 'Member', 'H'),
-                $this->pcPerson(2, 'Child', 'Regular Attender', 'H'),
+                $this->pcPerson(2, 'Child', 'Regular Attender', 'H', child: true),
                 $this->pcPerson(3, 'Guest', 'Visitor', 'X'),
             ], null),
         ]);
@@ -199,6 +199,25 @@ final class SyncEngineTest extends TestCase
 
         self::assertSame(2, $report->seen);
         self::assertSame([1, 2], $repo->capturedSeenIds);
+    }
+
+    #[Test]
+    public function aNonMemberAdultInAMembersHouseholdIsLeftOut(): void
+    {
+        // P2 is a Visitor spouse in the Member's household: an adult must
+        // qualify by their own status, so only the Member is imported.
+        $client = $this->fakeClient([
+            $this->pcPage([
+                $this->pcPerson(1, 'Member', 'Member', 'H'),
+                $this->pcPerson(2, 'Spouse', 'Visitor', 'H'),
+            ], null),
+        ]);
+
+        $repo   = $this->fakeRepo(outcome: UpsertOutcome::Added);
+        $report = new SyncEngine($client, $repo, new PersonMapper())->run(['Member']);
+
+        self::assertSame(1, $report->seen);
+        self::assertSame([1], $repo->capturedSeenIds);
     }
 
     #[Test]
@@ -349,7 +368,7 @@ final class SyncEngineTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function pcPerson(int $id, string $firstName, string $membership = 'Member', ?string $householdId = null): array
+    private function pcPerson(int $id, string $firstName, string $membership = 'Member', ?string $householdId = null, bool $child = false): array
     {
         $relationships = [];
 
@@ -360,7 +379,7 @@ final class SyncEngineTest extends TestCase
         return [
             'type'          => 'Person',
             'id'            => (string) $id,
-            'attributes'    => ['first_name' => $firstName, 'last_name' => 'Test', 'membership' => $membership],
+            'attributes'    => ['first_name' => $firstName, 'last_name' => 'Test', 'membership' => $membership, 'child' => $child],
             'relationships' => $relationships,
         ];
     }
