@@ -70,6 +70,7 @@ abstract class RouteHelper
      * `srcset` value offering the thumb (300w) and medium (600w) web variants
      * so the browser picks the right resolution; the proxy serves WebP or JPEG
      * per the request's Accept header. Pair with a `sizes` attribute.
+     * The URLs are not HTML-escaped; escape the whole value once.
      *
      * @param   int  $memberId
      *
@@ -79,8 +80,8 @@ abstract class RouteHelper
      */
     public static function getPhotoSrcset(int $memberId): string
     {
-        return \Joomla\CMS\Router\Route::_(self::getPhotoRoute($memberId, 'thumb')) . ' 300w, '
-            . \Joomla\CMS\Router\Route::_(self::getPhotoRoute($memberId, 'medium')) . ' 600w';
+        return \Joomla\CMS\Router\Route::_(self::getPhotoRoute($memberId, 'thumb'), false) . ' 300w, '
+            . \Joomla\CMS\Router\Route::_(self::getPhotoRoute($memberId, 'medium'), false) . ' 600w';
     }
 
     /**
@@ -102,6 +103,7 @@ abstract class RouteHelper
 
     /**
      * `srcset` for a household family photo (thumb 300w / medium 600w).
+     * The URLs are not HTML-escaped; escape the whole value once.
      *
      * @param   int  $funitId  Family-unit id.
      *
@@ -111,7 +113,7 @@ abstract class RouteHelper
      */
     public static function getHouseholdPhotoSrcset(int $funitId): string
     {
-        return \Joomla\CMS\Router\Route::_(self::getHouseholdPhotoRoute($funitId, 'thumb')) . ' 300w, '
-            . \Joomla\CMS\Router\Route::_(self::getHouseholdPhotoRoute($funitId, 'medium')) . ' 600w';
+        return \Joomla\CMS\Router\Route::_(self::getHouseholdPhotoRoute($funitId, 'thumb'), false) . ' 300w, '
+            . \Joomla\CMS\Router\Route::_(self::getHouseholdPhotoRoute($funitId, 'medium'), false) . ' 600w';
     }
 }

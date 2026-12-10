@@ -11,6 +11,7 @@
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Site\Helper\DirectoryCards;
 use CWM\Component\Cwmconnect\Site\Helper\HouseholdGroups;
 use CWM\Component\Cwmconnect\Site\Helper\Layout;
 use Joomla\CMS\Factory;
@@ -96,7 +97,47 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
         </form>
     </div>
 
-    <?php if ($this->items === []) : ?>
+    <?php if ($this->cardsMode) :
+        $householdCards = array_filter($this->cards, static fn(array $card): bool => $card['type'] === 'household');
+        $personCards    = array_filter($this->cards, static fn(array $card): bool => $card['type'] === 'member');
+        ?>
+        <p class="small text-body-secondary cwmconnect-cards-hint"><?php echo Text::_('COM_CWMCONNECT_MEMBERS_CARDS_HINT'); ?></p>
+        <?php if ($this->cards === []) : ?>
+            <?php echo Layout::render('emptystate', [
+                'icon'    => 'icon-users',
+                'message' => Text::_('COM_CWMCONNECT_MEMBERS_EMPTY'),
+            ]); ?>
+        <?php endif; ?>
+        <?php if ($householdCards !== []) : ?>
+            <div class="cwmconnect-photo-grid cwmconnect-household-cards">
+                <?php foreach ($householdCards as $card) : ?>
+                    <?php echo Layout::render('householdcard', [
+                        'id'       => (int) $card['id'],
+                        'name'     => $card['name'] !== '' ? $card['name'] : Text::_('COM_CWMCONNECT_MEMBERS_HOUSEHOLD_UNNAMED'),
+                        'hasPhoto' => $card['image'] !== '',
+                        'names'    => $card['names'],
+                        'url'      => Route::_('index.php?option=com_cwmconnect&view=household&id=' . (int) $card['id']),
+                    ]); ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        <?php if ($personCards !== []) : ?>
+            <h2 class="h5 mt-4 mb-3 cwmconnect-household-heading"><?php echo Text::_('COM_CWMCONNECT_MEMBERS_NO_HOUSEHOLD'); ?></h2>
+            <div class="cwmconnect-photo-grid">
+                <?php foreach ($personCards as $card) :
+                    $item = $card['member'];
+                    ?>
+                    <?php echo Layout::render('membercard', [
+                        'id'         => (int) $item->id,
+                        'name'       => DirectoryCards::name($item),
+                        'hasPhoto'   => (string) ($item->image ?? '') !== '',
+                        'profileUrl' => $profileLink((int) $item->id),
+                        'household'  => '',
+                    ]); ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    <?php elseif ($this->items === []) : ?>
         <?php echo Layout::render('emptystate', [
             'icon'    => 'icon-users',
             'message' => Text::_('COM_CWMCONNECT_MEMBERS_EMPTY'),

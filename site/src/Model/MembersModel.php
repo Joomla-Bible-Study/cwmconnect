@@ -17,6 +17,7 @@ namespace CWM\Component\Cwmconnect\Site\Model;
 
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
+use CWM\Component\Cwmconnect\Site\Helper\DirectoryCards;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\ListModel;
@@ -138,6 +139,50 @@ class MembersModel extends ListModel
         return $this->cache[$store] = $items;
     }
 
+    /**
+     * The directory as cards: one per household, then one per person in no
+     * household, for every member the viewer may see.
+     *
+     * The list's search and filters apply, but not its page: the cards are
+     * paged by card. A household's photo is left out where the households page
+     * leaves it out.
+     *
+     * @return  list<array<string, mixed>>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function getDirectoryCards(): array
+    {
+        // populateState() runs lazily, and the query reads the state.
+        $this->getState();
+
+        $db      = $this->getDatabase();
+        $privacy = new DirectoryPrivacy($db);
+        $rows    = $db->setQuery($this->getListQuery())->loadObjectList() ?: [];
+        $cards   = [];
+
+        if ($rows !== []) {
+            $privacy->apply($rows, $this->getViewer());
+            $cards = DirectoryCards::build($rows);
+        }
+
+        $households = array_column(array_filter($cards, static fn(array $card): bool => $card['type'] === 'household'), 'id');
+
+        if ($households !== []) {
+            $hidden = $privacy->hiddenHouseholdPhotos($households, $this->getViewer());
+
+            foreach ($cards as &$card) {
+                if ($card['type'] === 'household' && \in_array($card['id'], $hidden, true)) {
+                    $card['image'] = '';
+                }
+            }
+
+            unset($card);
+        }
+
+        return $cards;
+    }
+
     protected function getListQuery(): QueryInterface
     {
         $db    = $this->getDatabase();
@@ -181,16 +226,20 @@ class MembersModel extends ListModel
             $db->quoteName('a.anniversary'),
             $db->quoteName('a.hidden_fields'),
             $db->quoteName('a.display_in_directory'),
+            $db->quoteName('a.pc_person_id'),
         ])
         ->select($db->quoteName('c.title', 'category_title'))
         ->select($db->quoteName('c.params', 'category_params'))
         ->select($db->quoteName('d.name', 'dirheader_name'))
         ->select($db->quoteName('fu.name', 'household_name'))
             ->select($db->quoteName('fu.id', 'household_id'))
+            ->select($db->quoteName('fu.image', 'household_image'))
+            ->select($db->quoteName('fu.pc_primary_contact_id', 'household_primary_contact_id'))
         ->from($db->quoteName('#__cwmconnect_details', 'a'))
         ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
         ->join('LEFT', $db->quoteName('#__cwmconnect_dirheader', 'd') . ' ON d.id = a.kmlid')
-        ->join('LEFT', $db->quoteName('#__cwmconnect_familyunit', 'fu') . ' ON fu.id = a.funitid')
+        // An unpublished household has no page, so its members count as in none.
+        ->join('LEFT', $db->quoteName('#__cwmconnect_familyunit', 'fu') . ' ON fu.id = a.funitid AND fu.published = 1')
         ->where($db->quoteName('a.published') . ' = 1')
         // Minors appear under their family unit, not as their own listing.
         ->where($db->quoteName('a.is_child') . ' = 0');

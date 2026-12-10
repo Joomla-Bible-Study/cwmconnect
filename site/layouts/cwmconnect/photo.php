@@ -62,8 +62,10 @@ $srcset = $type === 'household'
     ? RouteHelper::getHouseholdPhotoSrcset($id)
     : RouteHelper::getPhotoSrcset($id);
 
-$src     = Route::_($route($id, $size));
-$fullUrl = Route::_($route($id));
+// Unescaped here and escaped once below: Route::_() escapes '&' by default,
+// and escaping that again sends the browser to '&amp;id=', which has no id.
+$src     = Route::_($route($id, $size), false);
+$fullUrl = Route::_($route($id), false);
 
 $img = '<img src="' . htmlspecialchars($src, ENT_QUOTES) . '"'
     . ' srcset="' . htmlspecialchars($srcset, ENT_QUOTES) . '"'
