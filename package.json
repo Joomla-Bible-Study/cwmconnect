@@ -29,6 +29,8 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
-    "@fancyapps/ui": "^6.1.14"
+    "@fancyapps/ui": "^6.1.14",
+    "leaflet": "^1.9.4",
+    "leaflet.markercluster": "^1.5.3"
   }
 }
