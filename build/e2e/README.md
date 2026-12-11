@@ -43,6 +43,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `directory_groups_e2e.py` | the directory lists each household under its own heading, households in name order and their members by name, then everyone in no household, in the grid and the table |
 | `household_page_e2e.py` | a household's page lists its head first, then the other adults, then the children, oldest first; other members see only the adults and a count, without an address any member hid; leadership sees everyone; a household with no adult others may see is not found |
 | `directory_cards_e2e.py` | with nothing searched, the directory grid shows a card per household (opening its page by number, naming its adults head first, never a child or a hidden adult to others, no photo when a member hid theirs), then a card per person in no household; a search lists people again |
+| `map_e2e.py` | the member map opens only with its permission, shows one pin per address, leaves out hidden addresses and hidden members except for leadership, ignores a directory search, hands its script pin photo and profile addresses unescaped, and serves Leaflet's files |
 | `profile_urls_e2e.py` | a profile URL never names its member: with Strict Routing on, a guest who asks for a profile by number is redirected to an address with only the number, then to the login page, and an older link that ends in the member's name still opens the profile |
 | `pc_fields_e2e.py` | the Planning Center field picker lists the fields that hold member data, picks the Joomla field with the same name, makes text, text area and yes/no fields and maps them, and refuses a bad choice whole; Planning Center is faked by a file the site serves to itself |
 | `profile_fields_e2e.py` | a profile shows the member's custom fields to viewers their access level reaches; a member's "Other details" choice hides them from the membership but not from leadership |
@@ -54,7 +55,6 @@ The others:
 | `e2e_pairing.py` | an account is paired to its member only with proof of the email: registration, activation, profile edits, password reset, admin saves and privacy requests | |
 | `member_group_e2e.py` | every way of pairing grants the member group, and every way of ending one takes it away | |
 | `custom_fields_e2e.py` | the sync writes mapped custom fields with no one signed in, as a scheduled sync runs | |
-| `map_e2e.py` | the member map opens only with its permission, shows one pin per address, leaves out hidden addresses and hidden members except for leadership, ignores a directory search, and serves Leaflet's files | |
 | `fresh_access_e2e.py` | a fresh install creates the Church Members and Directory Guests groups and the Church Directory level, points Options at them, and keeps registered non-members out | Run it on a site freshly made with `cwm-site-create --package`: an updated site keeps its own access settings. |
 | `lock_e2e.py` | the admin member form keeps a synced member's Planning Center fields | |
 | `probe_member_save.py` | every admin member and household save, and My Profile, saves as a browser sends it | |
