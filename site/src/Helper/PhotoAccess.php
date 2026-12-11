@@ -265,7 +265,7 @@ final class PhotoAccess
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private static function householdVariant(string $base, string $stem, string $size, bool $acceptsWebp): ?string
     {
@@ -294,7 +294,7 @@ final class PhotoAccess
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private static function householdOriginal(string $image, string $base): ?string
     {

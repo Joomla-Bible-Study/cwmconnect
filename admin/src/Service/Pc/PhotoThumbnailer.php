@@ -89,7 +89,7 @@ final class PhotoThumbnailer
      *                               scaled up (default). False keeps it at its own
      *                               size, still cropped to the target's shape, so
      *                               the browser scales one copy instead of an
-     *                               enlarged, blurrier file. Since __DEPLOY_VERSION__.
+     *                               enlarged, blurrier file. Since 2.2.0.
      *
      * @return  bool
      *

@@ -25,7 +25,7 @@ namespace CWM\Component\Cwmconnect\Site\Helper;
  * first, and so do the children. Anyone with no birthdate comes after those
  * with one, by name.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 final class HouseholdOrder
 {
@@ -37,7 +37,7 @@ final class HouseholdOrder
      *
      * @return  list<object>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function sort(array $members, ?int $primaryContactId): array
     {
@@ -57,7 +57,7 @@ final class HouseholdOrder
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private static function rank(object $member, ?int $primaryContactId): int
     {
@@ -75,7 +75,7 @@ final class HouseholdOrder
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private static function birthKey(object $member): string
     {

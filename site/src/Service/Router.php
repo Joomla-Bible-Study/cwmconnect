@@ -121,7 +121,7 @@ class Router extends RouterView
      *
      * @return  array<int, string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getHouseholdSegment(int|string $id, array $query): array
     {
@@ -138,7 +138,7 @@ class Router extends RouterView
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getHouseholdId(string $segment, array $query): int
     {

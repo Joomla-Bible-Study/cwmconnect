@@ -149,7 +149,7 @@ class MembersModel extends ListModel
      *
      * @return  list<array<string, mixed>>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getDirectoryCards(): array
     {

@@ -70,7 +70,7 @@ class HtmlView extends BaseHtmlView
      * when nothing narrows the list: a search or a filter lists people.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     public bool $cardsMode = false;
 
@@ -78,7 +78,7 @@ class HtmlView extends BaseHtmlView
      * This page's cards, when the grid shows household cards.
      *
      * @var    list<array<string, mixed>>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     public array $cards = [];
 
@@ -128,7 +128,7 @@ class HtmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function prepareCards(MembersModel $model): void
     {

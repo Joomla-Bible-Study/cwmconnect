@@ -25,7 +25,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * aside: "Spiritual gifts" matches "Spiritual Gifts:" and the field named
  * "spiritual-gifts". Nothing looser, so a suggestion never surprises anyone.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 final class PcFieldPlanner
 {
@@ -45,7 +45,7 @@ final class PcFieldPlanner
      *
      * @return  list<array{definition: array{id: int, slug: string, name: string, data_type: string, tab: string}, joomlaType: string, mappedTo: int|null, suggestion: int|null, reservedFor: string|null}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function plan(array $definitions, array $fields, array $mapped, array $reserved): array
     {
@@ -91,7 +91,7 @@ final class PcFieldPlanner
      *
      * @return  list<array{id: int, title: string, name: string, type: string}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function freeFields(array $fields, array $mapped): array
     {
@@ -107,7 +107,7 @@ final class PcFieldPlanner
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function normalise(string $name): string
     {
@@ -124,7 +124,7 @@ final class PcFieldPlanner
      *
      * @return  int|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private static function match(array $definition, array $fields, array $taken): ?int
     {

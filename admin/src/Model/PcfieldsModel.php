@@ -32,7 +32,7 @@ use Joomla\CMS\MVC\Model\BaseDatabaseModel;
  * a new Joomla field made for a Planning Center field, or an existing one,
  * mapped so the sync fills it in.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 class PcfieldsModel extends BaseDatabaseModel
 {
@@ -41,7 +41,7 @@ class PcfieldsModel extends BaseDatabaseModel
      * with the label the Options screen gives it.
      *
      * @var    array<string, string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     private const array RESERVED = [
         'pc_field_board'          => 'COM_CWMCONNECT_FIELD_PC_FIELD_BOARD_LABEL',
@@ -54,7 +54,7 @@ class PcfieldsModel extends BaseDatabaseModel
      * Planning Center's fields, fetched once per request.
      *
      * @var    list<array{id: int, slug: string, name: string, data_type: string, tab: string}>|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     private ?array $definitions = null;
 
@@ -62,7 +62,7 @@ class PcfieldsModel extends BaseDatabaseModel
      * Why Planning Center's fields couldn't be read, when they couldn't.
      *
      * @var    string|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     private ?string $fetchError = null;
 
@@ -73,7 +73,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  list<array{definition: array{id: int, slug: string, name: string, data_type: string, tab: string}, joomlaType: string, mappedTo: int|null, suggestion: int|null, reservedFor: string|null}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getPlan(): array
     {
@@ -93,7 +93,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getFetchError(): ?string
     {
@@ -105,7 +105,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  list<array{id: int, title: string, name: string, type: string}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getFreeFields(): array
     {
@@ -118,7 +118,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  array<int, string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getFieldTitles(): array
     {
@@ -155,7 +155,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @throws  \Throwable  When Planning Center can't be read.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function saveChoices(array $choices): array
     {
@@ -255,7 +255,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @throws  \Throwable  When Planning Center isn't set up or can't be read.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function definitions(): array
     {
@@ -269,7 +269,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  list<array{id: int, title: string, name: string, type: string}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function joomlaFields(): array
     {
@@ -294,7 +294,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  array<int, int>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function mapped(): array
     {
@@ -317,7 +317,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  array<string, string>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function reserved(): array
     {
@@ -346,7 +346,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @throws  \RuntimeException  When com_fields refuses the field.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function createField(array $definition, int $access): int
     {
@@ -375,7 +375,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @throws  \RuntimeException  When the mapping can't be saved.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function map(array $definition, int $fieldId): void
     {
@@ -400,7 +400,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function removeField(int $fieldId): void
     {
@@ -422,7 +422,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  AdminModel
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function fieldModel(): AdminModel
     {
@@ -442,7 +442,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function reason(object $subject): string
     {
@@ -464,7 +464,7 @@ class PcfieldsModel extends BaseDatabaseModel
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function describe(\Throwable $e): string
     {

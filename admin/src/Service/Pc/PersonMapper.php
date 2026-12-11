@@ -414,7 +414,7 @@ final class PersonMapper
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function isChild(array $personData): bool
     {

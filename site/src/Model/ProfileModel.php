@@ -309,7 +309,7 @@ class ProfileModel extends FormModel
      *
      * @return  list<object>  Fields, each with its `label` and rendered `value`.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getExtraFields(object $item): array
     {

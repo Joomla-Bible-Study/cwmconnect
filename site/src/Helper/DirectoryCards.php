@@ -26,7 +26,7 @@ namespace CWM\Component\Cwmconnect\Site\Helper;
  * household with no family photo shows those instead. Children are never on
  * that list.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 final class DirectoryCards
 {
@@ -34,7 +34,7 @@ final class DirectoryCards
      * The most adults' photos a household card shows in place of a family photo.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     public const MOSAIC = 4;
 
@@ -50,7 +50,7 @@ final class DirectoryCards
      *
      * @return  list<array{type: 'household', id: int, name: string, image: string, names: list<string>, photos: array<int, string>}|array{type: 'member', member: object}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function build(iterable $members): array
     {
@@ -98,7 +98,7 @@ final class DirectoryCards
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function name(object $member): string
     {

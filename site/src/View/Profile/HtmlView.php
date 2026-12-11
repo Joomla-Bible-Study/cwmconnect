@@ -71,7 +71,7 @@ class HtmlView extends BaseHtmlView
      * The member's custom fields to show, each with its label and rendered value.
      *
      * @var    list<object>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     public array $extraFields = [];
 
