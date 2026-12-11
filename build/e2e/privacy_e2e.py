@@ -159,7 +159,7 @@ check('their photos are gone, by either name', files_of(PC) == [], str(files_of(
 check("a neighbour's photos stay", files_of(NEIGHBOUR) == sorted(neighbour_files()), str(files_of(NEIGHBOUR)))
 if user_id('probe-local') is None:
     admin_save_user(admin, 0, name='probe-local', username='probe-local', email='probe-local@example.com', password=PW, password2=PW)
-_, _, body = site_login('probe-local', PW).get(SITE + '/index.php?option=com_cwmconnect&view=members&limit=0')
+_, _, body = site_login('probe-local', PW).get(SITE + '/index.php?option=com_cwmconnect&view=members&per_page=0')
 check('the directory does not list the row', 'removed-pc' not in body and '>Removed<' not in body)
 
 if use_finder:

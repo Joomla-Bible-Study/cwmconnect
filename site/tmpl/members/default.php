@@ -12,6 +12,7 @@
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Site\Helper\DirectoryCards;
+use CWM\Component\Cwmconnect\Site\Helper\DirectoryPageSize;
 use CWM\Component\Cwmconnect\Site\Helper\HouseholdGroups;
 use CWM\Component\Cwmconnect\Site\Helper\Layout;
 use Joomla\CMS\Factory;
@@ -22,6 +23,7 @@ use Joomla\CMS\Router\Route;
 /** @var \CWM\Component\Cwmconnect\Site\View\Members\HtmlView $this */
 
 $search      = (string) $this->state->get('filter.search', '');
+$perPage     = (int) $this->state->get('list.limit', DirectoryPageSize::DEFAULT);
 $layoutMode  = $this->layoutMode === 'table' ? 'table' : 'grid';
 $groups      = HouseholdGroups::group($this->items);
 $groupTitle  = static fn(array $group): string => $group['id'] === 0
@@ -41,8 +43,10 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
     <form action="<?php echo Route::_('index.php?option=com_cwmconnect&view=members'); ?>" method="get" class="row g-2 align-items-end mb-3">
         <input type="hidden" name="option" value="com_cwmconnect">
         <input type="hidden" name="view" value="members">
+        <?php // A new search or page size starts again from the first page.?>
+        <input type="hidden" name="limitstart" value="0">
 
-        <div class="col-md-6">
+        <div class="col-md-5">
             <label for="filter_search" class="form-label"><?php echo Text::_('COM_CWMCONNECT_MEMBERS_FILTER_SEARCH_LABEL'); ?></label>
             <input type="search" name="filter_search" id="filter_search" class="form-control"
                    value="<?php echo $this->escape($search); ?>"
@@ -61,7 +65,18 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
             </div>
         </div>
 
-        <div class="col-md-3 text-end">
+        <div class="col-6 col-md-2">
+            <label for="per_page" class="form-label"><?php echo Text::_('COM_CWMCONNECT_MEMBERS_PER_PAGE_LABEL'); ?></label>
+            <select name="per_page" id="per_page" class="form-select" onchange="this.form.submit()">
+                <?php foreach (DirectoryPageSize::CHOICES as $size) : ?>
+                    <option value="<?php echo $size; ?>"<?php echo $size === $perPage ? ' selected' : ''; ?>>
+                        <?php echo $size === 0 ? Text::_('JALL') : $size; ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <div class="col-6 col-md-2 text-end">
             <button type="submit" class="btn btn-primary">
                 <span class="icon-search" aria-hidden="true"></span> <?php echo Text::_('JSEARCH_FILTER_SUBMIT'); ?>
             </button>
