@@ -41,6 +41,19 @@
 			<option value="lname">COM_CWMCONNECT_FIELD_VALUE_LAST_NAME</option>
 			<option value="ordering">COM_CWMCONNECT_FIELD_VALUE_ORDERING</option>
 		</field>
+		<field name="directory_per_page"
+		       type="list"
+		       label="COM_CWMCONNECT_FIELD_DIRECTORY_PER_PAGE_LABEL"
+		       description="COM_CWMCONNECT_FIELD_DIRECTORY_PER_PAGE_DESC"
+		       validate="options"
+		       default="24"
+		>
+			<option value="12">12</option>
+			<option value="24">24</option>
+			<option value="48">48</option>
+			<option value="96">96</option>
+			<option value="0">JALL</option>
+		</field>
 		<field name="kml_feed_inactivity_days"
 		       type="number"
 		       default="90"

@@ -11,7 +11,9 @@ the grid shows a card per household, then a card per person in no household:
   photos instead, head first, never a child's nor one an adult hid;
 - the members of an unpublished household get cards of their own;
 - people in no household come after the households, each opening their profile;
-- a search lists people again, and a page number past the end shows the last.
+- a search lists people again, and a page number past the end shows the last;
+- a page shows 24 cards unless the visitor picks another size, kept as they
+  move between pages, and a size that isn't a choice falls back to 24.
 
 The member view level is set to Registered for the run and put back after.
 Usage: directory_cards_e2e.py <site-id>
@@ -59,7 +61,7 @@ def member(alias, name, funit, pc, child=0, display=1, hidden='', image=''):
                    f"UTC_TIMESTAMP()); SELECT LAST_INSERT_ID();")[0][0])
 
 
-def directory(c, query='filter_search=&layout_mode=grid&limit=0&limitstart=0'):
+def directory(c, query='filter_search=&layout_mode=grid&per_page=0&limitstart=0'):
     _, status, body = c.get(SITE + '/index.php?option=com_cwmconnect&view=members&' + query)
     return status, html.unescape(body)
 
@@ -142,6 +144,9 @@ try:
     gone = household('dc-e2e-gone', 'Gonewell household', published=0)
     member('dc-e2e-gus', 'Gus Gonewell', gone, 992107)
     solo = member('dc-e2e-sol', 'Sol Cardwell', 0, 992108)
+    # Enough people for more than one page of 24.
+    for i in range(30):
+        member(f'dc-e2e-page-{i:02d}', f'Page Person {i:02d}', 0, 993000 + i)
 
     print(f'== {SITE_ID}: a member, with nothing searched')
     viewer = site_login(USER, PW)
@@ -186,9 +191,31 @@ try:
     status, body = directory(viewer, 'filter_search=Cardwell&layout_mode=grid')
     check('a search lists people, not household cards', status == 200 and HINT not in body and 'cwmconnect-household-card' not in body
           and 'Amy Cardwell' in body)
-    status, body = directory(viewer, 'filter_search=&layout_mode=grid&limit=5&limitstart=100000')
+    status, body = directory(viewer, 'filter_search=&layout_mode=grid&per_page=12&limitstart=100000')
     check('clearing the search brings the cards back, and a page past the end shows the last page',
-          status == 200 and HINT in body and len(re.findall(r'cwm-member-card', body)) > 0)
+          status == 200 and HINT in body and 0 < len(re.findall(r'cwm-member-card', body)) <= 12)
+
+    print(f'== {SITE_ID}: how many to a page')
+    total = len(re.findall(r'cwm-member-card', directory(viewer)[1]))
+    fresh = site_login(USER, PW)
+    status, body = directory(fresh, 'filter_search=&layout_mode=grid')
+    cards = len(re.findall(r'cwm-member-card', body))
+    check('a page shows 24 cards to start with', total > 24 and cards == 24, f'{cards} of {total}')
+    check('the page offers 12, 24, 48, 96 or all, with 24 picked',
+          re.search(r'<select name="per_page"[^>]*>.*?</select>', body, re.S) is not None
+          and re.findall(r'<option value="(\d+)"', re.search(r'<select name="per_page"[^>]*>(.*?)</select>', body, re.S).group(1)) == ['12', '24', '48', '96', '0']
+          and re.search(r'<option value="24" selected', body) is not None)
+    check('and links to the next page', re.search(r'[?&](?:limit)?start=24\b', body) is not None,
+          str(re.findall(r'href="([^"]*start[^"]*)"', body)[:4]))
+    _, body = directory(fresh, 'per_page=12&limitstart=0')
+    check('picking 12 shows 12', len(re.findall(r'cwm-member-card', body)) == 12)
+    _, body = directory(fresh, 'limitstart=12')
+    check('and the next page keeps 12', len(re.findall(r'cwm-member-card', body)) == min(12, total - 12)
+          and re.search(r'<option value="12" selected', body) is not None)
+    _, body = directory(fresh, 'per_page=0&limitstart=0')
+    check('picking all shows every card', len(re.findall(r'cwm-member-card', body)) == total)
+    _, body = directory(fresh, 'per_page=5&limitstart=0')
+    check("a size that isn't a choice shows 24", len(re.findall(r'cwm-member-card', body)) == 24)
 finally:
     cleanup()
     if level == '<none>':

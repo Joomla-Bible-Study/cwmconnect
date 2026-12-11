@@ -18,6 +18,8 @@ namespace CWM\Component\Cwmconnect\Site\Model;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Helper\DirectoryCards;
+use CWM\Component\Cwmconnect\Site\Helper\DirectoryPageSize;
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\ListModel;
@@ -84,6 +86,20 @@ class MembersModel extends ListModel
         $this->setState('list.layout', $app->getUserStateFromRequest($this->context . '.list.layout', 'layout_mode', 'grid', 'cmd'));
 
         parent::populateState($ordering, $direction);
+
+        // The directory's own page size, not Joomla's site-wide list limit:
+        // a visitor picks it from the directory, and the Options set the one
+        // they start with.
+        $size = DirectoryPageSize::resolve(
+            $app->getUserStateFromRequest($this->context . '.per_page', 'per_page', '', 'cmd'),
+            ComponentHelper::getParams('com_cwmconnect')->get('directory_per_page', DirectoryPageSize::DEFAULT),
+        );
+        $app->setUserState($this->context . '.per_page', (string) $size);
+
+        $start = max(0, (int) $app->getUserState($this->context . '.limitstart', 0));
+
+        $this->setState('list.limit', $size);
+        $this->setState('list.start', $size === 0 ? 0 : intdiv($start, $size) * $size);
     }
 
     protected function getStoreId($id = ''): string
