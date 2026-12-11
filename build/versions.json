@@ -1,17 +1,17 @@
 {
     "_comment": "Development version state. Updated by cwm-release after each release. Source of truth for @since tags during active development.",
-    "_updated": "2026-12-10",
+    "_updated": "2026-12-11",
     "current": {
-        "version": "2.1.0",
+        "version": "2.2.0",
         "description": "Last stable release (from GitHub releases)"
     },
     "next": {
-        "patch": "2.1.1",
-        "minor": "2.2.0",
+        "patch": "2.2.1",
+        "minor": "2.3.0",
         "major": "3.0.0"
     },
     "active_development": {
-        "version": "2.2.0",
+        "version": "2.2.1",
         "description": "Use this for @since tags and migrations during in-progress work"
     },
     "notes": {
