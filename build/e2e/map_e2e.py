@@ -6,8 +6,9 @@ share another, open one; Dee hid herself from the directory; Ed has no map
 position. Pat is a plain member without the map permission, Viv has it, and
 Lea is church leadership (the map permission and "See all member details").
 Checks the Map button, the 403, the pins each of them gets, that a directory
-search doesn't narrow the map, that a guest is sent to log in, and that the
-map's scripts and Leaflet's images are served.
+search doesn't narrow the map, that a pin's photo and profile addresses reach
+the script unescaped, that a guest is sent to log in, and that the map's
+scripts and Leaflet's images are served.
 Usage: map_e2e.py <site-id>
 """
 import json
@@ -46,11 +47,11 @@ def household(alias, name):
                    f"UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP(), '2099-01-01 00:00:00'); SELECT LAST_INSERT_ID();")[0][0])
 
 
-def member(alias, name, funit, street, lat, lng, hidden='', display=1):
+def member(alias, name, funit, street, lat, lng, hidden='', display=1, image=''):
     return int(sql(f"INSERT INTO {t('cwmconnect_details')} (name, lname, alias, email_to, telephone, mobile, address, suburb, state, postcode, "
                    f"image, funitid, hidden_fields, params, sortname1, sortname2, sortname3, created_by_alias, metakey, metadesc, metadata, "
                    f"xreference, lat, lng, attribs, published, access, display_in_directory, created, modified) VALUES ({q(name)}, 'Mapper', {q(alias)}, "
-                   f"'{alias}@example.com', '', '', {q(street)}, 'Nashville', 'TN', '37212', '', {funit}, {q(hidden)}, '{{}}', "
+                   f"'{alias}@example.com', '', '', {q(street)}, 'Nashville', 'TN', '37212', {q(image)}, {funit}, {q(hidden)}, '{{}}', "
                    f"'', '', '', '', '', '', '{{}}', '', {lat}, {lng}, '', 1, 2, {display}, UTC_TIMESTAMP(), UTC_TIMESTAMP()); SELECT LAST_INSERT_ID();")[0][0])
 
 
@@ -97,7 +98,7 @@ try:
     h1, h2 = household('mp-h1', 'Private household'), household('mp-h2', 'Open household')
     member('mp-ann', 'Ann Mapper', h1, '1 Hidden Way', 36.150001, -86.790001, hidden='address')
     member('mp-bob', 'Bob Mapper', h1, '1 Hidden Way', 36.150001, -86.790001)
-    member('mp-cal', 'Cal Mapper', h2, '2 Open Road', 36.160002, -86.780002)
+    cal = member('mp-cal', 'Cal Mapper', h2, '2 Open Road', 36.160002, -86.780002, image='mp-cal.jpg')
     member('mp-cy', 'Cy Mapper', h2, '2 Open Road', 36.160002, -86.780002)
     member('mp-dee', 'Dee Mapper', 0, '3 Quiet Lane', 36.170003, -86.770003, display=0)
     member('mp-ed', 'Ed Mapper', 0, '4 Nowhere St', 0, 0)
@@ -121,6 +122,11 @@ try:
     check("Dee's street is nowhere on the page", '3 Quiet Lane' not in body)
     pin = next((p for p in opts['pins'] if any(m['name'] == 'Cal Mapper' for m in p['members'])), {}) if opts else {}
     check("the open household's pin carries its address", pin.get('address', '').startswith('2 Open Road'), str(pin.get('address')))
+    cal_pin = next((m for m in pin.get('members', []) if m['name'] == 'Cal Mapper'), {})
+    check("Cal's photo address names Cal, unescaped, since the script sets it as a property",
+          bool(re.search(rf'[?&]id={cal}(&|$)', cal_pin.get('photo', ''))) and '&amp;' not in cal_pin.get('photo', ''), str(cal_pin.get('photo')))
+    check("and so does Cal's profile link", re.search(rf'(/profile/|[?&]id=){cal}\b', cal_pin.get('url', '')) is not None
+          and '&amp;' not in cal_pin.get('url', ''), str(cal_pin.get('url')))
     check('tiles come from OpenStreetMap, with its attribution',
           opts is not None and opts['tiles'].startswith('https://tile.openstreetmap.org/') and 'OpenStreetMap' in opts['attribution'])
 

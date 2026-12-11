@@ -185,10 +185,14 @@ class HtmlView extends BaseHtmlView
         }
 
         $this->state = $model->getState();
+        // The map's script sets these as properties, which take no HTML
+        // escaping, so they are routed without it: an escaped '&amp;' would
+        // reach the photo proxy as part of a parameter's name, and no photo
+        // would come back.
         $this->pins  = MapMarkers::build(
             $items,
-            static fn(int $id): string => Route::_(RouteHelper::getMemberRoute($id)),
-            static fn(int $id): string => Route::_(RouteHelper::getPhotoRoute($id, 'thumb')),
+            static fn(int $id): string => Route::_(RouteHelper::getMemberRoute($id), false),
+            static fn(int $id): string => Route::_(RouteHelper::getPhotoRoute($id, 'thumb'), false),
         );
 
         $settings = new DbHelper()->getKmlSettings();
