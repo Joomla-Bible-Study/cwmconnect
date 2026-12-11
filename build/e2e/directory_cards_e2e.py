@@ -70,6 +70,11 @@ def card(body, hid):
     return match.group(1) if match else ''
 
 
+def sync_files():
+    """Wait for the files the test site and this machine wrote to reach each other (DDEV's Mutagen)."""
+    subprocess.run(['ddev', 'mutagen', 'sync'], cwd=SITE_DIR, capture_output=True)
+
+
 def mosaic(fragment):
     """The members whose photos a card shows in place of a family photo, in order."""
     if 'cwmconnect-household-mosaic' not in fragment:
@@ -98,10 +103,12 @@ def words(fragment):
 
 
 def cleanup():
+    sync_files()
     for folder in (FAMILY_DIR, os.path.join(FAMILY_DIR, 'web')):
         for name in os.listdir(folder) if os.path.isdir(folder) else []:
             if name.startswith('dc-e2e-'):
                 os.remove(os.path.join(folder, name))
+    sync_files()
     sql(f"DELETE FROM {t('cwmconnect_details')} WHERE alias LIKE 'dc-e2e-%'; DELETE FROM {t('cwmconnect_familyunit')} WHERE alias LIKE 'dc-e2e-%'; "
         f"DELETE m FROM {t('user_usergroup_map')} m JOIN {t('users')} u ON u.id = m.user_id WHERE u.username = '{USER}'; "
         f"DELETE FROM {t('users')} WHERE username = '{USER}'")
@@ -116,6 +123,7 @@ try:
     # A 4:3 family photo, which a 3:4 crop would cut down to its middle.
     os.makedirs(FAMILY_DIR, exist_ok=True)
     subprocess.run(['php', '-r', f"$i = imagecreatetruecolor(1000, 750); imagejpeg($i, '{FAMILY_DIR}/dc-e2e-family.jpg');"], check=True)
+    sync_files()
     home = household('dc-e2e-home', 'Cardwell household', head=992102, image='dc-e2e-family.jpg')
     member('dc-e2e-amy', 'Amy Cardwell', home, 992101, image='dc-e2e-amy.jpg')
     member('dc-e2e-zed', 'Zed Cardwell', home, 992102, image='dc-e2e-zed.jpg')
@@ -148,6 +156,7 @@ try:
     check('the household photo is shown', f'servehousehold&id={home}' in body, str(re.findall(r'<img[^>]*src="([^"]*)"', card(body, home))))
     check('whole, fitted into its frame, not cut to fill it', 'object-fit-contain' in card(body, home) and mosaic(card(body, home)) == [])
     _, status, _ = viewer.get(SITE + f'/index.php?option=com_cwmconnect&task=photo.servehousehold&id={home}&size=thumb')
+    sync_files()
     size = jpeg_size(os.path.join(FAMILY_DIR, 'web', 'dc-e2e-family-thumb-whole.jpg'))
     check('the photo served is the whole 4:3 picture', status == 200 and size == (400, 300), f'HTTP {status}, {size}')
     check('but not when a member hid their photo', card(body, shy) != '' and f'servehousehold&id={shy}' not in body)
@@ -189,5 +198,6 @@ finally:
 
 check('the member view level is put back', sql(f"SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(params, '$.member_access')), '<none>') FROM {t('extensions')} WHERE {COMPONENT}")[0][0] == level)
 check('the test households and members are gone', sql(f"SELECT COUNT(*) FROM {t('cwmconnect_details')} WHERE alias LIKE 'dc-e2e-%'")[0][0] == '0')
+check('and so are the test photos', not [n for d in (FAMILY_DIR, os.path.join(FAMILY_DIR, 'web')) if os.path.isdir(d) for n in os.listdir(d) if n.startswith('dc-e2e-')])
 print(f'{sum(results)} passed, {len(results) - sum(results)} failed')
 sys.exit(0 if all(results) else 1)
