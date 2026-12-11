@@ -22,6 +22,28 @@
 <changelogs>
 
     <!-- ============================================================ -->
+    <!-- 2.2.0                                                        -->
+    <!-- ============================================================ -->
+    <changelog>
+        <element>pkg_cwmconnect</element>
+        <type>package</type>
+        <version>2.2.0</version>
+        <date>2026-12-10</date>
+        <addition>
+            <item>The directory shows a card for each household, then the people in no household. A card shows the family photo, or its adults' own photos when there isn't one, and the adults' names with the head of the household first. Searching and the table still list people.</item>
+            <item>A page for each household: its shared address and phone, then everyone in it as they allow, the head of the household first. Children show only to their own household and to leadership.</item>
+            <item>Members' custom fields on their profiles, shown by each field's access level, with an "Other details" choice that hides them all.</item>
+            <item>The field-mapping screen lists Planning Center's fields and creates and maps the matching Joomla fields.</item>
+        </addition>
+        <fix>
+            <item>The sync no longer lists adults who aren't members: a member's household brings in only their children. The next sync removes the non-member adults brought in before.</item>
+            <item>Front-end photos load on directory cards, the households page and the map. Their addresses were escaped twice.</item>
+            <item>Family photos are shown whole instead of cropped to a portrait.</item>
+            <item>Members of an unpublished household count as having none.</item>
+        </fix>
+    </changelog>
+
+    <!-- ============================================================ -->
     <!-- 2.1.0                                                        -->
     <!-- ============================================================ -->
     <changelog>
