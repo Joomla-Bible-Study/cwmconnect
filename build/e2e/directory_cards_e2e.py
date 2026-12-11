@@ -205,6 +205,15 @@ try:
           re.search(r'<select name="per_page"[^>]*>.*?</select>', body, re.S) is not None
           and re.findall(r'<option value="(\d+)"', re.search(r'<select name="per_page"[^>]*>(.*?)</select>', body, re.S).group(1)) == ['12', '24', '48', '96', '0']
           and re.search(r'<option value="24" selected', body) is not None)
+    search_form = re.search(r'<form[^>]*id="cwm-directory-filter"[^>]*>(.*?)</form>', body, re.S)
+    check('the search has its own form, with no other form inside it',
+          search_form is not None and '<form' not in search_form.group(1) and 'name="filter_search"' in search_form.group(1))
+    check('the layout switch and page size belong to that form',
+          len(re.findall(r'<button type="submit" form="cwm-directory-filter" name="layout_mode"', body)) == 2
+          and re.search(r'<select name="per_page"[^>]*form="cwm-directory-filter"', body) is not None)
+    check('the map feed sits in the More menu, in its own form',
+          re.search(r'class="dropdown-menu[^"]*"[^>]*>\s*<form action="[^"]*task=members\.kmlFeed[^"]*" method="post">', body) is not None
+          and re.search(r'bootstrap/js/dropdown(\.min)?\.js', body) is not None)
     check('and links to the next page', re.search(r'[?&](?:limit)?start=24\b', body) is not None,
           str(re.findall(r'href="([^"]*start[^"]*)"', body)[:4]))
     _, body = directory(fresh, 'per_page=12&limitstart=0')
