@@ -62,7 +62,8 @@ $this->getDocument()->getWebAssetManager()
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 cwmconnect-directory-tools">
         <div class="d-flex flex-wrap align-items-center gap-3">
-            <div class="btn-group btn-group-sm" role="group" aria-label="<?php echo $this->escape(Text::_('COM_CWMCONNECT_MEMBERS_LAYOUT_LABEL')); ?>">
+            <?php /* mb-0: templates such as Cassiopeia give a button group a bottom margin, which lifts it above the row. */ ?>
+            <div class="btn-group btn-group-sm mb-0" role="group" aria-label="<?php echo $this->escape(Text::_('COM_CWMCONNECT_MEMBERS_LAYOUT_LABEL')); ?>">
                 <button type="submit" form="cwm-directory-filter" name="layout_mode" value="grid"
                         class="btn btn-outline-secondary<?php echo $gridActive; ?>"<?php echo $layoutMode === 'grid' ? ' aria-pressed="true"' : ''; ?>>
                     <span class="icon-grid-2" aria-hidden="true"></span> <?php echo Text::_('COM_CWMCONNECT_MEMBERS_LAYOUT_GRID'); ?>
@@ -99,7 +100,7 @@ $this->getDocument()->getWebAssetManager()
                 <span class="icon-file-pdf" aria-hidden="true"></span> <?php echo Text::_('COM_CWMCONNECT_PDF_DOWNLOAD_BUTTON'); ?>
             </a>
             <div class="dropdown">
-                <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" id="cwm-directory-more"
+                <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" id="cwm-directory-more"
                         data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
                     <?php echo Text::_('COM_CWMCONNECT_MEMBERS_MORE'); ?>
                 </button>
