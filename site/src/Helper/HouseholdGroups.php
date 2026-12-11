@@ -22,7 +22,7 @@ namespace CWM\Component\Cwmconnect\Site\Helper;
  * household, so a household's members arrive together. A household that runs
  * on to the next page gets its heading again there.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 final class HouseholdGroups
 {
@@ -36,7 +36,7 @@ final class HouseholdGroups
      *
      * @return  list<array{id: int, name: string, members: list<object>}>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function group(iterable $members): array
     {

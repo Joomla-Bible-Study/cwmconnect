@@ -23,7 +23,7 @@ use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
  * A household's page: its photo, the address and phone its people share, and
  * a section for each person, head of the household first.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 class HtmlView extends BaseHtmlView
 {
@@ -31,7 +31,7 @@ class HtmlView extends BaseHtmlView
      * The household and its people, from HouseholdModel::getItem().
      *
      * @var    object|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     public ?object $item = null;
 
@@ -43,7 +43,7 @@ class HtmlView extends BaseHtmlView
      * @return  void
      *
      * @throws  \RuntimeException  404 when the household isn't there for this viewer.
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     #[\Override]
     public function display($tpl = null): void

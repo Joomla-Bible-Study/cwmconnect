@@ -32,7 +32,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
  * Headers and files hold no member data, so they are left out. A type this
  * class doesn't know becomes text.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 final class PcFieldTypes
 {
@@ -40,7 +40,7 @@ final class PcFieldTypes
      * The context the component's custom fields live in.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     public const string CONTEXT = 'com_cwmconnect.member';
 
@@ -48,7 +48,7 @@ final class PcFieldTypes
      * The Joomla field type for each Planning Center data type.
      *
      * @var    array<string, string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     private const array JOOMLA_TYPES = [
         'string'     => 'text',
@@ -64,7 +64,7 @@ final class PcFieldTypes
      * Planning Center data types that hold no member data.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     private const array LEFT_OUT = ['header', 'file'];
 
@@ -73,7 +73,7 @@ final class PcFieldTypes
      * the radio shows each option's name through the site's language.
      *
      * @var    array<string, array<string, array<string, string>>>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     private const array YES_NO = [
         'options' => [
@@ -90,7 +90,7 @@ final class PcFieldTypes
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function joomlaType(string $pcType): ?string
     {
@@ -112,7 +112,7 @@ final class PcFieldTypes
      *
      * @throws  \InvalidArgumentException  For a Planning Center type that holds no member data.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function fieldData(array $definition, int $access): array
     {
@@ -150,7 +150,7 @@ final class PcFieldTypes
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public static function fieldName(array $definition): string
     {

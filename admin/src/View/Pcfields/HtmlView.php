@@ -26,7 +26,7 @@ use Joomla\CMS\Toolbar\ToolbarHelper;
  * The Planning Center field picker: each Planning Center field, what it is
  * mapped to, and a choice for each one that isn't.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 class HtmlView extends BaseHtmlView
 {
@@ -34,7 +34,7 @@ class HtmlView extends BaseHtmlView
      * One row per Planning Center field that holds member data.
      *
      * @var    list<array{definition: array{id: int, slug: string, name: string, data_type: string, tab: string}, joomlaType: string, mappedTo: int|null, suggestion: int|null, reservedFor: string|null}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     protected array $rows = [];
 
@@ -42,7 +42,7 @@ class HtmlView extends BaseHtmlView
      * The Joomla fields that can still be mapped.
      *
      * @var    list<array{id: int, title: string, name: string, type: string}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     protected array $freeFields = [];
 
@@ -50,7 +50,7 @@ class HtmlView extends BaseHtmlView
      * Every Joomla field's title by id.
      *
      * @var    array<int, string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     protected array $fieldTitles = [];
 
@@ -58,7 +58,7 @@ class HtmlView extends BaseHtmlView
      * Why Planning Center's fields couldn't be read, when they couldn't.
      *
      * @var    string|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     protected ?string $fetchError = null;
 
@@ -70,7 +70,7 @@ class HtmlView extends BaseHtmlView
      * @return  void
      *
      * @throws  NotAllowed  For someone who may not create mappings.
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     #[\Override]
     public function display($tpl = null): void
@@ -100,7 +100,7 @@ class HtmlView extends BaseHtmlView
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function addToolbar(): void
     {

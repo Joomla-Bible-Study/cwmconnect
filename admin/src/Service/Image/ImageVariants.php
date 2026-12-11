@@ -54,7 +54,7 @@ final class ImageVariants
      * cropped, so a photo of another shape comes out smaller than the box.
      *
      * @var    array<string, array{0: int, 1: int}>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     public const WHOLE_SIZES = [
         'thumb'  => [400, 300],
@@ -65,7 +65,7 @@ final class ImageVariants
      * @param   int   $quality  Encoder quality (0–100) for both formats.
      * @param   bool  $whole    Keep the whole photo, for family photos: scaled into
      *                          {@see self::WHOLE_SIZES} and named `-whole`, where the
-     *                          default centre-crops headshots to 3:4. Since __DEPLOY_VERSION__.
+     *                          default centre-crops headshots to 3:4. Since 2.2.0.
      *
      * @since   2.0.0
      */
@@ -113,7 +113,7 @@ final class ImageVariants
      * @param   string  $format  One of self::FORMATS.
      * @param   bool    $whole   A whole photo's variant, named apart from the
      *                           cropped one so older crops are never served for
-     *                           it. Since __DEPLOY_VERSION__.
+     *                           it. Since 2.2.0.
      *
      * @return  string
      *

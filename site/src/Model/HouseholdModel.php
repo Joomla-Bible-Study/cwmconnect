@@ -31,7 +31,7 @@ use Joomla\Database\ParameterType;
  * are applied by DirectoryPrivacy before anything is shown or sorted. The
  * household isn't shown at all to a viewer who may see none of its adults.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 class HouseholdModel extends BaseDatabaseModel
 {
@@ -39,7 +39,7 @@ class HouseholdModel extends BaseDatabaseModel
      * Who is looking, worked out once.
      *
      * @var    DirectoryViewer|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.0
      */
     private ?DirectoryViewer $viewer = null;
 
@@ -48,7 +48,7 @@ class HouseholdModel extends BaseDatabaseModel
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     #[\Override]
     protected function populateState(): void
@@ -61,7 +61,7 @@ class HouseholdModel extends BaseDatabaseModel
      *
      * @return  DirectoryViewer
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getViewer(): DirectoryViewer
     {
@@ -75,7 +75,7 @@ class HouseholdModel extends BaseDatabaseModel
      *
      * @return  object|false  With `household`, `members`, `hiddenCount` and `scope`.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function getItem(): object|false
     {
@@ -132,7 +132,7 @@ class HouseholdModel extends BaseDatabaseModel
      *
      * @return  list<object>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function members(int $householdId, bool $same): array
     {
@@ -164,7 +164,7 @@ class HouseholdModel extends BaseDatabaseModel
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function hiddenCount(int $householdId): int
     {
@@ -185,7 +185,7 @@ class HouseholdModel extends BaseDatabaseModel
      *
      * @return  int|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     private function viewerHouseholdId(): ?int
     {

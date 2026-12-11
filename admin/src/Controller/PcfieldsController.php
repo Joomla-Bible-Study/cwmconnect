@@ -23,7 +23,7 @@ use Joomla\CMS\Router\Route;
 /**
  * Saves what the Planning Center field picker's administrator chose.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.0
  */
 class PcfieldsController extends BaseController
 {
@@ -33,7 +33,7 @@ class PcfieldsController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.0
      */
     public function save(): void
     {
