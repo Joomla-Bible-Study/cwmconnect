@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
 
+use CWM\Component\Cwmconnect\Administrator\Service\Image\ImageVariants;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\DatabaseMemberPairing;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\Exception\ConfigurationException;
@@ -237,6 +238,7 @@ final class SyncRunner
                 http: HttpFactory::getHttp(),
                 cacheRoot: $photoRoot . '/households',
                 names: $householdNames,
+                variants: new ImageVariants(whole: true),
             ),
             suppressions: new DatabasePrivacySuppressions(
                 $this->db,

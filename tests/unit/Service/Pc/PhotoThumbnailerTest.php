@@ -65,6 +65,22 @@ final class PhotoThumbnailerTest extends TestCase
     }
 
     #[Test]
+    public function aSmallSourceIsEnlargedOnlyWhenAskedTo(): void
+    {
+        $src = $this->makeSource(200, 200);
+
+        // The printed directory's thumbnails keep their fixed size.
+        self::assertTrue(new PhotoThumbnailer(300, 400)->generate($src, $this->dir . '/print.jpg'));
+        self::assertSame([300, 400], \array_slice(getimagesize($this->dir . '/print.jpg'), 0, 2));
+
+        self::assertTrue(new PhotoThumbnailer(300, 400)->generate($src, $this->dir . '/crop.jpg', 'jpg', 'crop', false));
+        self::assertSame([150, 200], \array_slice(getimagesize($this->dir . '/crop.jpg'), 0, 2));
+
+        self::assertTrue(new PhotoThumbnailer(400, 300)->generate($src, $this->dir . '/whole.jpg', 'jpg', 'contain', false));
+        self::assertSame([200, 200], \array_slice(getimagesize($this->dir . '/whole.jpg'), 0, 2));
+    }
+
+    #[Test]
     public function createsDestinationDirectory(): void
     {
         $src  = $this->makeSource(400, 400);

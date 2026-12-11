@@ -116,6 +116,7 @@ $this->getDocument()->getWebAssetManager()->useStyle('com_cwmconnect.directory')
                         'name'     => $card['name'] !== '' ? $card['name'] : Text::_('COM_CWMCONNECT_MEMBERS_HOUSEHOLD_UNNAMED'),
                         'hasPhoto' => $card['image'] !== '',
                         'names'    => $card['names'],
+                        'photos'   => $card['photos'],
                         'url'      => Route::_('index.php?option=com_cwmconnect&view=household&id=' . (int) $card['id']),
                     ]); ?>
                 <?php endforeach; ?>

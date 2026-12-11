@@ -85,12 +85,17 @@ final class PhotoThumbnailer
      *                               photos that shouldn't be cropped). In
      *                               'contain' mode the output is sized to the
      *                               scaled image, not the fixed width/height.
+     * @param   bool    $enlarge     Whether a source smaller than the target is
+     *                               scaled up (default). False keeps it at its own
+     *                               size, still cropped to the target's shape, so
+     *                               the browser scales one copy instead of an
+     *                               enlarged, blurrier file. Since __DEPLOY_VERSION__.
      *
      * @return  bool
      *
      * @since   2.0.0
      */
-    public function generate(string $sourcePath, string $destPath, string $format = 'jpg', string $fit = 'crop'): bool
+    public function generate(string $sourcePath, string $destPath, string $format = 'jpg', string $fit = 'crop', bool $enlarge = true): bool
     {
         if (!is_file($sourcePath)) {
             return false;
@@ -115,6 +120,11 @@ final class PhotoThumbnailer
             // wide and fills the card width instead of floating inside a
             // portrait frame.
             $scale = min($this->width / $srcWidth, $this->height / $srcHeight);
+
+            if (!$enlarge) {
+                $scale = min($scale, 1.0);
+            }
+
             $dstW  = max(1, (int) round($srcWidth * $scale));
             $dstH  = max(1, (int) round($srcHeight * $scale));
 
@@ -138,9 +148,17 @@ final class PhotoThumbnailer
                 $cropY      = (int) round(($srcHeight - $cropHeight) / 2);
             }
 
-            $dst = imagecreatetruecolor($this->width, $this->height);
+            $dstW = $this->width;
+            $dstH = $this->height;
+
+            if (!$enlarge && $cropWidth < $this->width) {
+                $dstW = max(1, $cropWidth);
+                $dstH = max(1, $cropHeight);
+            }
+
+            $dst = imagecreatetruecolor($dstW, $dstH);
             imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
-            imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, $this->width, $this->height, $cropWidth, $cropHeight);
+            imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, $dstW, $dstH, $cropWidth, $cropHeight);
         }
 
         $dir = \dirname($destPath);

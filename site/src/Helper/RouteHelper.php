@@ -102,7 +102,8 @@ abstract class RouteHelper
     }
 
     /**
-     * `srcset` for a household family photo (thumb 300w / medium 600w).
+     * `srcset` for a household family photo (thumb 400w / medium 800w, the
+     * widest a whole photo's variants can be).
      * The URLs are not HTML-escaped; escape the whole value once.
      *
      * @param   int  $funitId  Family-unit id.
@@ -113,7 +114,7 @@ abstract class RouteHelper
      */
     public static function getHouseholdPhotoSrcset(int $funitId): string
     {
-        return \Joomla\CMS\Router\Route::_(self::getHouseholdPhotoRoute($funitId, 'thumb'), false) . ' 300w, '
-            . \Joomla\CMS\Router\Route::_(self::getHouseholdPhotoRoute($funitId, 'medium'), false) . ' 600w';
+        return \Joomla\CMS\Router\Route::_(self::getHouseholdPhotoRoute($funitId, 'thumb'), false) . ' 400w, '
+            . \Joomla\CMS\Router\Route::_(self::getHouseholdPhotoRoute($funitId, 'medium'), false) . ' 800w';
     }
 }

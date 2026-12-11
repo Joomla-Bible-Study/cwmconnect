@@ -127,6 +127,34 @@ final class PhotoAccessTest extends TestCase
     }
 
     #[Test]
+    public function aFamilyPhotoIsServedWholeEvenWhereOnlyAnOldCropIsCached(): void
+    {
+        if (!\function_exists('imagecreatetruecolor')) {
+            self::markTestSkipped('GD extension not available.');
+        }
+
+        $dir = JPATH_ROOT . '/media/com_cwmconnect/photos/households';
+        @mkdir($dir . '/web', 0o755, true);
+        $image = imagecreatetruecolor(1000, 750);
+        imagejpeg($image, $dir . '/fam.jpg');
+        // What an older version cached: the photo cropped to a 3:4 portrait.
+        file_put_contents($dir . '/web/fam-thumb.jpg', 'cropped');
+
+        try {
+            $thumb = PhotoAccess::resolveHouseholdImage('fam.jpg', 'thumb', false);
+
+            self::assertSame(realpath($dir . '/web/fam-thumb-whole.jpg'), $thumb);
+            self::assertSame([400, 300], \array_slice(getimagesize((string) $thumb), 0, 2));
+            self::assertSame(realpath($dir . '/fam.jpg'), PhotoAccess::resolveHouseholdImage('fam.jpg', '', false));
+            self::assertNull(PhotoAccess::resolveHouseholdImage('../other.jpg', '', false));
+            self::assertNull(PhotoAccess::resolveHouseholdImage('gone.jpg', 'thumb', false));
+        } finally {
+            array_map('unlink', glob($dir . '/web/fam-*') ?: []);
+            @unlink($dir . '/fam.jpg');
+        }
+    }
+
+    #[Test]
     public function contentTypeMapsByExtension(): void
     {
         self::assertSame('image/png', PhotoAccess::contentType('/a/b.png'));

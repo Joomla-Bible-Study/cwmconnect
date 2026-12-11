@@ -216,10 +216,15 @@ final class PhotoAccess
     }
 
     /**
-     * Resolve a household family photo to an absolute path — an optimized web
-     * variant first (WebP when accepted), then the original — under
+     * Resolve a household family photo to an absolute path — the whole photo's
+     * web variant first (WebP when accepted), then the original — under
      * `photos/households/`, or null. Stem comes from pathinfo, so no path or
      * extension from the stored value reaches the filesystem lookup.
+     *
+     * A family photo is never cropped: its variants keep the whole picture
+     * ({@see ImageVariants::WHOLE_SIZES}). Sites that cached a household's
+     * photo before that only hold cropped variants, under other names; the
+     * whole ones are made from the original the first time they're asked for.
      *
      * @param   string  $image        The family-unit `image` value.
      * @param   string  $size         Variant size, or '' for the original.
@@ -231,20 +236,68 @@ final class PhotoAccess
      */
     public static function resolveHouseholdImage(string $image, string $size, bool $acceptsWebp): ?string
     {
-        $image = trim($image);
-        $base  = JPATH_ROOT . '/media/com_cwmconnect/photos/households';
-        $stem  = pathinfo($image, \PATHINFO_FILENAME);
+        $image    = trim($image);
+        $base     = JPATH_ROOT . '/media/com_cwmconnect/photos/households';
+        $stem     = pathinfo($image, \PATHINFO_FILENAME);
+        $original = self::householdOriginal($image, $base);
 
-        if ($stem !== '' && isset(ImageVariants::SIZES[$size]) && ($webDir = realpath($base . '/web')) !== false) {
-            foreach ($acceptsWebp ? ['webp', 'jpg'] : ['jpg'] as $format) {
-                $real = realpath($webDir . '/' . ImageVariants::variantFilename($stem, $size, $format));
+        if ($stem === '' || !isset(ImageVariants::WHOLE_SIZES[$size])) {
+            return $original;
+        }
 
-                if ($real !== false && is_file($real) && str_starts_with($real, $webDir . \DIRECTORY_SEPARATOR)) {
-                    return $real;
-                }
+        $variant = self::householdVariant($base, $stem, $size, $acceptsWebp);
+
+        if ($variant === null && $original !== null) {
+            new ImageVariants(whole: true)->generate($original, $base . '/web', $stem);
+            $variant = self::householdVariant($base, $stem, $size, $acceptsWebp);
+        }
+
+        return $variant ?? $original;
+    }
+
+    /**
+     * A household photo's whole web variant, or null.
+     *
+     * @param   string  $base         The households photo folder.
+     * @param   string  $stem         The photo's file name without extension.
+     * @param   string  $size         Variant size.
+     * @param   bool    $acceptsWebp  Whether the client sent image/webp.
+     *
+     * @return  string|null
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private static function householdVariant(string $base, string $stem, string $size, bool $acceptsWebp): ?string
+    {
+        $webDir = realpath($base . '/web');
+
+        if ($webDir === false) {
+            return null;
+        }
+
+        foreach ($acceptsWebp ? ['webp', 'jpg'] : ['jpg'] as $format) {
+            $real = realpath($webDir . '/' . ImageVariants::variantFilename($stem, $size, $format, true));
+
+            if ($real !== false && is_file($real) && str_starts_with($real, $webDir . \DIRECTORY_SEPARATOR)) {
+                return $real;
             }
         }
 
+        return null;
+    }
+
+    /**
+     * A household photo's original file, or null.
+     *
+     * @param   string  $image  The family-unit `image` value.
+     * @param   string  $base   The households photo folder.
+     *
+     * @return  string|null
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private static function householdOriginal(string $image, string $base): ?string
+    {
         if ($image === '' || str_contains($image, '..')
             || !\in_array(strtolower(pathinfo($image, \PATHINFO_EXTENSION)), self::IMAGE_EXTENSIONS, true)) {
             return null;
