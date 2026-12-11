@@ -15,6 +15,7 @@
     "prefer-stable": true,
     "config": {
         "optimize-autoloader": true,
+        "process-timeout": 0,
         "platform": {
             "php": "8.5.0"
         },
