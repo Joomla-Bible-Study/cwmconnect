@@ -65,6 +65,23 @@ class HtmlView extends BaseHtmlView
      */
     public array $pins = [];
 
+    /**
+     * Whether the grid shows household cards rather than people. It does
+     * when nothing narrows the list: a search or a filter lists people.
+     *
+     * @var    bool
+     * @since  __DEPLOY_VERSION__
+     */
+    public bool $cardsMode = false;
+
+    /**
+     * This page's cards, when the grid shows household cards.
+     *
+     * @var    list<array<string, mixed>>
+     * @since  __DEPLOY_VERSION__
+     */
+    public array $cards = [];
+
     #[\Override]
     public function display($tpl = null): void
     {
@@ -80,16 +97,58 @@ class HtmlView extends BaseHtmlView
             return;
         }
 
-        $this->items      = $model->getItems() ?: [];
-        $this->pagination = $model->getPagination();
         $this->state      = $model->getState();
         $this->layoutMode = (string) $this->state->get('list.layout', 'grid');
+        $this->cardsMode  = $this->layoutMode !== 'table'
+            && trim((string) $this->state->get('filter.search', '')) === ''
+            && !(int) $this->state->get('filter.category_id')
+            && !(int) $this->state->get('filter.dirheader_id')
+            && !(int) $this->state->get('filter.household_id');
+
+        if ($this->cardsMode) {
+            $this->prepareCards($model);
+        } else {
+            $this->items      = $model->getItems() ?: [];
+            $this->pagination = $model->getPagination();
+        }
 
         if (\count($errors = $model->getErrors())) {
             throw new GenericDataException(implode("\n", $errors), 500);
         }
 
         parent::display($tpl);
+    }
+
+    /**
+     * Load the directory's cards and keep this page's. The cards are paged by
+     * card, not by person, so a household never splits across pages. The
+     * start kept from paging through people may lie past the last card.
+     *
+     * @param   MembersModel  $model  The members list.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function prepareCards(MembersModel $model): void
+    {
+        $cards = $model->getDirectoryCards();
+        $total = \count($cards);
+        $limit = max(0, (int) $this->state->get('list.limit'));
+        $start = max(0, (int) $this->state->get('list.start'));
+
+        if ($limit === 0) {
+            $start = 0;
+        } else {
+            $start -= $start % $limit;
+
+            if ($start >= $total) {
+                $start = max(0, intdiv($total - 1, $limit) * $limit);
+            }
+        }
+
+        $this->cards      = $limit === 0 ? $cards : \array_slice($cards, $start, $limit);
+        $this->pagination = new Pagination($total, $start, $limit);
     }
 
     /**

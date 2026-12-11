@@ -8,7 +8,8 @@ and Planning Center id, so anyone counting through the ids could read the
 whole directory, children included. This turns Strict Routing on and asks for
 an adult's, a child's and a missing member's profile as a guest. It checks that
 the redirects carry only the id and that the guest ends at the login page. Then,
-signed in, it checks that the directory's links carry only ids, and that a link
+signed in, it checks that the directory's links, to profiles and to
+households, carry only ids, and that a link
 made before the change still opens the right member. Strict Routing is put back
 as it was.
 Usage: profile_urls_e2e.py <site-id>
@@ -126,11 +127,17 @@ try:
 
     print(f'== {SITE_ID}: signed in')
     c = site_login(ADMIN_USER, ADMIN_PASS)
-    _, status, body = c.get(f'{SITE}/index.php?option=com_cwmconnect&view=members')
+    # The grid shows household cards when nothing is searched; the table lists people.
+    _, status, body = c.get(f'{SITE}/index.php?option=com_cwmconnect&view=members&filter_search=&layout_mode=table')
     links = re.findall(r'/profile/(\d+)([^"\'?#<\s]*)', body)
     named = [link for link in links if link[1].startswith('-')]
-    check('the directory links to profiles', status == 200 and bool(links), f'HTTP {status}, {len(links)} profile links')
+    check('the directory table links to profiles', status == 200 and bool(links), f'HTTP {status}, {len(links)} profile links')
     check('and none of its links carries more than the id', not named, str(named[:3]))
+    _, status, body = c.get(f'{SITE}/index.php?option=com_cwmconnect&view=members&filter_search=&layout_mode=grid')
+    links = re.findall(r'/(profile|household)/(\d+)([^"\'?#<\s]*)', body)
+    named = [link for link in links if link[2].startswith('-')]
+    check("the directory grid's profile and household links carry only the id", status == 200 and bool(links) and not named,
+          f'HTTP {status}, {len(links)} links, named {named[:3]}')
 
     url = urllib.parse.urljoin(SITE + '/', landing[ADULT][0]) if landing[ADULT] else ''
     _, status, body = c.get(url) if url else ('', 0, '')
