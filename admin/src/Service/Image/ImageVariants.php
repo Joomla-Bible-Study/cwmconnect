@@ -49,11 +49,27 @@ final class ImageVariants
     public const FORMATS = ['webp', 'jpg'];
 
     /**
-     * @param   int  $quality  Encoder quality (0–100) for both formats.
+     * Sizes for a whole photo as name => [width, height]: the box a family
+     * photo is scaled to fit, 4:3 landscape like most group photos. Nothing is
+     * cropped, so a photo of another shape comes out smaller than the box.
+     *
+     * @var    array<string, array{0: int, 1: int}>
+     * @since  __DEPLOY_VERSION__
+     */
+    public const WHOLE_SIZES = [
+        'thumb'  => [400, 300],
+        'medium' => [800, 600],
+    ];
+
+    /**
+     * @param   int   $quality  Encoder quality (0–100) for both formats.
+     * @param   bool  $whole    Keep the whole photo, for family photos: scaled into
+     *                          {@see self::WHOLE_SIZES} and named `-whole`, where the
+     *                          default centre-crops headshots to 3:4. Since __DEPLOY_VERSION__.
      *
      * @since   2.0.0
      */
-    public function __construct(private readonly int $quality = 82) {}
+    public function __construct(private readonly int $quality = 82, private readonly bool $whole = false) {}
 
     /**
      * Build every size×format variant of a source image into $destDir, named
@@ -73,13 +89,13 @@ final class ImageVariants
         $destDir = rtrim($destDir, '/');
         $written = [];
 
-        foreach (self::SIZES as $size => [$width, $height]) {
+        foreach ($this->whole ? self::WHOLE_SIZES : self::SIZES as $size => [$width, $height]) {
             $thumbnailer = new PhotoThumbnailer($width, $height, $this->quality);
 
             foreach (self::FORMATS as $format) {
-                $file = self::variantFilename($stem, $size, $format);
+                $file = self::variantFilename($stem, $size, $format, $this->whole);
 
-                if ($thumbnailer->generate($sourcePath, $destDir . '/' . $file, $format)) {
+                if ($thumbnailer->generate($sourcePath, $destDir . '/' . $file, $format, $this->whole ? 'contain' : 'crop', false)) {
                     $written[] = $file;
                 }
             }
@@ -95,13 +111,16 @@ final class ImageVariants
      * @param   string  $stem    Filename stem.
      * @param   string  $size    One of self::SIZES keys.
      * @param   string  $format  One of self::FORMATS.
+     * @param   bool    $whole   A whole photo's variant, named apart from the
+     *                           cropped one so older crops are never served for
+     *                           it. Since __DEPLOY_VERSION__.
      *
      * @return  string
      *
      * @since   2.0.0
      */
-    public static function variantFilename(string $stem, string $size, string $format): string
+    public static function variantFilename(string $stem, string $size, string $format, bool $whole = false): string
     {
-        return $stem . '-' . $size . '.' . $format;
+        return $stem . '-' . $size . ($whole ? '-whole' : '') . '.' . $format;
     }
 }

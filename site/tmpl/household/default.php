@@ -43,16 +43,27 @@ $phone = $shared === null ? '' : trim((string) ($shared->telephone ?? ''));
 ?>
 <div class="com-cwmconnect-household">
     <div class="d-flex align-items-center gap-3 mb-4">
-        <?php echo Layout::render('photo', [
-            'id'       => (int) $household->id,
-            'type'     => 'household',
-            'hasPhoto' => $this->item->showPhoto,
-            'alt'      => (string) $household->name,
-            'rounded'  => true,
-            'width'    => 96,
-            'height'   => 96,
-            'sizes'    => '96px',
-        ]); ?>
+        <?php if ($this->item->showPhoto) : ?>
+            <div class="flex-shrink-0" style="width: 240px; max-width: 40%;">
+                <?php echo Layout::render('householdphoto', [
+                    'id'       => (int) $household->id,
+                    'name'     => (string) $household->name,
+                    'hasPhoto' => true,
+                    'sizes'    => '240px',
+                ]); ?>
+            </div>
+        <?php else : ?>
+            <?php echo Layout::render('photo', [
+                'id'       => (int) $household->id,
+                'type'     => 'household',
+                'hasPhoto' => false,
+                'alt'      => (string) $household->name,
+                'rounded'  => true,
+                'width'    => 96,
+                'height'   => 96,
+                'sizes'    => '96px',
+            ]); ?>
+        <?php endif; ?>
         <div>
             <h1 class="h2 mb-1"><?php echo $this->escape((string) $household->name); ?></h1>
             <?php if ($address !== '') : ?>

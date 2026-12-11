@@ -22,20 +22,33 @@ namespace CWM\Component\Cwmconnect\Site\Helper;
  * A household card names the adults listed in it, the head of the household
  * first, and opens the household page. The rows come from the members list
  * after its privacy rules ran, so a card names only the people the viewer may
- * see. Children are never on that list.
+ * see, and lists the photos of only those whose photo the viewer may see: a
+ * household with no family photo shows those instead. Children are never on
+ * that list.
  *
  * @since  __DEPLOY_VERSION__
  */
 final class DirectoryCards
 {
     /**
+     * The most adults' photos a household card shows in place of a family photo.
+     *
+     * @var    int
+     * @since  __DEPLOY_VERSION__
+     */
+    public const MOSAIC = 4;
+
+    /**
      * The cards, households in the order given, then the people in no household.
+     *
+     * A household card's `photos` are up to {@see self::MOSAIC} of its adults
+     * who have a photo, in the order they are named, as member id => name.
      *
      * @param   iterable<object>  $members  Rows sorted households first, with `household_id`,
      *                                      `household_name`, `household_image` and
      *                                      `household_primary_contact_id`.
      *
-     * @return  list<array{type: 'household', id: int, name: string, image: string, names: list<string>}|array{type: 'member', member: object}>
+     * @return  list<array{type: 'household', id: int, name: string, image: string, names: list<string>, photos: array<int, string>}|array{type: 'member', member: object}>
      *
      * @since   __DEPLOY_VERSION__
      */
@@ -57,12 +70,21 @@ final class DirectoryCards
             $primary = (int) ($first->household_primary_contact_id ?? 0);
             $adults  = HouseholdOrder::sort($group['members'], $primary > 0 ? $primary : null);
 
+            $photos = [];
+
+            foreach ($adults as $adult) {
+                if (\count($photos) < self::MOSAIC && trim((string) ($adult->image ?? '')) !== '' && (int) ($adult->id ?? 0) > 0) {
+                    $photos[(int) $adult->id] = self::name($adult);
+                }
+            }
+
             $households[] = [
-                'type'  => 'household',
-                'id'    => $group['id'],
-                'name'  => $group['name'],
-                'image' => trim((string) ($first->household_image ?? '')),
-                'names' => array_values(array_filter(array_map(self::name(...), $adults), static fn(string $name): bool => $name !== '')),
+                'type'   => 'household',
+                'id'     => $group['id'],
+                'name'   => $group['name'],
+                'image'  => trim((string) ($first->household_image ?? '')),
+                'names'  => array_values(array_filter(array_map(self::name(...), $adults), static fn(string $name): bool => $name !== '')),
+                'photos' => $photos,
             ];
         }
 

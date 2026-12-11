@@ -90,6 +90,25 @@ final class DirectoryCardsTest extends TestCase
     }
 
     #[Test]
+    public function aCardListsUpToFourAdultsPhotosInTheOrderTheyAreNamed(): void
+    {
+        $rows = [];
+
+        foreach (['Amy', 'Bea', 'Cal', 'Dot', 'Eve', 'Fay'] as $i => $first) {
+            $rows[] = self::member($i + 1, $first . ' Smith', 7, 'Smith household', pc: 100 + $i, primary: 105, photo: $first !== 'Bea' ? $first . '.jpg' : '');
+        }
+
+        // Fay heads the household; Bea has no photo, or hid it.
+        self::assertSame([6 => 'Fay Smith', 1 => 'Amy Smith', 3 => 'Cal Smith', 4 => 'Dot Smith'], DirectoryCards::build($rows)[0]['photos']);
+    }
+
+    #[Test]
+    public function aHouseholdWhoseAdultsHaveNoPhotosListsNone(): void
+    {
+        self::assertSame([], DirectoryCards::build([self::member(1, 'Amy Smith', 7, 'Smith household')])[0]['photos']);
+    }
+
+    #[Test]
     public function noMembersMakeNoCards(): void
     {
         self::assertSame([], DirectoryCards::build([]));
@@ -103,11 +122,13 @@ final class DirectoryCardsTest extends TestCase
         int $pc = 0,
         int $primary = 0,
         string $image = '',
+        string $photo = '',
     ): object {
         return (object) [
             'id'                           => $id,
             'name'                         => $name,
             'lname'                        => '',
+            'image'                        => $photo,
             'is_child'                     => 0,
             'pc_person_id'                 => $pc ?: null,
             'household_id'                 => $household,
