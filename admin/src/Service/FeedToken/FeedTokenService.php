@@ -131,7 +131,8 @@ final readonly class FeedTokenService
      *                                    the `kml_feed_inactivity_days` component
      *                                    param.
      *
-     * @return  object|null  The token row, or null if invalid / revoked / expired.
+     * @return  object|null  The token row, or null if invalid / revoked / expired, or its
+     *                       owner is blocked or gone.
      *
      * @since   2.0.0
      */
@@ -142,11 +143,15 @@ final readonly class FeedTokenService
         }
 
         $hash  = hash('sha256', $cleartext);
+        // The owner must still be a live account: a blocked or deleted user's
+        // feed stops here, and a pending activation is always `block = 1`.
         $query = $this->db->createQuery()
-            ->select('*')
-            ->from($this->db->quoteName('#__cwmconnect_feed_tokens'))
-            ->where($this->db->quoteName('token_hash') . ' = :hash')
-            ->where($this->db->quoteName('revoked_at') . ' IS NULL')
+            ->select('t.*')
+            ->from($this->db->quoteName('#__cwmconnect_feed_tokens', 't'))
+            ->join('INNER', $this->db->quoteName('#__users', 'u') . ' ON u.id = t.user_id')
+            ->where($this->db->quoteName('t.token_hash') . ' = :hash')
+            ->where($this->db->quoteName('t.revoked_at') . ' IS NULL')
+            ->where($this->db->quoteName('u.block') . ' = 0')
             ->bind(':hash', $hash, ParameterType::STRING);
 
         $row = $this->db->setQuery($query)->loadObject();

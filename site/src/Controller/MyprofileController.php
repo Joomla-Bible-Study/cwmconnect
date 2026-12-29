@@ -15,8 +15,10 @@ namespace CWM\Component\Cwmconnect\Site\Controller;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Site\Exception\FeedException;
 use CWM\Component\Cwmconnect\Site\Model\MyprofileModel;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Router\Route;
@@ -128,8 +130,8 @@ class MyprofileController extends BaseController
             $result = $model->createFeed($label, $this->parseExpiry((string) $input->getString('feed_expires', '')));
             $this->app->setUserState('com_cwmconnect.myprofile.feed_cleartext', $result['cleartext']);
             $this->app->enqueueMessage(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_CREATED'));
-        } catch (\RuntimeException $e) {
-            $this->app->enqueueMessage($e->getMessage(), 'error');
+        } catch (\Throwable $e) {
+            $this->reportFeedError($e);
         }
 
         $this->setRedirect($this->portalRoute());
@@ -155,8 +157,8 @@ class MyprofileController extends BaseController
             $cleartext = $model->regenerateFeed($id);
             $this->app->setUserState('com_cwmconnect.myprofile.feed_cleartext', $cleartext);
             $this->app->enqueueMessage(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_REGENERATED'));
-        } catch (\RuntimeException $e) {
-            $this->app->enqueueMessage($e->getMessage(), 'error');
+        } catch (\Throwable $e) {
+            $this->reportFeedError($e);
         }
 
         $this->setRedirect($this->portalRoute());
@@ -181,8 +183,8 @@ class MyprofileController extends BaseController
         try {
             $model->revokeFeed($id);
             $this->app->enqueueMessage(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_REVOKED'));
-        } catch (\RuntimeException $e) {
-            $this->app->enqueueMessage($e->getMessage(), 'error');
+        } catch (\Throwable $e) {
+            $this->reportFeedError($e);
         }
 
         $this->setRedirect($this->portalRoute());
@@ -230,6 +232,29 @@ class MyprofileController extends BaseController
         } catch (\Exception) {
             return null;
         }
+    }
+
+    /**
+     * Tell the member what went wrong. Only a {@see FeedException} carries a
+     * message written for them; any other failure (a database error, say) is
+     * logged and they see a generic one.
+     *
+     * @param   \Throwable  $e  What was thrown.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function reportFeedError(\Throwable $e): void
+    {
+        if ($e instanceof FeedException) {
+            $this->app->enqueueMessage($e->getMessage(), 'error');
+
+            return;
+        }
+
+        Log::add($e->getMessage(), Log::ERROR, 'com_cwmconnect');
+        $this->app->enqueueMessage(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_ERROR'), 'error');
     }
 
     /**

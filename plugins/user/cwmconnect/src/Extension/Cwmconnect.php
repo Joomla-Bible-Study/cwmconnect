@@ -179,6 +179,12 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
 
         $email = isset($user['email']) && \is_string($user['email']) ? trim($user['email']) : '';
         $block = (int) ($user['block'] ?? 1);
+
+        // A blocked account's map feeds stop with it. The token check refuses
+        // them too; revoking keeps them from coming back if it is unblocked.
+        if ($userId > 0 && $block === 1 && $before !== null && $before['block'] === 0) {
+            $this->feedTokens?->revokeAllForUser($userId);
+        }
         $isNew = method_exists($event, 'getIsNew')
             ? (bool) $event->getIsNew()
             : (bool) $event->getArgument('isNew', false);

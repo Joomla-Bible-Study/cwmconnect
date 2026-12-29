@@ -90,4 +90,50 @@ final class MemberAccess
 
         return self::userHas($user->id > 0 ? $user : null);
     }
+
+    /**
+     * The permission that gates the website map and every live map feed.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const MAP_PERMISSION = 'cwmconnect.directory.map';
+
+    /**
+     * May this user use the map: the website map, the KML download and the
+     * live feeds? Member access AND the `cwmconnect.directory.map` permission.
+     *
+     * @param   User|null  $user  Viewer, or null for a guest.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function canUseMap(?User $user): bool
+    {
+        return $user !== null
+            && $user->id > 0
+            && self::userHas($user)
+            && $user->authorise(self::MAP_PERMISSION, 'com_cwmconnect');
+    }
+
+    /**
+     * {@see canUseMap()} for the account with this id, for feed tokens, which
+     * authorise as their owner.
+     *
+     * @param   int  $userId  Joomla user id.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function userIdCanUseMap(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+
+        $user = Factory::getContainer()->get(UserFactoryInterface::class)->loadUserById($userId);
+
+        return $user->id > 0 && self::canUseMap($user);
+    }
 }

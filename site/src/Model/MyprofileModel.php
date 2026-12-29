@@ -22,6 +22,8 @@ use CWM\Component\Cwmconnect\Administrator\Service\Search\FinderSearchIndex;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\MemberVisibility;
 use CWM\Component\Cwmconnect\Administrator\Table\MemberTable;
+use CWM\Component\Cwmconnect\Site\Exception\FeedException;
+use CWM\Component\Cwmconnect\Site\Helper\MemberAccess;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
@@ -376,7 +378,7 @@ class MyprofileModel extends FormModel
      *
      * @return  array{cleartext: string, id: int}  One-time cleartext + new row id.
      *
-     * @throws  \RuntimeException  When unauthenticated or the per-member cap is reached.
+     * @throws  FeedException  When unauthenticated, not allowed the map, or the per-member cap is reached.
      *
      * @since   2.0.0
      */
@@ -385,11 +387,15 @@ class MyprofileModel extends FormModel
         $userId = (int) ($this->getCurrentUser()->id ?? 0);
 
         if ($userId <= 0) {
-            throw new \RuntimeException(Text::_('COM_CWMCONNECT_MYPROFILE_ERROR_NOT_PAIRED'));
+            throw new FeedException(Text::_('COM_CWMCONNECT_MYPROFILE_ERROR_NOT_PAIRED'));
+        }
+
+        if (!MemberAccess::canUseMap($this->getCurrentUser())) {
+            throw new FeedException(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_NO_MAP_PERMISSION'));
         }
 
         if ($this->activeFeedCount() >= $this->maxFeedsPerMember()) {
-            throw new \RuntimeException(
+            throw new FeedException(
                 Text::sprintf('COM_CWMCONNECT_MYPROFILE_FEED_CAP_REACHED', $this->maxFeedsPerMember()),
             );
         }
@@ -408,7 +414,7 @@ class MyprofileModel extends FormModel
      *
      * @return  void
      *
-     * @throws  \RuntimeException  When the feed is not owned by the current user.
+     * @throws  FeedException  When the feed is not owned by the current user.
      *
      * @since   2.0.0
      */
@@ -427,12 +433,16 @@ class MyprofileModel extends FormModel
      *
      * @return  string  New cleartext token.
      *
-     * @throws  \RuntimeException  When the feed is not owned by the current user.
+     * @throws  FeedException  When the feed is not owned by the current user.
      *
      * @since   2.0.0
      */
     public function regenerateFeed(int $id): string
     {
+        if (!MemberAccess::canUseMap($this->getCurrentUser())) {
+            throw new FeedException(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_NO_MAP_PERMISSION'));
+        }
+
         $this->assertOwnsFeed($id);
 
         return new FeedTokenService($this->getDatabase())->regenerate($id);
@@ -496,7 +506,7 @@ class MyprofileModel extends FormModel
         $owner = (int) $db->setQuery($query)->loadResult();
 
         if ($userId <= 0 || $id <= 0 || $owner !== $userId) {
-            throw new \RuntimeException(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_NOT_FOUND'));
+            throw new FeedException(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_NOT_FOUND'));
         }
     }
 }
