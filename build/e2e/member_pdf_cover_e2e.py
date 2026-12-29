@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Live check of the member directory PDF's cover image and welcome text.
+The cover image option, as the media field stores it (a path with a #joomlaImage
+suffix), must show on the cover; a path that climbs out of images/ must not. An
+<img> with a web address in the welcome text must never make the server fetch it,
+and a failure must not show a member what the library said.
+Usage: member_pdf_cover_e2e.py <site-id>
+"""
+import re
+import time
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+here = os.path.dirname(os.path.abspath(__file__))
+BEFORE = '--before' in sys.argv
+SITE_ARG = sys.argv[1]
+sys.argv = ['smart_search_e2e.py', SITE_ARG]
+ns = {'__file__': os.path.join(here, 'smart_search_e2e.py'), '__name__': 'harness'}
+exec(open(ns['__file__']).read().split('plugins = sql(')[0], ns)
+# It writes a member and a photo, so never on a box with real members.
+if ns['props'].get(f'builder.{SITE_ARG}.role', '').strip() != 'test':
+    sys.exit(f'{SITE_ARG} is not a test site (builder.{SITE_ARG}.role=test); refusing to run.')
+globals().update({k: ns[k] for k in ('sql', 't', 'php', 'link', 'admin_login', 'site_login', 'form_token',
+                                     'REMOVE', 'SITE_ID', 'SITE', 'SITE_DIR', 'ADMIN_USER', 'ADMIN_PASS')})
+ALIAS = 'pc-cover'
+DIR = 'images/cwm-pc'
+COVER = DIR + '/cover.jpg'
+PROBE = 'cwm-pdf-hit'  # a script at the web root that records being asked for
+COMPONENT = "element = 'com_cwmconnect' AND type = 'component'"
+PDF = SITE + '/index.php?option=com_cwmconnect&view=members&format=pdf'
+results = []
+
+
+def check(label, ok, detail=''):
+    results.append(ok)
+    print(('  PASS ' if ok else '  FAIL ') + label + (f'  [{detail}]' if detail else ''), flush=True)
+
+
+def ctr(*cmd):
+    out = subprocess.run(['ddev', 'exec', '--raw', *cmd], cwd=SITE_DIR, capture_output=True, text=True)
+    return out.stdout.strip()
+
+
+def fetch(c, url):
+    try:
+        r = c.op.open(urllib.request.Request(url), timeout=240)
+        return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def images(pdf):
+    return len(re.findall(rb'/Subtype\s*/Image', pdf))
+
+
+def set_params(**values):
+    expr = "IF(JSON_VALID(params), params, '{}')"
+    for key, value in values.items():
+        expr = f"JSON_SET({expr}, '$.{key}', {json.dumps(value) if not isinstance(value, str) else repr(value)})"
+    sql(f"UPDATE {t('extensions')} SET params = {expr} WHERE {COMPONENT}")
+
+
+def cleanup():
+    ids = [r[0] for r in sql(f"SELECT id FROM {t('cwmconnect_details')} WHERE alias = '{ALIAS}'")]
+    ids = [i for i in ids if link(int(i)) is not None]
+    if ids:
+        php(REMOVE, *ids)
+    sql(f"DELETE FROM {t('cwmconnect_details')} WHERE alias = '{ALIAS}'")
+    ctr('bash', '-c', f'rm -rf {DIR} {PROBE}.php {PROBE}.log')
+
+
+original = sql(f"SELECT params FROM {t('extensions')} WHERE {COMPONENT}")[0][0]
+cleanup()
+try:
+    print(f'== {SITE_ID}')
+    ctr('mkdir', '-p', DIR)
+    ctr('php', '-r', f'$i = imagecreate(620, 400); imagecolorallocate($i, 200, 30, 30); imagejpeg($i, "{COVER}", 90);')
+    ctr('bash', '-c', f"echo '<?php file_put_contents(__DIR__ . \"/{PROBE}.log\", date(\"c\") . \"\\n\", FILE_APPEND);' > {PROBE}.php")
+    sql(f"INSERT INTO {t('cwmconnect_details')} (name, lname, alias, email_to, image, params, sortname1, sortname2, sortname3, "
+        f"created_by_alias, metakey, metadesc, metadata, xreference, lat, lng, attribs, published, access, display_in_directory, "
+        f"created, modified) VALUES ('Cover Aardvark', 'Aardvark', '{ALIAS}', '{ALIAS}@example.com', '', '{{}}', '', '', '', "
+        f"'', '', '', '{{}}', '', 0, 0, '', 1, 2, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP())")
+    site = site_login(ADMIN_USER, ADMIN_PASS)
+
+    print('== cover image')
+    set_params(pdf_cover=1, pdf_cover_image='', pdf_welcome=0)
+    status, none = fetch(site, PDF)
+    check('the PDF builds with no cover image', status == 200 and none[:4] == b'%PDF', f'HTTP {status}, {images(none)} image(s)')
+
+    stored = COVER + '#joomlaImage://local-images/cwm-pc/cover.jpg?width=620&height=400'
+    for label, value in (('as the media field stores it', stored), ('as a plain path', COVER)):
+        set_params(pdf_cover_image=value)
+        status, pdf = fetch(site, PDF)
+        check(f'the cover image shows, {label}', status == 200 and images(pdf) > images(none), f'HTTP {status}, {images(pdf)} vs {images(none)} image(s)')
+
+    for label, value in (
+        ('a path that climbs out of images/', '../../etc/hosts.jpg'),
+        ('a path that climbs back out', DIR + '/../../etc/hosts.jpg'),
+        ('a file that is not an image', 'configuration.php'),
+        ('a web address', 'http://127.0.0.1/x.jpg'),
+        ('a file outside images/', 'media/com_cwmconnect/photos/web.config'),
+    ):
+        set_params(pdf_cover_image=value)
+        status, pdf = fetch(site, PDF)
+        check(f'the PDF builds without the cover for {label}', status == 200 and pdf[:4] == b'%PDF' and images(pdf) == images(none),
+              f'HTTP {status}, {images(pdf)} vs {images(none)} image(s)')
+
+    print('== welcome text')
+    url = f'{SITE}/{PROBE}.php'
+    set_params(pdf_cover_image='', pdf_welcome=1,
+               pdf_welcome_text=f'<p>Welcome</p><img src="{url}?img=1" width="20" height="20"><p style="background:url({url}?css=1)">x</p>')
+    status, pdf = fetch(site, PDF)
+    time.sleep(2)
+    hits = ctr('bash', '-c', f'cat {PROBE}.log 2>/dev/null | wc -l')
+    check('the PDF builds', status == 200 and pdf[:4] == b'%PDF', f'HTTP {status}')
+    check('the server never fetched an address named in the welcome text', hits == '0', f'{hits} request(s)')
+finally:
+    sql(f"UPDATE {t('extensions')} SET params = {original!r} WHERE {COMPONENT}")
+    cleanup()
+
+print(f'{sum(results)} passed, {len(results) - sum(results)} failed')
+sys.exit(0 if all(results) else 1)

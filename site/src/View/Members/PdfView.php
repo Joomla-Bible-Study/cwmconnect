@@ -24,7 +24,9 @@ use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
 use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Helper\MediaHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Registry\Registry;
@@ -182,6 +184,9 @@ class PdfView extends BaseHtmlView
             'margin_top'    => 16,
             'margin_bottom' => 16,
             'tempDir'       => $app->get('tmp_path', sys_get_temp_dir()),
+            // Local files only: no http(s) fetch for an image or stylesheet named in the
+            // rendered HTML, such as an <img src="http..."> in the welcome text.
+            'whitelistStreamWrappers' => ['file'],
         ];
 
         // Black & white: restrict the output colour space to grayscale (1).
@@ -207,7 +212,10 @@ class PdfView extends BaseHtmlView
 
             $mpdf->WriteHTML($html);
         } catch (\Mpdf\MpdfException $e) {
-            throw new \RuntimeException(Text::sprintf('COM_CWMCONNECT_PDF_ERROR_RENDER', $e->getMessage()), 500);
+            // The detail can name a query, a path or a library internals: it goes to the log, not to the member.
+            Log::add($e->getMessage(), Log::ERROR, 'com_cwmconnect');
+
+            throw new \RuntimeException(Text::_('COM_CWMCONNECT_PDF_ERROR_RENDER'), 500);
         }
 
         $filename = 'church-directory-' . ($viewer->seesAll ? 'staff-copy-' : '') . date('Y-m-d') . '.pdf';
@@ -359,8 +367,12 @@ class PdfView extends BaseHtmlView
     }
 
     /**
-     * Resolve a root-relative image path (the cover image) to an absolute
-     * filesystem path mpdf can read, or null when blank / remote / missing.
+     * Resolve the cover image option to an absolute filesystem path mpdf can
+     * read, or null when it is blank, remote, missing, not an image, or outside
+     * the site's images folder.
+     *
+     * The media field stores `images/x.jpg#joomlaImage://local-images/x.jpg?width=…`;
+     * the part from `#` is the field's own metadata, not a path.
      *
      * @param   string  $image
      *
@@ -370,15 +382,27 @@ class PdfView extends BaseHtmlView
      */
     private function resolvePdfImage(string $image): ?string
     {
-        $image = trim($image);
+        $image = trim(MediaHelper::getCleanMediaFieldValue(trim($image)));
 
-        if ($image === '' || preg_match('~^https?://~i', $image) === 1) {
+        if (
+            $image === ''
+            || preg_match('~^[a-z][a-z0-9+.-]*:~i', $image) === 1
+            || str_contains($image, '..')
+            || str_contains($image, "\0")
+            || str_contains($image, '\\')
+            || !\in_array(strtolower(pathinfo($image, \PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)
+        ) {
             return null;
         }
 
-        $candidate = JPATH_ROOT . '/' . ltrim($image, '/');
+        $root = realpath(JPATH_ROOT . '/images');
+        $real = realpath(JPATH_ROOT . '/' . ltrim($image, '/'));
 
-        return is_file($candidate) ? $candidate : null;
+        if ($root === false || $real === false || !is_file($real) || !str_starts_with($real, $root . \DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        return $real;
     }
 
     /**
