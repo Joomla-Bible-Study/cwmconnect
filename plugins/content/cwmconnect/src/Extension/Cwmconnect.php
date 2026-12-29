@@ -200,9 +200,54 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      */
     public function onExtensionBeforeSave(EventInterface $event): void
     {
-        if ($this->savedOptions($event) !== null) {
+        $extension = $this->savedOptions($event);
+
+        if ($extension !== null) {
+            $this->keepStoredSecrets($extension);
             $this->levelBefore = (int) ComponentHelper::getParams('com_cwmconnect')->get('member_access', 2);
         }
+    }
+
+    /**
+     * Options that hold secrets the Options page never shows. Each has a
+     * `<name>_clear` checkbox beside it.
+     *
+     * @var    list<string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private const SECRET_OPTIONS = ['pc_personal_access_token', 'geocode_api_key'];
+
+    /**
+     * The secret fields post empty, since the page never shows the stored
+     * value. Put the stored value back when one is posted empty, unless its
+     * "remove" box is ticked, and drop the box so it is not stored itself.
+     *
+     * @param   object  $extension  The extension row about to be stored.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function keepStoredSecrets(object $extension): void
+    {
+        $posted = new Registry($extension->params ?? '');
+        $stored = ComponentHelper::getParams('com_cwmconnect');
+
+        foreach (self::SECRET_OPTIONS as $name) {
+            $clear = (int) $posted->get($name . '_clear', 0) === 1;
+            $value = trim((string) $posted->get($name, ''));
+
+            if ($clear) {
+                $value = '';
+            } elseif ($value === '') {
+                $value = (string) $stored->get($name, '');
+            }
+
+            $posted->set($name, $value);
+            $posted->remove($name . '_clear');
+        }
+
+        $extension->params = (string) $posted;
     }
 
     /**
