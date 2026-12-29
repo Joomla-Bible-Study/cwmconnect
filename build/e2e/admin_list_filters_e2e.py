@@ -78,7 +78,7 @@ def feedtoken(name, alias, lang):
 
 def pcmapping(name, alias, lang):
     return (f"INSERT INTO {t('cwmconnect_pc_field_map')} (pc_field_id, pc_field_name, pc_field_slug, joomla_field_id, created_at) "
-            f"VALUES ({secrets.randbelow(10**12) + 10**12}, {lit(name)}, {lit(alias)}, 0, {now()})")
+            f"VALUES ({secrets.randbelow(10**12) + 10**12}, {lit(name)}, {lit(alias)}, {secrets.randbelow(10**9) + 10**9}, {now()})")
 
 
 # view, seed, the table and column to clean up by, whether the list has a language filter.
