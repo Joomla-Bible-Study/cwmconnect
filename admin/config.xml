@@ -90,9 +90,17 @@
 		       showon="geocode_provider:nominatim"
 		/>
 		<field name="geocode_api_key"
-		       type="text"
+		       type="Storedsecret"
+		       addfieldprefix="CWM\Component\Cwmconnect\Administrator\Field"
 		       label="COM_CWMCONNECT_FIELD_GEOCODE_API_KEY_LABEL"
 		       description="COM_CWMCONNECT_FIELD_GEOCODE_API_KEY_DESC"
+		       showon="geocode_provider:google"
+		/>
+		<field name="geocode_api_key_clear"
+		       type="checkbox"
+		       value="1"
+		       label="COM_CWMCONNECT_FIELD_SECRET_CLEAR_LABEL"
+		       description="COM_CWMCONNECT_FIELD_SECRET_CLEAR_DESC"
 		       showon="geocode_provider:google"
 		/>
 	</fieldset>
@@ -262,10 +270,18 @@
 		</field>
 
 		<field name="pc_personal_access_token"
-		       type="password"
-		       autocomplete="off"
+		       type="Storedsecret"
+		       addfieldprefix="CWM\Component\Cwmconnect\Administrator\Field"
 		       label="COM_CWMCONNECT_FIELD_PC_PAT_LABEL"
 		       description="COM_CWMCONNECT_FIELD_PC_PAT_DESC"
+		       showon="pc_enabled:1"
+		/>
+
+		<field name="pc_personal_access_token_clear"
+		       type="checkbox"
+		       value="1"
+		       label="COM_CWMCONNECT_FIELD_SECRET_CLEAR_LABEL"
+		       description="COM_CWMCONNECT_FIELD_SECRET_CLEAR_DESC"
 		       showon="pc_enabled:1"
 		/>
 
@@ -273,14 +289,6 @@
 		       type="text"
 		       label="COM_CWMCONNECT_FIELD_PC_APP_ID_LABEL"
 		       description="COM_CWMCONNECT_FIELD_PC_APP_ID_DESC"
-		       showon="pc_enabled:1"
-		/>
-
-		<field name="pc_api_base_url"
-		       type="url"
-		       default="https://api.planningcenteronline.com"
-		       label="COM_CWMCONNECT_FIELD_PC_BASE_URL_LABEL"
-		       description="COM_CWMCONNECT_FIELD_PC_BASE_URL_DESC"
 		       showon="pc_enabled:1"
 		/>
 

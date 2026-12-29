@@ -17,7 +17,6 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pc\Exception\ConfigurationExc
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\SyncRunner;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
-use Joomla\CMS\Http\HttpFactory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
@@ -426,17 +425,16 @@ class CpanelController extends BaseController
         $params  = ComponentHelper::getParams('com_cwmconnect');
         $token   = (string) $params->get('pc_personal_access_token', '');
         $appId   = (string) $params->get('pc_application_id', '');
-        $baseUrl = (string) $params->get('pc_api_base_url', PcClient::DEFAULT_BASE_URL);
 
         if ($token === '') {
             throw new PcConfigurationException('Planning Center is not configured: personal access token is empty.');
         }
 
         return new PcClient(
-            http: HttpFactory::getHttp(),
+            http: PcClient::createHttp(),
             personalAccessToken: $token,
             applicationId: $appId,
-            baseUrl: $baseUrl !== '' ? $baseUrl : PcClient::DEFAULT_BASE_URL,
+            baseUrl: PcClient::configuredBaseUrl(),
         );
     }
 
