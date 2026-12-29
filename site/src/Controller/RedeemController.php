@@ -15,7 +15,9 @@ namespace CWM\Component\Cwmconnect\Site\Controller;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Helper\ActionLog;
 use CWM\Component\Cwmconnect\Administrator\Service\AccessCode\AccessCodeService;
+use CWM\Component\Cwmconnect\Administrator\Service\AccessCode\RedeemAttempts;
 use Joomla\CMS\Access\Access;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
@@ -23,6 +25,8 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\User\UserFactoryInterface;
+use Joomla\Database\DatabaseInterface;
+use Joomla\Utilities\IpHelper;
 
 /**
  * Accepts the shared access code from a logged-in user and, on a match, puts
@@ -38,20 +42,6 @@ use Joomla\CMS\User\UserFactoryInterface;
  */
 class RedeemController extends BaseController
 {
-    /**
-     * Failed attempts allowed before the form stops accepting tries.
-     *
-     * @since  2.0.0
-     */
-    private const MAX_ATTEMPTS = 5;
-
-    /**
-     * How long a locked-out user waits, in seconds.
-     *
-     * @since  2.0.0
-     */
-    private const LOCKOUT_SECONDS = 900;
-
     /**
      * Validate a submitted code and grant the group on success.
      *
@@ -85,7 +75,13 @@ class RedeemController extends BaseController
             return;
         }
 
-        if ($this->isLockedOut()) {
+        $db       = Factory::getContainer()->get(DatabaseInterface::class);
+        $attempts = new RedeemAttempts($db);
+        $ip       = (string) IpHelper::getIp();
+        $lockedBy = $attempts->lockedBy($userId, $ip);
+
+        if ($lockedBy !== null) {
+            ActionLog::add('COM_CWMCONNECT_ACTIONLOG_REDEEM_LOCKED', ['id' => $userId], 'com_cwmconnect.redeem');
             $app->enqueueMessage(Text::_('COM_CWMCONNECT_ACCESS_CODE_LOCKED'), 'error');
             $app->redirect($return);
 
@@ -93,7 +89,8 @@ class RedeemController extends BaseController
         }
 
         if (!$service->matches((string) $this->input->getString('access_code', ''))) {
-            $this->recordFailure();
+            $attempts->recordFailure($userId, $ip);
+            ActionLog::add('COM_CWMCONNECT_ACTIONLOG_REDEEM_FAILED', ['id' => $userId], 'com_cwmconnect.redeem');
 
             // Deliberately one message for wrong-code and expired-code: an
             // attacker should not learn that they guessed a code which merely
@@ -105,8 +102,9 @@ class RedeemController extends BaseController
             return;
         }
 
-        $this->clearFailures();
+        $attempts->clear($userId);
         $service->grant($userId);
+        ActionLog::add('COM_CWMCONNECT_ACTIONLOG_REDEEM_GRANTED', ['id' => $userId], 'com_cwmconnect.redeem');
 
         // Authorised view levels are derived from group membership and cached
         // in two places that the grant has just invalidated: Access's statics,
@@ -126,65 +124,5 @@ class RedeemController extends BaseController
 
         $app->enqueueMessage(Text::_('COM_CWMCONNECT_ACCESS_CODE_ACCEPTED'), 'message');
         $app->redirect(Route::_('index.php?option=com_cwmconnect&view=members', false));
-    }
-
-    /**
-     * Is this session temporarily barred from trying again?
-     *
-     * Attempts are counted per session rather than per IP: the endpoint is
-     * only reachable by an authenticated user, so the account is the natural
-     * subject, and it avoids punishing a whole church behind one NAT.
-     *
-     * @return  bool
-     *
-     * @since   2.0.0
-     */
-    private function isLockedOut(): bool
-    {
-        $session = $this->app->getSession();
-        $count   = (int) $session->get('cwmconnect.redeem.failures', 0);
-        $last    = (int) $session->get('cwmconnect.redeem.last', 0);
-
-        if ($count < self::MAX_ATTEMPTS) {
-            return false;
-        }
-
-        if (time() - $last >= self::LOCKOUT_SECONDS) {
-            $this->clearFailures();
-
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Count a rejected attempt.
-     *
-     * @return  void
-     *
-     * @since   2.0.0
-     */
-    private function recordFailure(): void
-    {
-        $session = $this->app->getSession();
-
-        $session->set('cwmconnect.redeem.failures', (int) $session->get('cwmconnect.redeem.failures', 0) + 1);
-        $session->set('cwmconnect.redeem.last', time());
-    }
-
-    /**
-     * Reset the attempt counter.
-     *
-     * @return  void
-     *
-     * @since   2.0.0
-     */
-    private function clearFailures(): void
-    {
-        $session = $this->app->getSession();
-
-        $session->set('cwmconnect.redeem.failures', 0);
-        $session->set('cwmconnect.redeem.last', 0);
     }
 }

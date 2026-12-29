@@ -107,6 +107,10 @@ class AccesscodeField extends TextField
             return Text::_('COM_CWMCONNECT_ACCESS_CODE_STATUS_UNSET');
         }
 
+        if (!AccessCodeService::isStrongEnough((string) $this->value)) {
+            return Text::sprintf('COM_CWMCONNECT_ACCESS_CODE_STATUS_SHORT', AccessCodeService::MIN_LENGTH);
+        }
+
         if ($service->hasExpired()) {
             return Text::_('COM_CWMCONNECT_ACCESS_CODE_STATUS_EXPIRED');
         }

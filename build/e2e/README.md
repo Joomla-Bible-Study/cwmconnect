@@ -36,6 +36,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `member_access_e2e.py` | hand-entered members get the member view level: on update, when added, and when Options change |
 | `deleted_account_e2e.py` | a deleted Joomla account lets go of its member |
 | `requests_e2e.py` | requests to hide an entry or link an account wait for an administrator |
+| `access_code_e2e.py` | five wrong access codes lock an account in any session and another account isn't locked, twenty from one address lock that address, wrong codes and lockouts reach the action log without the code, Options refuses a code under eight characters, and a short code already stored can't be redeemed |
 | `privacy_export_e2e.py` | a privacy export finds an entry by email only when the address can't mean anyone else's, and the privacy request form points members to My Profile |
 | `invitations_e2e.py` | invitations go only to members with an address of their own, and their link makes or links an account once, checked again at every step |
 | `enquiry_e2e.py` | the enquiry form on a member's profile emails the member, with replies going to the enquirer, and sends the enquirer the copy they ask for |
