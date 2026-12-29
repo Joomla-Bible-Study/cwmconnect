@@ -99,6 +99,7 @@ $this->getDocument()->getWebAssetManager()
                title="<?php echo $this->escape(Text::_('COM_CWMCONNECT_PDF_DOWNLOAD_BUTTON_TITLE')); ?>">
                 <span class="icon-file-pdf" aria-hidden="true"></span> <?php echo Text::_('COM_CWMCONNECT_PDF_DOWNLOAD_BUTTON'); ?>
             </a>
+            <?php if ($this->canViewMap) : ?>
             <div class="dropdown">
                 <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" id="cwm-directory-more"
                         data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
@@ -118,6 +119,7 @@ $this->getDocument()->getWebAssetManager()
                     </form>
                 </div>
             </div>
+            <?php endif; ?>
         </div>
     </div>
 

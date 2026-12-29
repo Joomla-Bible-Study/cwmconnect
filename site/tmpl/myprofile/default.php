@@ -161,6 +161,7 @@ $wa->useScript('form.validate');
 		<?php // ── Right column: settings sidebar ──?>
 		<div class="col-lg-4">
 			<?php // My live map feeds?>
+			<?php if ($this->canUseMap) : ?>
 			<div class="card mb-3">
 				<div class="card-header"><h3 class="card-title h6 mb-0"><?php echo Text::_('COM_CWMCONNECT_MYPROFILE_FEEDS_HEADING'); ?></h3></div>
 				<div class="card-body">
@@ -263,6 +264,7 @@ $wa->useScript('form.validate');
 					<?php endif; ?>
 				</div>
 			</div>
+			<?php endif; ?>
 		</div>
 	</div>
 </div>

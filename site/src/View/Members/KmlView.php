@@ -104,12 +104,12 @@ class KmlView extends BaseHtmlView
                 throw new \RuntimeException(Text::_('COM_CWMCONNECT_KML_FEED_TOKEN_INVALID'), 403);
             }
 
-            if (!MemberAccess::userIdHas((int) $tokenRow->user_id)) {
+            if (!MemberAccess::userIdCanUseMap((int) $tokenRow->user_id)) {
                 throw new \RuntimeException(Text::_('COM_CWMCONNECT_ACCESS_DENIED'), 403);
             }
 
             $service->touchLastUsed((int) $tokenRow->id);
-        } elseif (!MemberAccess::userHas($app->getIdentity())) {
+        } elseif (!MemberAccess::canUseMap($app->getIdentity())) {
             throw new \RuntimeException(Text::_('COM_CWMCONNECT_ACCESS_DENIED'), 403);
         }
 
@@ -141,7 +141,7 @@ class KmlView extends BaseHtmlView
 
         $app->setHeader('Content-Type', 'application/vnd.google-earth.kml+xml; charset=UTF-8', true);
         $app->setHeader('Content-Disposition', 'attachment; filename="church-directory.kml"', true);
-        $app->setHeader('Cache-Control', 'private, max-age=0, must-revalidate', true);
+        $app->setHeader('Cache-Control', 'no-store, private', true);
         $app->sendHeaders();
 
         echo $kml;
@@ -185,6 +185,7 @@ class KmlView extends BaseHtmlView
 
         $app->setHeader('Content-Type', 'application/vnd.google-earth.kml+xml; charset=UTF-8', true);
         $app->setHeader('Content-Disposition', 'attachment; filename="church-directory-live.kml"', true);
+        $app->setHeader('Cache-Control', 'no-store, private', true);
         $app->sendHeaders();
 
         echo implode("\n", $lines);
@@ -463,10 +464,6 @@ class KmlView extends BaseHtmlView
 
         if (!empty($item->spouse)) {
             $contactRows .= $this->contactRow('Spouse', (string) $item->spouse);
-        }
-
-        if (!empty($item->children)) {
-            $contactRows .= $this->contactRow('Children', (string) $item->children);
         }
 
         $address     = $this->buildAddress($item);

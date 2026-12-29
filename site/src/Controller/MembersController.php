@@ -15,9 +15,12 @@ namespace CWM\Component\Cwmconnect\Site\Controller;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Site\Exception\FeedException;
+use CWM\Component\Cwmconnect\Site\Helper\MemberAccess;
 use CWM\Component\Cwmconnect\Site\Model\MembersModel;
 use CWM\Component\Cwmconnect\Site\Model\MyprofileModel;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Router\Route;
 
@@ -52,6 +55,10 @@ class MembersController extends BaseController
             throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
         }
 
+        if (!MemberAccess::canUseMap($user)) {
+            throw new \RuntimeException(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_NO_MAP_PERMISSION'), 403);
+        }
+
         $label = (string) $this->app->getInput()->getString('feed_label', '');
 
         /** @var MyprofileModel $profile */
@@ -59,8 +66,14 @@ class MembersController extends BaseController
 
         try {
             $result = $profile->createFeed($label);
-        } catch (\RuntimeException $e) {
-            $this->app->enqueueMessage($e->getMessage(), 'error');
+        } catch (\Throwable $e) {
+            if ($e instanceof FeedException) {
+                $this->app->enqueueMessage($e->getMessage(), 'error');
+            } else {
+                Log::add($e->getMessage(), Log::ERROR, 'com_cwmconnect');
+                $this->app->enqueueMessage(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_ERROR'), 'error');
+            }
+
             $this->setRedirect(Route::_('index.php?option=com_cwmconnect&view=members', false));
 
             return;
