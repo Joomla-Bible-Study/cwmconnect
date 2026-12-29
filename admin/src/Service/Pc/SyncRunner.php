@@ -224,7 +224,7 @@ final class SyncRunner
             fieldMapRepo: new DatabaseFieldMapRepository($this->db),
             fieldWriter: new DatabaseCustomFieldWriter($this->db),
             photoCache: new MediaPhotoCache(
-                http: HttpFactory::getHttp(),
+                http: HttpFactory::getHttp(MediaPhotoCache::httpOptions()),
                 cacheRoot: $photoRoot,
                 names: $personNames,
             ),
@@ -235,7 +235,7 @@ final class SyncRunner
                 (int) $this->params->get('member_access', 2),
             ),
             householdPhotoCache: new MediaPhotoCache(
-                http: HttpFactory::getHttp(),
+                http: HttpFactory::getHttp(MediaPhotoCache::httpOptions()),
                 cacheRoot: $photoRoot . '/households',
                 names: $householdNames,
                 variants: new ImageVariants(whole: true),
