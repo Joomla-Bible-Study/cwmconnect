@@ -55,12 +55,16 @@ final class PhotoAccess
      * @param   object|null           $member             Member row, or null when not found.
      * @param   int|null              $viewerHouseholdId  Viewer's funitid, or null.
      * @param   DirectoryViewer|null  $viewer             Who is asking.
+     * @param   list<int>|null        $viewLevels         The view levels the viewer holds (the token
+     *                                                    owner's for a feed request); null skips the
+     *                                                    row's own `access` test. A row's `access` of 0
+     *                                                    means none was set and only the member wall applies.
      *
      * @return  bool
      *
      * @since   2.0.0
      */
-    public static function canView(bool $isManager, ?object $member, ?int $viewerHouseholdId, ?DirectoryViewer $viewer = null): bool
+    public static function canView(bool $isManager, ?object $member, ?int $viewerHouseholdId, ?DirectoryViewer $viewer = null, ?array $viewLevels = null): bool
     {
         if ($member === null) {
             return false;
@@ -71,6 +75,10 @@ final class PhotoAccess
         }
 
         if ((int) ($member->published ?? 0) !== 1) {
+            return false;
+        }
+
+        if (!self::levelAllows($viewLevels, (int) ($member->access ?? 0), $viewer, $member)) {
             return false;
         }
 
@@ -91,6 +99,98 @@ final class PhotoAccess
             'household' => $viewerHouseholdId !== null && $viewerHouseholdId === (int) ($member->funitid ?? 0),
             default     => false,
         };
+    }
+
+    /**
+     * The row's own `access` level. It is not enforced for the member's own
+     * entry or household, who always see their own.
+     *
+     * @param   list<int>|null        $viewLevels  The viewer's view levels, or null to skip.
+     * @param   int                   $access      The row's `access`; 0 means unset.
+     * @param   DirectoryViewer|null  $viewer      Who is asking.
+     * @param   object                $member      A member row with `id` and `funitid`.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private static function levelAllows(?array $viewLevels, int $access, ?DirectoryViewer $viewer, object $member): bool
+    {
+        if ($viewLevels === null || $access <= 0 || \in_array($access, $viewLevels, true)) {
+            return true;
+        }
+
+        $household = (int) ($member->funitid ?? 0);
+
+        return $viewer !== null
+            && (\in_array((int) ($member->id ?? 0), $viewer->memberIds, true)
+                || ($household > 0 && \in_array($household, $viewer->householdIds, true)));
+    }
+
+    /**
+     * May the viewer see this household's family photo? Managers, church
+     * leadership and the household's own members always may. Everyone else
+     * only while the household is published, its own `access` is among their
+     * view levels, and at least one adult in it is listed in the directory
+     * (published, not a child, `display_in_directory` on, and a row `access`
+     * they hold) - the same households the household page shows them.
+     *
+     * @param   bool             $isManager     Viewer has core.manage.
+     * @param   object|null      $household     Family-unit row, or null.
+     * @param   DirectoryViewer  $viewer        Who is asking.
+     * @param   list<int>        $viewLevels    The viewer's view levels.
+     * @param   bool             $hasListedAdult  Whether an adult of it is listed for this viewer.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function canViewHousehold(bool $isManager, ?object $household, DirectoryViewer $viewer, array $viewLevels, bool $hasListedAdult): bool
+    {
+        if ($household === null || (int) ($household->published ?? 0) !== 1) {
+            return false;
+        }
+
+        if ($isManager || $viewer->seesAll || \in_array((int) $household->id, $viewer->householdIds, true)) {
+            return true;
+        }
+
+        $access = (int) ($household->access ?? 0);
+
+        return ($access <= 0 || \in_array($access, $viewLevels, true)) && $hasListedAdult;
+    }
+
+    /**
+     * Whether the household has an adult a viewer outside it may see listed.
+     *
+     * @param   DatabaseInterface  $db          Database driver.
+     * @param   int                $householdId  The family-unit id.
+     * @param   list<int>          $viewLevels  The viewer's view levels.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function hasListedAdult(DatabaseInterface $db, int $householdId, array $viewLevels): bool
+    {
+        $levels = array_values(array_unique(array_map('intval', $viewLevels)));
+
+        $query = $db->createQuery()
+            ->select('1')
+            ->from($db->quoteName('#__cwmconnect_details'))
+            ->where($db->quoteName('funitid') . ' = :fid')
+            ->where($db->quoteName('published') . ' = 1')
+            ->where($db->quoteName('is_child') . ' = 0')
+            ->where($db->quoteName('display_in_directory') . ' = 1')
+            ->bind(':fid', $householdId, ParameterType::INTEGER);
+
+        if ($levels !== []) {
+            $query->where('(' . $db->quoteName('access') . ' = 0 OR ' . $db->quoteName('access') . ' IN (' . implode(',', $levels) . '))');
+        } else {
+            $query->where($db->quoteName('access') . ' = 0');
+        }
+
+        return (bool) $db->setQuery($query, 0, 1)->loadResult();
     }
 
     /**
@@ -128,15 +228,15 @@ final class PhotoAccess
             return null;
         }
 
-        // Containment: the resolved real path must stay inside the document
-        // root OR the component's media dir, so a stray DB value can never
-        // escape to the wider filesystem. The media dir is checked separately
-        // because `composer link` (and some production setups) symlink media/
-        // out of the install root — realpath() resolves that symlink, so a
-        // legitimate photo's real path legitimately lives outside JPATH_ROOT.
+        // Containment: the resolved real path must stay inside the photo
+        // cache or the core media folder (`images/`, where a pre-2.0 value may
+        // point), never the wider document root. Each base is resolved with
+        // realpath() on its own because `composer link` (and some production
+        // setups) symlink media/ out of the install root, so a legitimate
+        // photo's real path can live outside JPATH_ROOT.
         $allowedBases = array_filter([
-            realpath(JPATH_ROOT),
-            realpath(JPATH_ROOT . '/media/com_cwmconnect'),
+            realpath(JPATH_ROOT . '/media/com_cwmconnect/photos'),
+            realpath(JPATH_ROOT . '/images'),
         ]);
 
         foreach ($allowedBases as $base) {
@@ -191,7 +291,7 @@ final class PhotoAccess
 
     /**
      * Load a family-unit row for household-photo serving (id, image,
-     * published), or null.
+     * published, access), or null.
      *
      * @param   DatabaseInterface  $db        Database driver.
      * @param   int                $funitId   Family-unit id.
@@ -207,7 +307,7 @@ final class PhotoAccess
         }
 
         $query = $db->createQuery()
-            ->select($db->quoteName(['id', 'image', 'published']))
+            ->select($db->quoteName(['id', 'image', 'published', 'access']))
             ->from($db->quoteName('#__cwmconnect_familyunit'))
             ->where($db->quoteName('id') . ' = :id')
             ->bind(':id', $funitId, ParameterType::INTEGER);
@@ -361,7 +461,7 @@ final class PhotoAccess
         }
 
         $query = $db->createQuery()
-            ->select($db->quoteName(['id', 'image', 'published', 'display_in_directory', 'is_child', 'directory_scope', 'funitid', 'hidden_fields']))
+            ->select($db->quoteName(['id', 'image', 'published', 'display_in_directory', 'is_child', 'directory_scope', 'funitid', 'hidden_fields', 'access']))
             ->from($db->quoteName('#__cwmconnect_details'))
             ->where($db->quoteName('id') . ' = :id')
             ->bind(':id', $id, ParameterType::INTEGER);
@@ -411,6 +511,7 @@ final class PhotoAccess
     public static function stream(CMSApplicationInterface $app, string $path): void
     {
         $app->setHeader('Content-Type', self::contentType($path), true);
+        $app->setHeader('X-Content-Type-Options', 'nosniff', true);
         $app->setHeader('Content-Length', (string) (filesize($path) ?: 0), true);
         // Photos are access-gated, so cache privately (browser only). A
         // day-long cache spares the proxy on busy directory pages while

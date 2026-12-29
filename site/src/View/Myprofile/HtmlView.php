@@ -16,6 +16,7 @@ namespace CWM\Component\Cwmconnect\Site\View\Myprofile;
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Administrator\Helper\PcLockedFields;
+use CWM\Component\Cwmconnect\Site\Helper\MemberAccess;
 use CWM\Component\Cwmconnect\Site\Model\MyprofileModel;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
@@ -67,6 +68,14 @@ class HtmlView extends BaseHtmlView
      * @since  2.0.0
      */
     protected array $feeds = [];
+
+    /**
+     * Whether the viewer may use the map and its live feeds.
+     *
+     * @var    bool
+     * @since  __DEPLOY_VERSION__
+     */
+    protected bool $canUseMap = false;
 
     /**
      * Maximum live feeds the member may hold at once.
@@ -122,6 +131,7 @@ class HtmlView extends BaseHtmlView
         $this->lockedFields = PcLockedFields::forItem($this->item);
         $this->isPcLinked   = (int) ($this->item->pc_person_id ?? 0) > 0;
 
+        $this->canUseMap = MemberAccess::canUseMap($this->getCurrentUser());
         $this->feeds     = $model->getFeeds();
         $this->maxFeeds  = $model->maxFeedsPerMember();
         $this->atFeedCap = $model->activeFeedCount() >= $this->maxFeeds;

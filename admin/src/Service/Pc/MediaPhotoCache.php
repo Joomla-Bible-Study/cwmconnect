@@ -59,6 +59,104 @@ final class MediaPhotoCache implements PhotoCacheInterface
     private const SAFE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
 
     /**
+     * Hosts Planning Center serves photos from: each entry matches itself
+     * and any subdomain of it. A look-alike such as
+     * `evil-planningcenteronline.com` does not match.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const ALLOWED_HOST_SUFFIXES = [
+        'planningcenteronline.com',
+        'planningcenter.com',
+        'pcocdn.com',
+    ];
+
+    /**
+     * Largest accepted picture, in pixels, so a small file that decodes to a
+     * huge canvas can't exhaust memory when thumbnails are made.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    private const MAX_PIXELS = 40_000_000;
+
+    /**
+     * Options for the Http client that downloads avatars: no redirects, and
+     * cURL limited to HTTPS even if a redirect setting changes later.
+     *
+     * @return  array<string, mixed>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function httpOptions(): array
+    {
+        return [
+            'follow_location' => false,
+            'transport.curl'  => [
+                \CURLOPT_PROTOCOLS       => \CURLPROTO_HTTPS,
+                \CURLOPT_REDIR_PROTOCOLS => \CURLPROTO_HTTPS,
+            ],
+        ];
+    }
+
+    /**
+     * Whether an avatar URL may be fetched: https, default port, no
+     * credentials, and a host that is (a subdomain of) a Planning Center
+     * photo host. IP literals and other schemes are refused.
+     *
+     * @param   string  $url  The avatar URL.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function isAllowedUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+
+        if (!\is_array($parts) || ($parts['scheme'] ?? '') !== 'https') {
+            return false;
+        }
+
+        if (isset($parts['user']) || isset($parts['pass']) || (isset($parts['port']) && $parts['port'] !== 443)) {
+            return false;
+        }
+
+        $host = strtolower(rtrim((string) ($parts['host'] ?? ''), '.'));
+
+        if ($host === '' || !preg_match('/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/', $host)) {
+            return false;
+        }
+
+        foreach (self::ALLOWED_HOST_SUFFIXES as $suffix) {
+            if ($host === $suffix || str_ends_with($host, '.' . $suffix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the bytes are a JPEG, PNG, GIF or WebP picture of a sane size.
+     *
+     * @param   string  $bytes  The downloaded body.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function isImage(string $bytes): bool
+    {
+        $info = @getimagesizefromstring($bytes);
+
+        if ($info === false || !\in_array($info[2], [\IMAGETYPE_JPEG, \IMAGETYPE_PNG, \IMAGETYPE_GIF, \IMAGETYPE_WEBP], true)) {
+            return false;
+        }
+
+        return $info[0] > 0 && $info[1] > 0 && $info[0] * $info[1] <= self::MAX_PIXELS;
+    }
+
+    /**
      * Constructor.
      *
      * @param   Http    $http     Joomla HTTP client. Same instance as the
@@ -87,7 +185,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
             return null;
         }
 
-        if ($this->looksLikePlaceholder($avatarUrl)) {
+        if ($this->looksLikePlaceholder($avatarUrl) || !self::isAllowedUrl($avatarUrl)) {
             return null;
         }
 
@@ -244,7 +342,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
             return null;
         }
 
-        if ($body === '' || \strlen($body) > self::MAX_BYTES) {
+        if ($body === '' || \strlen($body) > self::MAX_BYTES || !self::isImage($body)) {
             return null;
         }
 

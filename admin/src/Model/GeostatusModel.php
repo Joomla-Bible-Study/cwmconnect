@@ -231,16 +231,19 @@ class GeostatusModel extends ListModel
             if (stripos((string) $search, 'id:') === 0) {
                 $query->where($db->quoteName('a.id') . ' = ' . (int) substr((string) $search, 3));
             } else {
-                $like = $db->quote('%' . $db->escape((string) $search, true) . '%');
+                $like = '%' . addcslashes((string) $search, '%_') . '%';
                 $query->where(
-                    '(' . $db->quoteName('a.name') . ' LIKE ' . $like
-                    . ' OR ' . $db->quoteName('a.alias') . ' LIKE ' . $like . ')'
-                );
+                    '(' . $db->quoteName('a.name') . ' LIKE :searchname'
+                    . ' OR ' . $db->quoteName('a.alias') . ' LIKE :searchalias)'
+                )
+                    ->bind(':searchname', $like)
+                    ->bind(':searchalias', $like);
             }
         }
 
         if ($language = $this->getState('filter.language')) {
-            $query->where($db->quoteName('a.language') . ' = ' . $db->quote($language));
+            $query->where($db->quoteName('a.language') . ' = :language')
+                ->bind(':language', $language);
         }
 
         $orderCol  = $this->state->get('list.ordering', 'a.name');

@@ -57,6 +57,194 @@ class ReportbuildHelper
     }
 
     /**
+     * The member columns a CSV export carries, in order: the CSV header for each,
+     * and the row property it reads. Nothing else is ever written: the row
+     * also holds the whole component configuration (Planning Center token,
+     * access code, geocoder key), which must never leave the site.
+     *
+     * @var    array<string, string>
+     * @since  __DEPLOY_VERSION__
+     */
+    public const array CSV_COLUMNS = [
+        'id'               => 'id',
+        'name'             => 'name',
+        'lname'            => 'lname',
+        'sortname1'        => 'sortname1',
+        'sortname2'        => 'sortname2',
+        'sortname3'        => 'sortname3',
+        'gender'           => 'gender',
+        'is_child'         => 'is_child',
+        'con_position'     => 'con_position',
+        'spouse'           => 'spouse',
+        'children'         => 'children',
+        'address'          => 'address',
+        'suburb'           => 'suburb',
+        'state'            => 'state',
+        'postcode'         => 'postcode',
+        'country'          => 'country',
+        'telephone'        => 'telephone',
+        'mobile'           => 'mobile',
+        'fax'              => 'fax',
+        'email_to'         => 'email_to',
+        'webpage'          => 'webpage',
+        'birthdate'        => 'birthdate',
+        'anniversary'      => 'anniversary',
+        'funitid'          => 'funitid',
+        'funit_name'       => 'funit_name',
+        'category_title'   => 'category_title',
+        'pc_membership'    => 'pc_membership',
+        'published'        => 'published',
+        'display_in_directory' => 'display_in_directory',
+        'lat'              => 'lat',
+        'lng'              => 'lng',
+        'image'            => 'image',
+        'created'          => 'created',
+        'modified'         => 'modified',
+    ];
+
+    /**
+     * The columns an export may sort on.
+     *
+     * @var    array<int, string>
+     * @since  __DEPLOY_VERSION__
+     */
+    public const array SORT_COLUMNS = [
+        'a.id', 'a.name', 'a.lname', 'a.ordering',
+        'a.sortname1', 'a.sortname2', 'a.sortname3', 'c.title',
+    ];
+
+    /**
+     * Reduce a requested sort column to one on the allow-list, a.id otherwise.
+     * A bare name such as "ordering" (how the options store it) means the
+     * member column of that name.
+     *
+     * @param   string  $column  The requested column.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function sortColumn(string $column): string
+    {
+        $column = strtolower(trim($column));
+
+        if ($column !== '' && !str_contains($column, '.')) {
+            $column = 'a.' . $column;
+        }
+
+        return \in_array($column, self::SORT_COLUMNS, true) ? $column : 'a.id';
+    }
+
+    /**
+     * Make one value safe to write into a CSV cell. A text starting with
+     * = + - @ tab or CR is run as a formula by spreadsheet programs, and
+     * members write their own names and addresses, so it gets a leading
+     * apostrophe. Numbers pass through, as does text that is only a number
+     * (a longitude of -86.78 stays a number); any other text starting with - is
+     * prefixed, so numbers should be passed as int or float. Arrays and objects become JSON.
+     *
+     * @param   mixed  $value  The value.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function csvCell(mixed $value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        if (\is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        if (\is_int($value) || \is_float($value)) {
+            return (string) $value;
+        }
+
+        if (\is_array($value) || \is_object($value)) {
+            $value = json_encode($value, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_PARTIAL_OUTPUT_ON_ERROR) ?: '';
+        }
+
+        $text = (string) $value;
+
+        if ($text === '' || preg_match('/^-?\d+(\.\d+)?$/', $text) === 1) {
+            return $text;
+        }
+
+        // A trigger after a separator or line break starts a formula too: a
+        // program with ';' as its list separator splits "x;=1+1" there, and
+        // quotes or spaces between the two don't hide it once the CSV is parsed.
+        $text = (string) preg_replace('/([;,\t\r\n][\s"\']*)(?=[=+\-@])/', "$1'", $text);
+
+        if (strpbrk($text[0], "=+-@\t\r\n") !== false) {
+            return "'" . $text;
+        }
+
+        return $text;
+    }
+
+    /**
+     * Build one CSV row from a member item: only the allow-listed columns,
+     * in {@see CSV_COLUMNS} order.
+     *
+     * @param   object  $item           The member row.
+     * @param   string  $positionNames  The member's positions, as names.
+     * @param   string  $imageRoot      Site root URL to put before a photo path.
+     *
+     * @return  array<int, mixed>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function csvRecord(object $item, string $positionNames, string $imageRoot): array
+    {
+        $row = [];
+
+        foreach (self::CSV_COLUMNS as $property) {
+            $value = $item->{$property} ?? '';
+
+            if ($property === 'con_position') {
+                $value = $positionNames;
+            } elseif ($property === 'image') {
+                $value = !empty($value) ? $imageRoot . $value : '';
+            }
+
+            $row[] = $value;
+        }
+
+        return $row;
+    }
+
+    /**
+     * Escape text for a KML CDATA section: a closing "]]>" would end it early.
+     *
+     * @param   string  $text  The text.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function cdata(string $text): string
+    {
+        return str_replace(']]>', ']]]]><![CDATA[>', $text);
+    }
+
+    /**
+     * Escape member-written text as HTML inside a KML CDATA section.
+     *
+     * @param   mixed  $text  The text.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private static function cdataHtml(mixed $text): string
+    {
+        return self::cdata(htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    }
+
+    /**
      * Stream a CSV report and exit.
      *
      * @param   array<int, object>  $items   Member rows to render.
@@ -82,47 +270,14 @@ class ReportbuildHelper
         header('Pragma: no-cache');
         header('Expires: 0');
 
-        $csv   = fopen('php://output', 'w');
-        $count = 0;
+        $csv       = fopen('php://output', 'w');
+        $imageRoot = Uri::root();
+
+        fputcsv($csv, array_map([self::class, 'csvCell'], array_keys(self::CSV_COLUMNS)), ',', '"', '');
 
         foreach ($items as $line) {
-            foreach ($line as $c => $item) {
-                if (\in_array($c, ['params', 'kml_params', 'category_params', 'metadata'], true)) {
-                    $reg    = new Registry();
-                    $reg->loadString((string) $item);
-                    $params = $reg->toObject();
-                    unset($line->{$c});
-                    $line = (object) array_merge((array) $line, (array) $params);
-                } elseif ($c === 'attribs') {
-                    $reg       = new Registry();
-                    $reg->loadString((string) $item);
-                    $params    = $reg->toObject();
-                    $paramsAtt = new \stdClass();
-
-                    foreach ((array) $params as $p => $itemP) {
-                        // Gender is a first-class synced column now (Male /
-                        // Female, in line with PC); the legacy 0/1 attribs
-                        // "sex" encoding — and its inverted M/F mapping — is
-                        // gone.
-                        $paramsAtt->{'att_' . $p} = $itemP;
-                    }
-
-                    unset($line->attribs);
-                    $line = (object) array_merge((array) $line, (array) $paramsAtt);
-                } elseif ($c === 'con_position') {
-                    $line = (object) array_merge((array) $line, ['con_position' => $this->renderPositionNames((string) $item)]);
-                } elseif ($c === 'image' && !empty($item)) {
-                    $line->{$c} = Uri::root() . $item;
-                }
-            }
-
-            if ($count === 0) {
-                $headers = array_keys(get_object_vars($line));
-                fputcsv($csv, $headers);
-            }
-
-            $count = 1;
-            fputcsv($csv, (array) $line);
+            $row = self::csvRecord($line, $this->renderPositionNames((string) ($line->con_position ?? '')), $imageRoot);
+            fputcsv($csv, array_map([self::class, 'csvCell'], $row), ',', '"', '');
         }
 
         @ob_flush();
@@ -172,7 +327,7 @@ class ReportbuildHelper
         $kml[] = '<Document>';
         $kml[] = '<name>' . htmlspecialchars((string) $kmlInfo->name, ENT_XML1) . '</name>';
         $kml[] = '<open>' . (int) $kmlParams->get('open', 0) . '</open>';
-        $kml[] = '<description><![CDATA[' . (string) $kmlInfo->description . ']]></description>';
+        $kml[] = '<description><![CDATA[' . self::cdata((string) $kmlInfo->description) . ']]></description>';
         $kml[] = '<LookAt>';
         $kml[] = '<longitude>' . (string) $kmlInfo->lng . '</longitude>';
         $kml[] = '<latitude>' . (string) $kmlInfo->lat . '</latitude>';
@@ -209,7 +364,7 @@ class ReportbuildHelper
                 $firstSuburbKey !== null
                 && isset($bySuburb[$firstSuburbKey][0]->category_description)
             ) {
-                $kml[] = '<description><![CDATA[' . (string) $bySuburb[$firstSuburbKey][0]->category_description . ']]></description>';
+                $kml[] = '<description><![CDATA[' . self::cdata((string) $bySuburb[$firstSuburbKey][0]->category_description) . ']]></description>';
             }
 
             $counter++;
@@ -222,7 +377,7 @@ class ReportbuildHelper
 
                 foreach ($rows as $row) {
                     $counter++;
-                    $rowParams = $row->params instanceof Registry ? $row->params : new Registry();
+                    $rowParams = $row->settings instanceof Registry ? $row->settings : new Registry();
 
                     $kml[] = '<Placemark id="placemark' . $counter . '">';
                     $kml[] = '<name>' . htmlspecialchars((string) $row->name, ENT_XML1) . '</name>';
@@ -233,10 +388,10 @@ class ReportbuildHelper
                     $kml[] = '<address><![CDATA[';
 
                     if (!empty($row->address)) {
-                        $kml[] = $row->address . ',<br />';
+                        $kml[] = self::cdata((string) $row->address) . ',<br />';
                     }
 
-                    $kml[] = ($row->suburb ?? '') . ', ' . ($row->state ?? '') . ' ' . ($row->postcode ?? '');
+                    $kml[] = self::cdata(($row->suburb ?? '') . ', ' . ($row->state ?? '') . ' ' . ($row->postcode ?? ''));
                     $kml[] = ']]></address>';
                     $kml[] = '<phoneNumber>' . htmlspecialchars((string) ($row->telephone ?? ''), ENT_XML1) . '</phoneNumber>';
                     $kml[] = '<Snippet maxLines="' . (int) $kmlParams->get('rmaxlines', 2) . '">…</Snippet>';
@@ -258,40 +413,40 @@ class ReportbuildHelper
                     }
 
                     if (!empty($row->con_position)) {
-                        $kml[] = '<b>Position:</b> ' . $this->renderPositionNames((string) $row->con_position) . '<br />';
+                        $kml[] = '<b>Position:</b> ' . self::cdataHtml($this->renderPositionNames((string) $row->con_position)) . '<br />';
                     }
 
                     if (!empty($row->spouse)) {
-                        $kml[] = 'Spouse: ' . $row->spouse . '<br />';
+                        $kml[] = 'Spouse: ' . self::cdataHtml($row->spouse) . '<br />';
                     }
 
                     if (!empty($row->children)) {
-                        $kml[] = 'Children: ' . $row->children . '<br />';
+                        $kml[] = 'Children: ' . self::cdataHtml($row->children) . '<br />';
                     }
 
                     if (!empty($row->misc)) {
-                        $kml[] = $row->misc;
+                        $kml[] = self::cdata((string) $row->misc);
                     }
 
                     if (!empty($row->telephone)) {
-                        $kml[] = '<br />PH: ' . $row->telephone;
+                        $kml[] = '<br />PH: ' . self::cdataHtml($row->telephone);
                     }
 
                     if (!empty($row->fax)) {
-                        $kml[] = '<br />Fax: ' . $row->fax;
+                        $kml[] = '<br />Fax: ' . self::cdataHtml($row->fax);
                     }
 
                     if (!empty($row->mobile)) {
-                        $kml[] = '<br />Cell: ' . $row->mobile;
+                        $kml[] = '<br />Cell: ' . self::cdataHtml($row->mobile);
                     }
 
                     if (!empty($row->email_to)) {
-                        $kml[] = '<br />Email: <a href="mailto:' . $row->email_to . '">' . $row->email_to . '</a>';
+                        $kml[] = '<br />Email: <a href="mailto:' . self::cdataHtml($row->email_to) . '">' . self::cdataHtml($row->email_to) . '</a>';
                     }
 
                     $kml[] = '</div>]]></description>';
                     $kml[] = '<Point>';
-                    $kml[] = '<coordinates>' . ($row->lng ?? 0) . ',' . ($row->lat ?? 0) . ',0</coordinates>';
+                    $kml[] = '<coordinates>' . (float) ($row->lng ?? 0) . ',' . (float) ($row->lat ?? 0) . ',0</coordinates>';
                     $kml[] = '</Point>';
                     $kml[] = '</Placemark>';
                 }
@@ -471,6 +626,8 @@ class ReportbuildHelper
             'margin_header' => 6,
             'margin_footer' => 6,
             'tempDir'       => $app->get('tmp_path', sys_get_temp_dir()),
+            // Local files only: no http(s) fetch for an image or stylesheet named in the rendered HTML.
+            'whitelistStreamWrappers' => ['file'],
         ];
 
         if ($params->get('pdf_color', 'color') === 'bw') {
@@ -537,13 +694,17 @@ class ReportbuildHelper
 
         $csv = fopen('php://output', 'w');
 
-        fputcsv($csv, ['Missing Images - ' . Factory::getApplication()->get('sitename')]);
-        fputcsv($csv, [' ']);
-        fputcsv($csv, ['ID', 'Name']);
+        $put = static function ($csv, array $cells): void {
+            fputcsv($csv, array_map([self::class, 'csvCell'], $cells), ',', '"', '');
+        };
+
+        $put($csv, ['Missing Images - ' . Factory::getApplication()->get('sitename')]);
+        $put($csv, [' ']);
+        $put($csv, ['ID', 'Name']);
 
         foreach ($items as $member) {
             if (empty($member->image)) {
-                fputcsv($csv, [(int) $member->id, (string) $member->name]);
+                $put($csv, [(int) $member->id, (string) $member->name]);
             }
         }
 
@@ -553,12 +714,12 @@ class ReportbuildHelper
         $this->db->setQuery($query);
         $families = $this->db->loadObjectList() ?: [];
 
-        fputcsv($csv, ['', '']);
-        fputcsv($csv, ['ID', 'Family Name']);
+        $put($csv, ['', '']);
+        $put($csv, ['ID', 'Family Name']);
 
         foreach ($families as $family) {
             if (empty($family->image)) {
-                fputcsv($csv, [(int) $family->id, (string) $family->name]);
+                $put($csv, [(int) $family->id, (string) $family->name]);
             }
         }
 

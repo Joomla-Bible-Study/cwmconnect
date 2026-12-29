@@ -117,8 +117,10 @@ def cleanup():
 
 
 level = sql(f"SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(params, '$.member_access')), '<none>') FROM {t('extensions')} WHERE {COMPONENT}")[0][0]
+original_rules = sql(f"SELECT rules FROM {t('assets')} WHERE name = 'com_cwmconnect'")[0][0]
 cleanup()
 try:
+    sql(f"UPDATE {t('assets')} SET rules = JSON_SET(rules, '$.\"cwmconnect.directory.map\"', JSON_OBJECT('2', 1)) WHERE name = 'com_cwmconnect'")
     sql(f"UPDATE {t('extensions')} SET params = JSON_SET(IF(JSON_VALID(params), params, '{{}}'), '$.member_access', '2') WHERE {COMPONENT}")
     admin_save_user(admin_login(), 0, name=USER, username=USER, email=f'{USER}@example.com', password=PW, password2=PW)
 
@@ -226,6 +228,7 @@ try:
     _, body = directory(fresh, 'per_page=5&limitstart=0')
     check("a size that isn't a choice shows 24", len(re.findall(r'cwm-member-card', body)) == 24)
 finally:
+    sql(f"UPDATE {t('assets')} SET rules = '" + original_rules.replace("\\", "\\\\").replace("'", "\\'") + "' WHERE name = 'com_cwmconnect'")
     cleanup()
     if level == '<none>':
         sql(f"UPDATE {t('extensions')} SET params = JSON_REMOVE(params, '$.member_access') WHERE {COMPONENT} AND JSON_VALID(params)")

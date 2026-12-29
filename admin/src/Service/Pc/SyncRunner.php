@@ -171,7 +171,6 @@ final class SyncRunner
     {
         $token   = (string) $this->params->get('pc_personal_access_token', '');
         $appId   = (string) $this->params->get('pc_application_id', '');
-        $baseUrl = (string) $this->params->get('pc_api_base_url', Client::DEFAULT_BASE_URL);
 
         if ($token === '') {
             throw new ConfigurationException(
@@ -180,10 +179,10 @@ final class SyncRunner
         }
 
         return new Client(
-            http: HttpFactory::getHttp(),
+            http: Client::createHttp(),
             personalAccessToken: $token,
             applicationId: $appId,
-            baseUrl: $baseUrl !== '' ? $baseUrl : Client::DEFAULT_BASE_URL,
+            baseUrl: Client::configuredBaseUrl(),
         );
     }
 
@@ -224,7 +223,7 @@ final class SyncRunner
             fieldMapRepo: new DatabaseFieldMapRepository($this->db),
             fieldWriter: new DatabaseCustomFieldWriter($this->db),
             photoCache: new MediaPhotoCache(
-                http: HttpFactory::getHttp(),
+                http: HttpFactory::getHttp(MediaPhotoCache::httpOptions()),
                 cacheRoot: $photoRoot,
                 names: $personNames,
             ),
@@ -235,7 +234,7 @@ final class SyncRunner
                 (int) $this->params->get('member_access', 2),
             ),
             householdPhotoCache: new MediaPhotoCache(
-                http: HttpFactory::getHttp(),
+                http: HttpFactory::getHttp(MediaPhotoCache::httpOptions()),
                 cacheRoot: $photoRoot . '/households',
                 names: $householdNames,
                 variants: new ImageVariants(whole: true),
