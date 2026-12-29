@@ -22,7 +22,10 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\User\User;
+use Joomla\CMS\User\UserFactoryInterface;
 use Joomla\Database\DatabaseInterface;
+use Joomla\Database\ParameterType;
+use Joomla\Database\QueryInterface;
 use Joomla\Registry\Registry;
 
 /**
@@ -205,23 +208,21 @@ class RenderHelper
      */
     public function getBirthdays(Registry $params): array
     {
-        $user   = Factory::getApplication()->getIdentity();
-        $groups = implode(',', $user ? $user->getAuthorisedViewLevels() : [1]);
-        $db     = Factory::getContainer()->get(DatabaseInterface::class);
+        $user = Factory::getApplication()->getIdentity();
+        $db   = Factory::getContainer()->get(DatabaseInterface::class);
 
         $query = $db->createQuery()
             ->select('a.*')
             ->from($db->quoteName('#__cwmconnect_details', 'a'))
-            ->where('a.access IN (' . $groups . ')')
             // Members are uncategorised unless an administrator files them, so
             // a category's access applies only to those in one.
             ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
-            ->where('(a.catid = 0 OR c.access IN (' . $groups . '))')
             ->where('a.published = 1')
             // Children's birthdays are left out: a child is shown only to
             // their own household, and this list is shown to every member.
             ->where('a.is_child = 0');
 
+        self::restrictToLevels($query, self::viewLevels($user));
         $this->applyCategoryStateJoins($query, $db);
 
         $nullDate = $db->quote($db->getNullDate());
@@ -272,20 +273,18 @@ class RenderHelper
      */
     public function getAnniversary(Registry $params): array
     {
-        $user   = Factory::getApplication()->getIdentity();
-        $groups = implode(',', $user ? $user->getAuthorisedViewLevels() : [1]);
-        $db     = Factory::getContainer()->get(DatabaseInterface::class);
+        $user = Factory::getApplication()->getIdentity();
+        $db   = Factory::getContainer()->get(DatabaseInterface::class);
 
         $query = $db->createQuery()
             ->select('a.*')
             ->select('f.name as f_name, f.id as f_id')
             ->from($db->quoteName('#__cwmconnect_details', 'a'))
-            ->where('a.access IN (' . $groups . ')')
             ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
-            ->where('(a.catid = 0 OR c.access IN (' . $groups . '))')
             ->where('a.published = 1')
             ->join('LEFT OUTER', $db->quoteName('#__cwmconnect_familyunit', 'f') . ' ON f.id = a.funitid');
 
+        self::restrictToLevels($query, self::viewLevels($user));
         $this->applyCategoryStateJoins($query, $db);
 
         $nullDate = $db->quote($db->getNullDate());
@@ -348,6 +347,71 @@ class RenderHelper
         $chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_-=+;:,.?';
 
         return substr(str_shuffle($chars), 0, $length);
+    }
+
+    /**
+     * The view levels an account may see; a guest's, for none.
+     *
+     * @param   User|null  $user  The account, or null for a guest.
+     *
+     * @return  list<int>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function viewLevels(?User $user): array
+    {
+        $levels = $user ? $user->getAuthorisedViewLevels() : [1];
+
+        return array_values(array_map('intval', $levels === [] ? [1] : $levels));
+    }
+
+    /**
+     * The view levels of an account by id, for someone looking without a
+     * session, such as a map feed's token owner.
+     *
+     * @param   int  $userId  The account's id; 0 for a guest.
+     *
+     * @return  list<int>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function viewLevelsForId(int $userId): array
+    {
+        if ($userId <= 0) {
+            return self::viewLevels(null);
+        }
+
+        $user = Factory::getContainer()->get(UserFactoryInterface::class)->loadUserById($userId);
+
+        return self::viewLevels($user->id > 0 ? $user : null);
+    }
+
+    /**
+     * Keep a members query (`a` = the member, `c` = a LEFT-joined category) to
+     * the rows the given view levels may see: the member's own access level
+     * and, for a member filed in a category, that category being published
+     * with a level they hold. Members in no category (catid 0) pass on their
+     * own level alone.
+     *
+     * @param   QueryInterface  $query   The query; levels are bound to it.
+     * @param   list<int>       $levels  The authorised view levels.
+     * @param   bool            $allowUnset  Whether a member whose access was never set (0) passes, as the
+     *                                       component's own views, all behind the members-only wall, let
+     *                                       them. A module on public pages keeps it false.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function restrictToLevels(QueryInterface $query, array $levels, bool $allowUnset = false): void
+    {
+        $names = $query->bindArray($levels, ParameterType::INTEGER);
+
+        $query->where('(' . ($allowUnset ? 'a.access = 0 OR ' : '') . 'a.access IN (' . implode(',', $names) . '))');
+
+        $names = $query->bindArray($levels, ParameterType::INTEGER);
+
+        $query->where('(a.catid = 0 OR (c.published = 1 AND c.access IN (' . implode(',', $names) . ')))');
     }
 
     /**

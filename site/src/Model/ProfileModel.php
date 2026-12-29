@@ -13,6 +13,7 @@ namespace CWM\Component\Cwmconnect\Site\Model;
 
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
+use CWM\Component\Cwmconnect\Site\Helper\RenderHelper;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
@@ -157,9 +158,13 @@ class ProfileModel extends FormModel
             ])
             ->from($db->quoteName('#__cwmconnect_details', 'a'))
             ->join('LEFT', $db->quoteName('#__cwmconnect_familyunit', 'fu') . ' ON fu.id = a.funitid')
+            ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
             ->where($db->quoteName('a.id') . ' = :id')
             ->where($db->quoteName('a.published') . ' = 1')
             ->bind(':id', $id, ParameterType::INTEGER);
+
+        // The member's own access level, and their category's, must be the viewer's.
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()), true);
 
         $item   = $db->setQuery($query)->loadObject();
         $viewer = $this->getViewer();
@@ -235,28 +240,31 @@ class ProfileModel extends FormModel
         $db    = $this->getDatabase();
         $query = $db->createQuery()
             ->select([
-                $db->quoteName('id'),
-                $db->quoteName('name'),
-                $db->quoteName('fname'),
-                $db->quoteName('surname'),
-                $db->quoteName('alias'),
-                $db->quoteName('image'),
-                $db->quoteName('display_in_directory'),
-                $db->quoteName('is_child'),
-                $db->quoteName('funitid'),
-                $db->quoteName('hidden_fields'),
+                $db->quoteName('a.id'),
+                $db->quoteName('a.name'),
+                $db->quoteName('a.fname'),
+                $db->quoteName('a.surname'),
+                $db->quoteName('a.alias'),
+                $db->quoteName('a.image'),
+                $db->quoteName('a.display_in_directory'),
+                $db->quoteName('a.is_child'),
+                $db->quoteName('a.funitid'),
+                $db->quoteName('a.hidden_fields'),
             ])
-            ->from($db->quoteName('#__cwmconnect_details'))
-            ->where($db->quoteName('funitid') . ' = :fid')
-            ->where($db->quoteName('published') . ' = 1')
-            ->where($db->quoteName('id') . ' <> :exclude')
+            ->from($db->quoteName('#__cwmconnect_details', 'a'))
+            ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
+            ->where($db->quoteName('a.funitid') . ' = :fid')
+            ->where($db->quoteName('a.published') . ' = 1')
+            ->where($db->quoteName('a.id') . ' <> :exclude')
             ->bind(':fid', $funitId, ParameterType::INTEGER)
             ->bind(':exclude', $excludeId, ParameterType::INTEGER)
-            ->order($db->quoteName('surname') . ' ASC, ' . $db->quoteName('name') . ' ASC');
+            ->order($db->quoteName('a.surname') . ' ASC, ' . $db->quoteName('a.name') . ' ASC');
+
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()), true);
 
         if (!$sameHousehold) {
-            $query->where($db->quoteName('display_in_directory') . ' = 1')
-                ->where($db->quoteName('is_child') . ' = 0');
+            $query->where($db->quoteName('a.display_in_directory') . ' = 1')
+                ->where($db->quoteName('a.is_child') . ' = 0');
         }
 
         $members = $db->setQuery($query)->loadObjectList() ?: [];
@@ -286,13 +294,17 @@ class ProfileModel extends FormModel
         $db    = $this->getDatabase();
         $query = $db->createQuery()
             ->select('COUNT(*)')
-            ->from($db->quoteName('#__cwmconnect_details'))
-            ->where($db->quoteName('funitid') . ' = :fid')
-            ->where($db->quoteName('published') . ' = 1')
-            ->where($db->quoteName('id') . ' <> :exclude')
-            ->where('(' . $db->quoteName('display_in_directory') . ' = 0 OR ' . $db->quoteName('is_child') . ' = 1)')
+            ->from($db->quoteName('#__cwmconnect_details', 'a'))
+            ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
+            ->where($db->quoteName('a.funitid') . ' = :fid')
+            ->where($db->quoteName('a.published') . ' = 1')
+            ->where($db->quoteName('a.id') . ' <> :exclude')
+            ->where('(' . $db->quoteName('a.display_in_directory') . ' = 0 OR ' . $db->quoteName('a.is_child') . ' = 1)')
             ->bind(':fid', $funitId, ParameterType::INTEGER)
             ->bind(':exclude', $excludeId, ParameterType::INTEGER);
+
+        // Someone the viewer's levels don't reach is not counted either.
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()), true);
 
         return (int) $db->setQuery($query)->loadResult();
     }
