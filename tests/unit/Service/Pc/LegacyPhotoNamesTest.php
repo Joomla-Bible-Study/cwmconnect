@@ -79,7 +79,7 @@ final class LegacyPhotoNamesTest extends TestCase
 
             public function get(string $url, array $headers = [], ?int $timeout = null): mixed
             {
-                return (object) ['code' => 200, 'body' => 'bytes'];
+                return (object) ['code' => 200, 'body' => base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')];
             }
         };
 

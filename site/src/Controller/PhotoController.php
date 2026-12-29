@@ -24,6 +24,7 @@ use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\User\UserFactoryInterface;
 use Joomla\Database\DatabaseInterface;
 
 /**
@@ -73,15 +74,24 @@ class PhotoController extends BaseController
             }
         }
 
+        // A token authorises as its owner, so judge it by that account.
+        $viewUser = $user;
+
+        if (!$isLoggedIn) {
+            $owner    = Factory::getContainer()->get(UserFactoryInterface::class)->loadUserById((int) $tokenUserId);
+            $viewUser = $owner->id > 0 ? $owner : null;
+
+            // A feed token backs the map's KML balloons, so its owner needs
+            // the map permission, as for the feed itself.
+            if ($viewUser === null || $viewUser->authorise('cwmconnect.directory.map', 'com_cwmconnect') !== true) {
+                throw new NotAllowed('JERROR_ALERTNOAUTHOR', 403);
+            }
+        }
+
         // This route bypasses the dispatcher's member-access wall (it has to:
         // Google Earth fetches balloon photos without a session), so apply the
-        // same test here. A token is judged by its owner, since it authorises
-        // as that member.
-        $hasMemberAccess = $isLoggedIn
-            ? MemberAccess::userHas($user)
-            : MemberAccess::userIdHas((int) $tokenUserId);
-
-        if (!$hasMemberAccess) {
+        // same test here.
+        if (!MemberAccess::userHas($viewUser)) {
             throw new NotAllowed('JERROR_ALERTNOAUTHOR', 403);
         }
 
@@ -95,7 +105,7 @@ class PhotoController extends BaseController
 
         $path = null;
 
-        if (PhotoAccess::canView($isManager, $member, $household, $viewer)) {
+        if (PhotoAccess::canView($isManager, $member, $household, $viewer, array_map('intval', $viewUser->getAuthorisedViewLevels()))) {
             $image       = (string) ($member->image ?? '');
             $size        = $this->input->getWord('size', '');
             $acceptsWebp = str_contains($this->input->server->getString('HTTP_ACCEPT', ''), 'image/webp');
@@ -121,8 +131,9 @@ class PhotoController extends BaseController
     /**
      * Stream a household family photo for `task=photo.servehousehold&id=N`
      * (N = family-unit id). Family group photos sit behind the directory's
-     * login wall, so any logged-in viewer may see a published household's
-     * photo; guests are refused.
+     * member wall: the viewer needs the member view level, and outside the
+     * household the photo is shown only while an adult in it is listed in the
+     * directory and none of them hides their photo. Guests are refused.
      *
      * @return  void
      *
@@ -134,24 +145,37 @@ class PhotoController extends BaseController
         $app  = Factory::getApplication();
         $user = $app->getIdentity();
 
-        if ($user === null || (int) $user->id <= 0) {
+        if ($user === null || (int) $user->id <= 0 || !MemberAccess::userHas($user)) {
             throw new NotAllowed('JERROR_ALERTNOAUTHOR', 403);
         }
 
         $db        = Factory::getContainer()->get(DatabaseInterface::class);
         $household = PhotoAccess::loadHousehold($db, $this->input->getInt('id', 0));
+        $viewer    = DirectoryViewer::forUser($user, $db);
+        $levels    = array_map('intval', $user->getAuthorisedViewLevels());
+        $isManager = $user->authorise('core.manage', 'com_cwmconnect') === true;
 
         $path = null;
 
-        // A household photo shows everyone in it, so it is held back when any
-        // of them hides their own photo, as on the households page.
-        $hidden = $household !== null
-            && new DirectoryPrivacy($db)->hiddenHouseholdPhotos([(int) $household->id], DirectoryViewer::forUser($user, $db)) !== [];
+        if ($household !== null
+            && PhotoAccess::canViewHousehold(
+                $isManager,
+                $household,
+                $viewer,
+                $levels,
+                PhotoAccess::hasListedAdult($db, (int) $household->id, $levels),
+            )
+        ) {
+            // A household photo shows everyone in it, so it is held back when
+            // any of them hides their own photo, as on the households page.
+            $hidden = !$isManager
+                && new DirectoryPrivacy($db)->hiddenHouseholdPhotos([(int) $household->id], $viewer) !== [];
 
-        if ($household !== null && (int) ($household->published ?? 0) === 1 && !$hidden) {
-            $size        = $this->input->getWord('size', '');
-            $acceptsWebp = str_contains($this->input->server->getString('HTTP_ACCEPT', ''), 'image/webp');
-            $path        = PhotoAccess::resolveHouseholdImage((string) ($household->image ?? ''), $size, $acceptsWebp);
+            if (!$hidden) {
+                $size        = $this->input->getWord('size', '');
+                $acceptsWebp = str_contains($this->input->server->getString('HTTP_ACCEPT', ''), 'image/webp');
+                $path        = PhotoAccess::resolveHouseholdImage((string) ($household->image ?? ''), $size, $acceptsWebp);
+            }
         }
 
         $path ??= PhotoAccess::placeholderPath();
