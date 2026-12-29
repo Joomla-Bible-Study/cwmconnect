@@ -74,15 +74,19 @@ class ReportsController extends BaseController
         $report = (string) $this->input->get('report', 'directory', 'string');
         $type   = (string) $this->input->get('cdtype', 'csv', 'cmd');
 
+        // Logged before the export runs: CSV, KML and missing-photo exports
+        // stream and end the request themselves.
+        $includeHidden = $this->mayIncludeHidden();
+
+        if ($includeHidden) {
+            $this->logHiddenPrintOverride();
+        }
+
         /** @var ReportsModel $model */
         $model = $this->getModel('Reports');
-        $pdf   = $model->getExport($type, $report);
+        $pdf   = $model->getExport($type, $report, $includeHidden);
 
         if ($pdf !== null) {
-            if ((bool) $this->input->getInt('include_hidden', 0)) {
-                $this->logHiddenPrintOverride();
-            }
-
             $this->sendPdf($pdf);
         }
     }
@@ -103,12 +107,13 @@ class ReportsController extends BaseController
             $this->sendJson(new JsonResponse(new \RuntimeException(Text::_('JINVALID_TOKEN_NOTICE'), 403)), 403);
         }
 
-        $report = (string) $this->input->get('report', 'directory', 'string');
+        $report        = (string) $this->input->get('report', 'directory', 'string');
+        $includeHidden = $this->mayIncludeHidden();
 
         try {
             /** @var ReportsModel $model */
             $model = $this->getModel('Reports');
-            $pdf   = $model->getExport('pdf', $report);
+            $pdf   = $model->getExport('pdf', $report, $includeHidden);
 
             if ($pdf === null) {
                 throw new \RuntimeException(Text::_('COM_CWMCONNECT_REPORTS_PDF_FAILED'));
@@ -119,11 +124,32 @@ class ReportsController extends BaseController
             return;
         }
 
-        if ((bool) $this->input->getInt('include_hidden', 0)) {
+        if ($includeHidden) {
             $this->logHiddenPrintOverride();
         }
 
         $this->sendPdf($pdf);
+    }
+
+    /**
+     * Whether this export should include members who chose to be hidden:
+     * the request asks for it and the user may see the full directory.
+     * Anyone else's request for it is ignored.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function mayIncludeHidden(): bool
+    {
+        if (!(bool) $this->input->getInt('include_hidden', 0)) {
+            return false;
+        }
+
+        $user = $this->app->getIdentity();
+
+        return $user !== null
+            && ($user->authorise('cwmconnect.directory.full', 'com_cwmconnect') || $user->authorise('core.admin', 'com_cwmconnect'));
     }
 
     /**

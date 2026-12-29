@@ -130,6 +130,38 @@ final class AccessCodeServiceTest extends TestCase
     }
 
     #[Test]
+    public function aStoredCodeShorterThanTheMinimumIsNeverRedeemable(): void
+    {
+        // A site that saved a short code before the minimum existed must stop
+        // accepting it, not keep a guessable door open.
+        foreach (['A2C4', '1234567', 'K7F-29XQ', 'ab cd-ef'] as $short) {
+            $service = $this->service(['access_code' => $short]);
+
+            self::assertFalse($service->isEnabled(), $short);
+            self::assertFalse($service->matches($short), $short);
+        }
+    }
+
+    #[Test]
+    public function theMinimumCountsLettersAndDigitsNotFormatting(): void
+    {
+        self::assertTrue(AccessCodeService::isStrongEnough('K7F2-9XQM'));
+        self::assertTrue(AccessCodeService::isStrongEnough('k7f2 9xqm'));
+        self::assertTrue(AccessCodeService::isStrongEnough('12345678'));
+        self::assertFalse(AccessCodeService::isStrongEnough('K7F2-9XQ'));
+        self::assertFalse(AccessCodeService::isStrongEnough('--- ---- ---'));
+        self::assertFalse(AccessCodeService::isStrongEnough(''));
+    }
+
+    #[Test]
+    public function everyGeneratedCodeMeetsTheMinimum(): void
+    {
+        for ($i = 0; $i < 50; $i++) {
+            self::assertTrue(AccessCodeService::isStrongEnough(AccessCodeService::generate()));
+        }
+    }
+
+    #[Test]
     public function rejectsOnceExpired(): void
     {
         $service = $this->service(['access_code_expires' => '2000-01-01 00:00:00']);

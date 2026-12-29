@@ -64,6 +64,15 @@ final readonly class AccessCodeService
     private const LENGTH = 8;
 
     /**
+     * The fewest characters a code may have once formatting is stripped. A
+     * shorter code can be guessed by any registered user within the attempt
+     * limit, so Options refuses to save one and a stored one is not accepted.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const MIN_LENGTH = 8;
+
+    /**
      * @param   Registry  $params  Component parameters.
      *
      * @since   2.0.0
@@ -106,7 +115,24 @@ final readonly class AccessCodeService
     }
 
     /**
-     * Is the feature switched on, with a code and a target group configured?
+     * Is this code long enough to be redeemable?
+     *
+     * @param   string  $code  Raw input.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function isStrongEnough(string $code): bool
+    {
+        return \strlen(self::canonical($code)) >= self::MIN_LENGTH;
+    }
+
+    /**
+     * Is the feature switched on, with a usable code and a target group configured?
+     *
+     * A stored code shorter than {@see self::MIN_LENGTH} counts as no code, so
+     * a site that set one before the minimum existed stops accepting it.
      *
      * @return  bool
      *
@@ -115,7 +141,7 @@ final readonly class AccessCodeService
     public function isEnabled(): bool
     {
         return (int) $this->params->get('access_code_enabled', 0) === 1
-            && self::canonical((string) $this->params->get('access_code', '')) !== ''
+            && self::isStrongEnough((string) $this->params->get('access_code', ''))
             && $this->groupId() > 0;
     }
 

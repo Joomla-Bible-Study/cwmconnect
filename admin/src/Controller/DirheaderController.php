@@ -25,6 +25,8 @@ use Joomla\CMS\Router\Route;
  */
 class DirheaderController extends FormController
 {
+    use OwnedRecordTrait;
+
     /**
      * Method override to check if you can add a new record.
      *
@@ -37,47 +39,6 @@ class DirheaderController extends FormController
     protected function allowAdd($data = []): bool
     {
         return parent::allowAdd($data);
-    }
-
-    /**
-     * Method override to check if you can edit an existing record.
-     *
-     * @param   array   $data  An array of input data.
-     * @param   string  $key   The name of the key for the primary key.
-     *
-     * @return  bool
-     *
-     * @since   2.0.0
-     */
-    protected function allowEdit($data = [], $key = 'id'): bool
-    {
-        $recordId = isset($data[$key]) ? (int) $data[$key] : 0;
-        $user     = $this->app->getIdentity();
-        $userId   = (int) ($user?->id ?? 0);
-
-        if ($user && $user->authorise('core.edit', 'com_cwmconnect')) {
-            return true;
-        }
-
-        if ($user && $user->authorise('core.edit.own', 'com_cwmconnect')) {
-            $ownerId = isset($data['created_by']) ? (int) $data['created_by'] : 0;
-
-            if (empty($ownerId) && $recordId) {
-                $record = $this->getModel()->getItem($recordId);
-
-                if (empty($record)) {
-                    return false;
-                }
-
-                $ownerId = (int) $record->created_by;
-            }
-
-            if ($ownerId === $userId) {
-                return true;
-            }
-        }
-
-        return parent::allowEdit($data, $key);
     }
 
     /**
