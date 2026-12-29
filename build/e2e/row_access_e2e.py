@@ -28,7 +28,7 @@ if props.get(f'builder.{SITE_ID}.role', '').strip() != 'test':
     sys.exit(f'{SITE_ID} is not a test site (builder.{SITE_ID}.role=test); refusing to run.')
 
 USERS = ('ra-pat',)
-ALIASES = ('ra-quill', 'ra-bob', 'ra-cal', 'ra-ned')
+ALIASES = ('ra-quill', 'ra-bob', 'ra-cal', 'ra-ned', 'ra-zed')
 HOUSEHOLDS = ('ra-h1', 'ra-h2')
 LEVEL = 'ra-private'
 REGISTERED = 2  # the group every signed-in member is in; given the map permission for the test
@@ -115,6 +115,7 @@ try:
     bob = member('ra-bob', 'Bob Openfield', h2, member_level, 36.160002, -86.780002)
     member('ra-cal', 'Cal Openfield', h2, member_level, 36.160002, -86.780002)
     member('ra-ned', "Ned O'Quill", 0, member_level, 36.170003, -86.770003)
+    zed = member('ra-zed', 'Zelda Neverset', 0, 0, 36.18, -86.76)  # access never set (0): left to the members-only wall
     cleartext = hashlib.sha256(f'ra-{pat}'.encode()).hexdigest()
     sql(f"INSERT INTO {t('cwmconnect_feed_tokens')} (user_id, token_hash, label, created_at) VALUES ({pat}, '{hashlib.sha256(cleartext.encode()).hexdigest()}', 'ra', UTC_TIMESTAMP())")
     pat_c, root = site_login('ra-pat', PW), site_login(ADMIN_USER, ADMIN_PASS)
@@ -128,6 +129,13 @@ try:
         check(f'{who} {"finds" if sees else "does not find"} Quill by searching', ('Rowena' in body) == sees)
         _, body = get(c, 'view=members&filter_search=Openfield')
         check(f'{who} finds Bob', 'Bob Openfield' in body)
+
+    print('== a member whose access was never set')
+    for who, c in (('Pat', pat_c), ('a Super User', root)):
+        _, body = get(c, 'view=members&filter_search=Neverset')
+        check(f'{who} finds Zelda, whose access is 0, in the members list', 'Zelda' in body)
+        status, _ = get(c, f'view=profile&id={zed}')
+        check(f"{who} opens Zelda's profile", status == 200, f'HTTP {status}')
 
     print('== a bound search')
     _, body = get(pat_c, "view=members&filter_search=O'Quill")
