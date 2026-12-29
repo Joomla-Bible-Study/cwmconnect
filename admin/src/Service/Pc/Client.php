@@ -14,7 +14,9 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\Exception\ApiException;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\Exception\AuthenticationException;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\Exception\PcException;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Http\Http;
+use Joomla\CMS\Http\HttpFactory;
 
 \defined('_JEXEC') or die;
 
@@ -49,6 +51,15 @@ class Client
 
     private const DEFAULT_TIMEOUT_SECONDS = 30;
 
+    /**
+     * Server-configuration key (`configuration.php`) that points the client at
+     * a mirror or test double. Deliberately not a component Option: anyone who
+     * could set it from the browser could collect the access token.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const BASE_URL_CONFIG_KEY = 'cwmconnect_pc_base_url';
+
     public function __construct(
         private readonly Http $http,
         private readonly string $personalAccessToken,
@@ -61,6 +72,39 @@ class Client
                 'Planning Center personal access token is required.',
             );
         }
+    }
+
+    /**
+     * An HTTP client for the Planning Center API. It never follows a redirect:
+     * the request carries the access token, and a redirect could carry it to
+     * another host. A 3xx answer surfaces as an error instead.
+     *
+     * @return  Http
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function createHttp(): Http
+    {
+        return HttpFactory::getHttp(['follow_location' => false]);
+    }
+
+    /**
+     * The API base URL: Planning Center's own, unless the server's
+     * `configuration.php` names another (see {@see self::BASE_URL_CONFIG_KEY}).
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function configuredBaseUrl(): string
+    {
+        try {
+            $configured = trim((string) Factory::getApplication()->get(self::BASE_URL_CONFIG_KEY, ''));
+        } catch (\Throwable) {
+            $configured = '';
+        }
+
+        return $configured !== '' ? $configured : self::DEFAULT_BASE_URL;
     }
 
     /**
@@ -326,8 +370,9 @@ class Client
     }
 
     /**
-     * Guard against following a PC URL whose host differs from the configured
-     * base URL host. Defends against a malicious or buggy `links.next` value.
+     * Guard against sending the access token to anything but the configured
+     * base: the scheme, host and port must all match. Defends against a
+     * malicious or buggy `links.next` or posted cursor.
      *
      * @param   string  $url
      *
@@ -339,14 +384,45 @@ class Client
      */
     private function assertSameHostAsBase(string $url): void
     {
-        $baseHost = parse_url($this->baseUrl, \PHP_URL_HOST);
-        $urlHost  = parse_url($url, \PHP_URL_HOST);
-
-        if (!\is_string($baseHost) || !\is_string($urlHost) || strcasecmp($baseHost, $urlHost) !== 0) {
+        if (self::origin($url) === null || self::origin($url) !== self::origin($this->baseUrl)) {
             throw new ApiException(
-                \sprintf('Refusing to follow PC URL with foreign host: %s', (string) $urlHost),
+                \sprintf('Refusing to follow PC URL outside the API base: %s', (string) parse_url($url, \PHP_URL_HOST)),
             );
         }
+    }
+
+    /**
+     * The scheme, host and effective port of a URL, or null when it is not an
+     * http(s) URL with a host, or carries credentials.
+     *
+     * @param   string  $url
+     *
+     * @return  string|null
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private static function origin(string $url): ?string
+    {
+        $parts = parse_url($url);
+
+        if (
+            !\is_array($parts)
+            || !isset($parts['scheme'], $parts['host'])
+            || isset($parts['user'])
+            || isset($parts['pass'])
+        ) {
+            return null;
+        }
+
+        $scheme = strtolower($parts['scheme']);
+
+        if ($scheme !== 'https' && $scheme !== 'http') {
+            return null;
+        }
+
+        $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
+
+        return $scheme . '://' . strtolower($parts['host']) . ':' . $port;
     }
 
     private function buildUrl(string $path, array $query): string
@@ -389,6 +465,14 @@ class Client
                     'Planning Center rejected the request (HTTP %d). Check the personal access token.',
                     $statusCode,
                 ),
+            );
+        }
+
+        if ($statusCode >= 300 && $statusCode < 400) {
+            throw new ApiException(
+                \sprintf('Planning Center answered with a redirect (HTTP %d), which is not followed.', $statusCode),
+                $statusCode,
+                $body,
             );
         }
 

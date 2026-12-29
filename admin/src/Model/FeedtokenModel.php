@@ -18,6 +18,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Model;
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\AdminModel;
 use Joomla\CMS\Table\Table;
 
@@ -93,6 +94,15 @@ class FeedtokenModel extends AdminModel
      */
     public function save($data): bool
     {
+        // A token acts as its user for as long as it lives, so minting one for someone else is an admin job.
+        $user = $this->getCurrentUser();
+
+        if ((int) ($data['user_id'] ?? 0) !== (int) $user->id && !$user->authorise('core.admin', 'com_cwmconnect')) {
+            $this->setError(Text::_('COM_CWMCONNECT_FEEDTOKEN_ERROR_OTHER_USER'));
+
+            return false;
+        }
+
         $isNew = empty($data['id']);
 
         if ($isNew) {

@@ -209,23 +209,28 @@ class KmlsModel extends ListModel
             if (stripos($search, 'id:') === 0) {
                 $query->where($db->quoteName('a.id') . ' = ' . (int) substr($search, 3));
             } elseif (stripos($search, 'author:') === 0) {
-                $search = $db->quote('%' . $db->escape(substr($search, 7), true) . '%');
+                $authorLike = '%' . addcslashes(substr($search, 7), '%_') . '%';
                 $query->where(
-                    '(' . $db->quoteName('uc.name') . ' LIKE ' . $search
-                    . ' OR ' . $db->quoteName('uc.username') . ' LIKE ' . $search . ')'
-                );
+                    '(' . $db->quoteName('uc.name') . ' LIKE :authorname'
+                    . ' OR ' . $db->quoteName('uc.username') . ' LIKE :authorusername)'
+                )
+                    ->bind(':authorname', $authorLike)
+                    ->bind(':authorusername', $authorLike);
             } else {
-                $search = $db->quote('%' . $db->escape($search, true) . '%');
+                $searchLike = '%' . addcslashes($search, '%_') . '%';
                 $query->where(
-                    '(' . $db->quoteName('a.name') . ' LIKE ' . $search
-                    . ' OR ' . $db->quoteName('a.alias') . ' LIKE ' . $search . ')'
-                );
+                    '(' . $db->quoteName('a.name') . ' LIKE :searchname'
+                    . ' OR ' . $db->quoteName('a.alias') . ' LIKE :searchalias)'
+                )
+                    ->bind(':searchname', $searchLike)
+                    ->bind(':searchalias', $searchLike);
             }
         }
 
         // Filter on the language.
         if ($language = $this->getState('filter.language')) {
-            $query->where($db->quoteName('a.language') . ' = ' . $db->quote($language));
+            $query->where($db->quoteName('a.language') . ' = :language')
+                ->bind(':language', $language);
         }
 
         $orderCol  = $this->state->get('list.ordering', 'a.name');

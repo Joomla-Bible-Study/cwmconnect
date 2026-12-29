@@ -66,8 +66,10 @@ def cleanup():
         f"DELETE FROM {t('cwmconnect_details')} WHERE alias IN {USERS}")
 
 
+original_rules = sql(f"SELECT rules FROM {t('assets')} WHERE name = 'com_cwmconnect'")[0][0]
 cleanup()
 try:
+    sql(f"UPDATE {t('assets')} SET rules = JSON_SET(rules, '$.\"cwmconnect.directory.map\"', JSON_OBJECT('2', 1)) WHERE name = 'com_cwmconnect'")
     admin = admin_login()
     for name in ('pv-manual', 'pv-synced'):
         admin_save_user(admin, 0, name=name, username=name, email=f'{name}-acct@example.com', password=PW, password2=PW)
@@ -140,6 +142,7 @@ try:
     me.submit(f)
     check('... while the real revoke form, with its token, still revokes', feed_rows(uid, 'revoked_at IS NOT NULL') == 1, '')
 finally:
+    sql(f"UPDATE {t('assets')} SET rules = '" + original_rules.replace("\\", "\\\\").replace("'", "\\'") + "' WHERE name = 'com_cwmconnect'")
     cleanup()
 
 print(f'{sum(results)} passed, {len(results) - sum(results)} failed')

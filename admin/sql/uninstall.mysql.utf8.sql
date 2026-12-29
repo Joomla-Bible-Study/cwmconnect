@@ -10,4 +10,6 @@ DROP TABLE IF EXISTS `#__cwmconnect_verified_emails`;
 DROP TABLE IF EXISTS `#__cwmconnect_privacy_suppressions`;
 DROP TABLE IF EXISTS `#__cwmconnect_requests`;
 DROP TABLE IF EXISTS `#__cwmconnect_invitations`;
+DROP TABLE IF EXISTS `#__cwmconnect_pc_field_map`;
+DROP TABLE IF EXISTS `#__cwmconnect_redeem_attempts`;
 DELETE FROM `#__mail_templates` WHERE `extension` = 'com_cwmconnect';

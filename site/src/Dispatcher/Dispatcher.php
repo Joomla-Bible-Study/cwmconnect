@@ -47,7 +47,6 @@ class Dispatcher extends ComponentDispatcher
      */
     private const PUBLIC_ROUTES = [
         ['view' => 'members', 'format' => 'kml'],
-        ['view' => 'directory', 'format' => 'kml'],
         // The access-code form is the one page a logged-in non-member must be
         // able to reach: it is how they stop being one. Holding it behind the
         // very wall it exists to get past would make the feature unusable.
@@ -151,10 +150,12 @@ class Dispatcher extends ComponentDispatcher
         $format = (string) $input->getCmd('format', 'html');
         $task   = (string) $input->getCmd('task', '');
 
-        // A task decides what runs, whatever the view says, so a public view
-        // is exempt only when no task comes with it. Tasks are exempt only by
-        // name, below.
-        if ($task === '') {
+        // A task decides what runs, whatever the view says, and with no task
+        // core's dispatcher takes the controller from a `controller` request
+        // parameter, so a public view is exempt only when neither comes with
+        // it. The public views run the default controller. Tasks are exempt
+        // only by name, below.
+        if ($task === '' && !$input->exists('controller')) {
             foreach (self::PUBLIC_ROUTES as $route) {
                 if ($route['view'] === $view && $route['format'] === $format) {
                     return false;
