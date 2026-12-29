@@ -53,12 +53,27 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
     private array $types = [];
 
     /**
-     * The field types whose value core shows as HTML, unescaped.
+     * The core field types that escape their value when they show it, so a
+     * value is stored exactly as Planning Center sent it. Every other type,
+     * textarea, editor and any third-party type among them, gets the safe-HTML
+     * filter: a type that isn't known to escape is treated as one that doesn't.
      *
      * @var    list<string>
      * @since  __DEPLOY_VERSION__
      */
-    private const array HTML_TYPES = ['textarea', 'editor'];
+    private const array ESCAPED_TYPES = [
+        'calendar', 'checkboxes', 'color', 'imagelist', 'integer', 'list',
+        'radio', 'sql', 'text', 'user', 'usergrouplist',
+    ];
+
+    /**
+     * The field types the sync never writes. A subform holds JSON for nested
+     * fields; filtering the string can't make the values inside it safe.
+     *
+     * @var    list<string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private const array REFUSED_TYPES = ['subform'];
 
     /**
      * The link schemes a `url` field may hold. Any other, `javascript:` among
@@ -90,6 +105,12 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
     {
         // A mapping can outlive the field it points at.
         $values = array_intersect_key($values, $this->fields());
+
+        foreach (array_keys($values) as $fieldId) {
+            if (\in_array($this->types[$fieldId] ?? '', self::REFUSED_TYPES, true)) {
+                unset($values[$fieldId]);
+            }
+        }
 
         if ($memberId <= 0 || $values === []) {
             return 0;
@@ -163,13 +184,13 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
     /**
      * A value made safe for how its field type is shown on the site.
      *
-     * - Textarea and editor fields are shown as HTML, so they get the safe-HTML
-     *   filter a form save applies: script tags, event attributes and the like
-     *   go. It also drops text after a lone `<`, as a form save would.
+     * - The types in {@see self::ESCAPED_TYPES} are escaped by core when shown,
+     *   so their value is kept exactly, `a < b` included.
      * - A `url` field is shown as a link, so a scheme other than
      *   {@see self::URL_SCHEMES} (`javascript:`, `data:`) leaves it empty.
-     * - Every other type is escaped by core when shown, so its value is kept
-     *   exactly, `a < b` included.
+     * - Every other type, textarea and editor among them, gets the safe-HTML
+     *   filter a form save applies: script tags, event attributes and the like
+     *   go. It also drops text after a lone `<`, as a form save would.
      *
      * @param   string  $type   The field's type.
      * @param   string  $value  A value from Planning Center.
@@ -184,7 +205,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
             return self::safeUrl($value);
         }
 
-        if (!\in_array($type, self::HTML_TYPES, true)) {
+        if (\in_array($type, self::ESCAPED_TYPES, true)) {
             return $value;
         }
 

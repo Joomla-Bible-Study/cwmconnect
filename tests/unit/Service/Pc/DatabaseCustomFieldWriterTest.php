@@ -112,6 +112,28 @@ final class DatabaseCustomFieldWriterTest extends TestCase
         self::assertSame(['<p>Hi</p>'], $db->inserted);
     }
 
+    #[Test]
+    public function aTypeNotKnownToEscapeIsFiltered(): void
+    {
+        $db = $this->db([], 'someplugin');
+
+        new DatabaseCustomFieldWriter($db)->writeValues(7, [5 => ['Hi<script>alert(1)</script>']]);
+
+        self::assertSame(['Hi'], $db->inserted);
+    }
+
+    #[Test]
+    public function aSubformIsNeverWritten(): void
+    {
+        $db = $this->db([], 'subform');
+
+        $written = new DatabaseCustomFieldWriter($db)->writeValues(7, [5 => ['{"row0":{"field1":"\\u003cscript\\u003e"}}']]);
+
+        self::assertSame(0, $written);
+        self::assertSame([], $db->inserted);
+        self::assertSame(0, $db->executed);
+    }
+
     /**
      * @return  iterable<string, array{string, string}>
      */
