@@ -100,6 +100,61 @@ final class PhotoAccessTest extends TestCase
     }
 
     #[Test]
+    public function aRowsOwnAccessLevelHoldsPhotosBackFromViewersWithoutIt(): void
+    {
+        $member = self::member(['id' => 7, 'funitid' => 3, 'access' => 5]);
+        $other  = new DirectoryViewer(memberIds: [10], householdIds: [4]);
+
+        self::assertFalse(PhotoAccess::canView(false, $member, 4, $other, [1, 2]), 'level missing');
+        self::assertTrue(PhotoAccess::canView(false, $member, 4, $other, [1, 2, 5]), 'level held');
+        self::assertFalse(PhotoAccess::canView(false, $member, null, new DirectoryViewer(seesAll: true), [1, 2]), 'leadership is held to it too');
+        self::assertTrue(PhotoAccess::canView(false, $member, 3, new DirectoryViewer(memberIds: [7], householdIds: [3]), [1, 2]), 'the member');
+        self::assertTrue(PhotoAccess::canView(false, $member, 3, new DirectoryViewer(memberIds: [8], householdIds: [3]), [1, 2]), 'their household');
+        self::assertTrue(PhotoAccess::canView(true, $member, null, null, [1]), 'a manager');
+        self::assertTrue(PhotoAccess::canView(false, self::member(['access' => 0]), 4, $other, [1, 2]), 'unset access leaves the member wall to decide');
+    }
+
+    #[Test]
+    public function aHouseholdPhotoNeedsAListedAdultOutsideTheHousehold(): void
+    {
+        $household = (object) ['id' => 3, 'published' => 1, 'access' => 0];
+        $other     = new DirectoryViewer(memberIds: [10], householdIds: [4]);
+
+        self::assertFalse(PhotoAccess::canViewHousehold(false, $household, $other, [1, 2], false), 'every adult opted out');
+        self::assertTrue(PhotoAccess::canViewHousehold(false, $household, $other, [1, 2], true));
+        self::assertTrue(PhotoAccess::canViewHousehold(false, $household, new DirectoryViewer(memberIds: [8], householdIds: [3]), [1, 2], false), 'a household member');
+        self::assertTrue(PhotoAccess::canViewHousehold(false, $household, new DirectoryViewer(seesAll: true), [1, 2], false), 'leadership');
+        self::assertTrue(PhotoAccess::canViewHousehold(true, $household, $other, [1], false), 'a manager');
+        self::assertFalse(PhotoAccess::canViewHousehold(false, (object) ['id' => 3, 'published' => 0], $other, [1, 2], true), 'unpublished');
+        self::assertFalse(PhotoAccess::canViewHousehold(false, null, $other, [1, 2], true), 'missing');
+        self::assertFalse(PhotoAccess::canViewHousehold(false, (object) ['id' => 3, 'published' => 1, 'access' => 5], $other, [1, 2], true), 'raised household access');
+    }
+
+    #[Test]
+    public function resolvePathServesOnlyThePhotoCacheAndTheImagesFolder(): void
+    {
+        $photos = JPATH_ROOT . '/media/com_cwmconnect/photos';
+        $images = JPATH_ROOT . '/images';
+        $other  = JPATH_ROOT . '/templates/x';
+        @mkdir($photos, 0o755, true);
+        @mkdir($images, 0o755, true);
+        @mkdir($other, 0o755, true);
+        file_put_contents($photos . '/a.png', 'x');
+        file_put_contents($images . '/b.png', 'x');
+        file_put_contents($other . '/c.png', 'x');
+
+        try {
+            self::assertSame(realpath($photos . '/a.png'), PhotoAccess::resolvePath('media/com_cwmconnect/photos/a.png'));
+            self::assertSame(realpath($images . '/b.png'), PhotoAccess::resolvePath('images/b.png'));
+            self::assertNull(PhotoAccess::resolvePath('templates/x/c.png'), 'an image elsewhere under the web root');
+        } finally {
+            @unlink($photos . '/a.png');
+            @unlink($images . '/b.png');
+            @unlink($other . '/c.png');
+        }
+    }
+
+    #[Test]
     public function resolvePathRejectsBlankRemoteTraversalAndNonImages(): void
     {
         self::assertNull(PhotoAccess::resolvePath(''));
