@@ -201,6 +201,8 @@
 		</field>
 		<field name="access_code"
 		       type="accesscode"
+		       validate="accesscode"
+		       addruleprefix="CWM\Component\Cwmconnect\Administrator\Rule"
 		       label="COM_CWMCONNECT_FIELD_ACCESS_CODE_LABEL"
 		       description="COM_CWMCONNECT_FIELD_ACCESS_CODE_DESC"
 		       showon="access_code_enabled:1"

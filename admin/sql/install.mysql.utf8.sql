@@ -498,6 +498,29 @@ CREATE TABLE IF NOT EXISTS `#__cwmconnect_invitations` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `#__cwmconnect_redeem_attempts`
+--
+-- One row per wrong shared access code, so the limit holds for an account
+-- however it signs in, and for an address however many accounts it tries.
+-- Rows older than a day are pruned as new ones are added.
+--
+
+CREATE TABLE IF NOT EXISTS `#__cwmconnect_redeem_attempts` (
+  `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`      INT UNSIGNED NOT NULL,
+  `ip`           VARCHAR(45)  NOT NULL DEFAULT '',
+  `attempted_at` DATETIME     NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_time` (`user_id`, `attempted_at`),
+  KEY `idx_ip_time` (`ip`, `attempted_at`)
+)
+  ENGINE          = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  DEFAULT COLLATE = utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Mail templates for directory requests and invitations, editable under
 -- System > Mail Templates
 --
