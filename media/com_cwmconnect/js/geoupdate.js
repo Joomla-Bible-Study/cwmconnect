@@ -58,7 +58,17 @@
         });
 
         if (!response.ok) {
-            throw new Error('HTTP ' + response.status);
+            // A refusal comes as a Joomla JsonResponse with its reason in "message".
+            let reason = 'HTTP ' + response.status;
+            try {
+                const refused = await response.json();
+                if (refused && refused.message) {
+                    reason = refused.message;
+                }
+            } catch (ignore) {
+                // Not JSON: keep the status.
+            }
+            throw new Error(reason);
         }
 
         // Joomla's JsonResponse wraps payload under "data".
