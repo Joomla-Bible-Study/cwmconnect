@@ -31,6 +31,8 @@ ALIAS = 'pc-cover'
 DIR = 'images/cwm-pc'
 COVER = DIR + '/cover.jpg'
 PROBE = 'cwm-pdf-hit'  # a script at the web root that records being asked for
+HH_DIR = 'media/com_cwmconnect/photos/households'
+HH_IMAGE = 'pc-cover-hh.jpg'
 COMPONENT = "element = 'com_cwmconnect' AND type = 'component'"
 PDF = SITE + '/index.php?option=com_cwmconnect&view=members&format=pdf'
 results = []
@@ -58,6 +60,11 @@ def images(pdf):
     return len(re.findall(rb'/Subtype\s*/Image', pdf))
 
 
+def dims(pdf):
+    """The pixel size of every image in the PDF: a placeholder and a photo differ."""
+    return sorted(re.findall(rb'/Width\s+(\d+)\s*/Height\s+(\d+)', pdf))
+
+
 def set_params(**values):
     expr = "IF(JSON_VALID(params), params, '{}')"
     for key, value in values.items():
@@ -71,14 +78,16 @@ def cleanup():
     if ids:
         php(REMOVE, *ids)
     sql(f"DELETE FROM {t('cwmconnect_details')} WHERE alias = '{ALIAS}'")
-    ctr('bash', '-c', f'rm -rf {DIR} {PROBE}.php {PROBE}.log')
+    ctr('bash', '-c', f'find media/com_cwmconnect/photos/thumb -name "hhn-*" -newer {DIR}/marker -delete 2>/dev/null; '
+        f'rm -rf {DIR} {PROBE}.php {PROBE}.log {HH_DIR}/{HH_IMAGE}')
 
 
 original = sql(f"SELECT params FROM {t('extensions')} WHERE {COMPONENT}")[0][0]
 cleanup()
 try:
     print(f'== {SITE_ID}')
-    ctr('mkdir', '-p', DIR)
+    ctr('mkdir', '-p', DIR, HH_DIR)
+    ctr('touch', DIR + '/marker')
     ctr('php', '-r', f'$i = imagecreate(620, 400); imagecolorallocate($i, 200, 30, 30); imagejpeg($i, "{COVER}", 90);')
     ctr('bash', '-c', f"echo '<?php file_put_contents(__DIR__ . \"/{PROBE}.log\", date(\"c\") . \"\\n\", FILE_APPEND);' > {PROBE}.php")
     sql(f"INSERT INTO {t('cwmconnect_details')} (name, lname, alias, email_to, image, params, sortname1, sortname2, sortname3, "
@@ -144,25 +153,27 @@ try:
     print('== households')
     set_params(pdf_welcome=0, pdf_layout='family')
 
+    ctr('php', '-r', f'$i = imagecreate(600, 400); imagecolorallocate($i, 30, 120, 60); imagejpeg($i, "{HH_DIR}/{HH_IMAGE}", 90);')
+
     def household(published):
         return int(sql(f"INSERT INTO {t('cwmconnect_familyunit')} (name, alias, description, image, published, metakey, metadesc, metadata, params, "
-                       f"checked_out_time, modified, created, publish_up, publish_down, access) VALUES ('PC Cover Household', 'pc-cover-hh', '', '{COVER}', "
+                       f"checked_out_time, modified, created, publish_up, publish_down, access) VALUES ('PC Cover Household', 'pc-cover-hh', '', '{HH_IMAGE}', "
                        f"{published}, '', '', '', '{{}}', UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP(), '2099-01-01 00:00:00', 2); "
                        f"SELECT LAST_INSERT_ID();")[0][0])
 
     def count(funit):
         sql(f"UPDATE {t('cwmconnect_details')} SET funitid = {funit} WHERE alias = '{ALIAS}'")
         status, pdf = fetch(site, PDF)
-        return status, images(pdf)
+        return status, dims(pdf)
 
     _, unlinked = count(0)
     fid = household(1)
     status, shown = count(fid)
-    check("a published household's photo shows", status == 200 and shown > unlinked, f'HTTP {status}, {shown} vs {unlinked} image(s)')
+    check("a published household's photo shows", status == 200 and shown != unlinked, f'HTTP {status}, {shown} vs {unlinked}')
     sql(f"UPDATE {t('cwmconnect_familyunit')} SET published = 0 WHERE id = {fid}")
     status, hidden = count(fid)
     check("an unpublished household's photo never reaches the PDF, its member counts as in none",
-          status == 200 and hidden == unlinked, f'HTTP {status}, {hidden} vs {unlinked} image(s)')
+          status == 200 and hidden == unlinked, f'HTTP {status}, {hidden} vs {unlinked}')
 finally:
     sql(f"DELETE FROM {t('cwmconnect_familyunit')} WHERE alias = 'pc-cover-hh'")
     sql(f"UPDATE {t('extensions')} SET params = {original!r} WHERE {COMPONENT}")
