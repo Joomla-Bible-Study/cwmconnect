@@ -112,8 +112,10 @@ class ReconcileModel extends ListModel
             ->where($db->quoteName('a.pc_person_id') . ' IS NULL');
 
         if ($search = (string) $this->getState('filter.search')) {
-            $like = $db->quote('%' . $db->escape($search, true) . '%');
-            $query->where('(' . $db->quoteName('a.name') . ' LIKE ' . $like . ' OR ' . $db->quoteName('a.email_to') . ' LIKE ' . $like . ')');
+            $like = '%' . addcslashes($search, '%_') . '%';
+            $query->where('(' . $db->quoteName('a.name') . ' LIKE :searchname OR ' . $db->quoteName('a.email_to') . ' LIKE :searchemail)')
+                ->bind(':searchname', $like)
+                ->bind(':searchemail', $like);
         }
 
         $query->order($db->escape((string) $this->getState('list.ordering', 'a.name')) . ' ' . $db->escape((string) $this->getState('list.direction', 'ASC')));
