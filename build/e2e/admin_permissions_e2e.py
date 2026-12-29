@@ -115,7 +115,16 @@ def geocode(client, task, member_id):
         return status, None
 
 
-def cleanup(gid, root_rules, component_rules):
+BUTTON = 'data-geoupdate-open'
+PANEL = 'id="geoupdatePanel"'
+
+
+def geostatus_page(client):
+    _, status, page = client.get(SITE + '/administrator/index.php?option=com_cwmconnect&view=geostatus')
+    return status, page
+
+
+def cleanup(gid, root_rules, component_rules, special_rules):
     sql(f"DELETE FROM {t('cwmconnect_feed_tokens')} WHERE label = 'e2e-admin-permissions'; "
         f"DELETE FROM {t('cwmconnect_details')} WHERE alias = '{ALIAS}'")
     try:
@@ -125,7 +134,8 @@ def cleanup(gid, root_rules, component_rules):
     sql(f"DELETE m FROM {t('user_usergroup_map')} m JOIN {t('users')} u ON u.id = m.user_id WHERE u.username = '{USER}'; "
         f"DELETE FROM {t('users')} WHERE username = '{USER}'")
     sql(f"UPDATE {t('assets')} SET rules = {q(root_rules)} WHERE name = 'root.1'; "
-        f"UPDATE {t('assets')} SET rules = {q(component_rules)} WHERE name = 'com_cwmconnect'")
+        f"UPDATE {t('assets')} SET rules = {q(component_rules)} WHERE name = 'com_cwmconnect'; "
+        f"UPDATE {t('viewlevels')} SET rules = {q(special_rules)} WHERE id = 3")
     if gid:
         try:
             php(DROP_GROUP, gid)
@@ -140,6 +150,9 @@ for leftover in sql(f"SELECT id FROM {t('usergroups')} WHERE title = '{GROUP_TIT
     sql(f"DELETE FROM {t('user_usergroup_map')} WHERE group_id = {leftover[0]}; DELETE FROM {t('usergroups')} WHERE id = {leftover[0]}")
 sql(f"DELETE FROM {t('cwmconnect_feed_tokens')} WHERE label = 'e2e-admin-permissions'; DELETE FROM {t('cwmconnect_details')} WHERE alias = '{ALIAS}'")
 root_rules, component_rules = rules_of('root.1'), rules_of('com_cwmconnect')
+# The administrator toolbar is a module shown to the Special level (Manager and
+# above); the throwaway group joins it, as a real backend group would be.
+special_rules = sql(f"SELECT rules FROM {t('viewlevels')} WHERE id = 3")[0][0]
 gid = 0
 try:
     gid = php(GROUP, GROUP_TITLE)[0]['id']
@@ -148,6 +161,7 @@ try:
     check('the limited user and group exist', gid > 0 and uid > 0)
     grant('root.1', 'core.login.admin', gid)
     grant('com_cwmconnect', 'core.manage', gid)
+    sql(f"UPDATE {t('viewlevels')} SET rules = {q(json.dumps(json.loads(special_rules) + [gid]))} WHERE id = 3")
 
     sql(f"INSERT INTO {t('cwmconnect_details')} (name, lname, alias, email_to, address, suburb, state, postcode, published, access, display_in_directory, "
         f"params, sortname1, sortname2, sortname3, created_by_alias, metakey, metadesc, metadata, xreference, lat, lng, attribs, created, modified) "
@@ -171,6 +185,8 @@ try:
         check(f'{task} answers 403 as JSON, success false', status == 403 and answer is not None and answer.get('success') is False and bool(answer.get('message')),
               f'HTTP {status} {answer}')
     check("no member's coordinates changed", coordinates(member) == (0.0, 0.0), str(coordinates(member)))
+    status, page = geostatus_page(limited)
+    check('the Geostatus page shows no geocode button or panel', status == 200 and BUTTON not in page and PANEL not in page, f'HTTP {status}')
 
     print('== Edit state alone')
     grant('com_cwmconnect', 'core.edit.state', gid)
@@ -182,11 +198,15 @@ try:
 
     print('== Edit')
     grant('com_cwmconnect', 'core.edit', gid)
+    status, page = geostatus_page(limited)
+    check('the Geostatus toolbar shows the geocode button', status == 200 and BUTTON in page and PANEL in page, f'HTTP {status} ' + str(messages(page)))
     for task in ('geoupdate.start', 'geoupdate.slice'):
         status, answer = geocode(limited, task, NOBODY)
         check(f'{task} runs', status == 200 and answer is not None and answer.get('success') is True, f'HTTP {status} {answer}')
 
     print('== A Super User')
+    status, page = geostatus_page(superuser)
+    check('sees the geocode button and its panel', status == 200 and BUTTON in page and PANEL in page, f'HTTP {status}')
     reset_feed(feed)
     status = revoke(superuser, feed)
     check('revokes a feed', status == 200 and not feed_active(feed), f'HTTP {status}')
@@ -194,7 +214,7 @@ try:
         status, answer = geocode(superuser, task, NOBODY)
         check(f'{task} runs', status == 200 and answer is not None and answer.get('success') is True, f'HTTP {status} {answer}')
 finally:
-    cleanup(gid, root_rules, component_rules)
+    cleanup(gid, root_rules, component_rules, special_rules)
 
 print(f'{sum(results)} passed, {len(results) - sum(results)} failed')
 sys.exit(0 if all(results) else 1)
