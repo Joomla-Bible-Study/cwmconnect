@@ -50,6 +50,7 @@ final class InvitationMail
 
             $mailer = new MailTemplate('com_cwmconnect.invitation', $app->getLanguage()->getTag());
             $mailer->addRecipient((string) $member->email_to, (string) $member->name);
+            $mailer->addUnsafeTags(['name']);
             $mailer->addTemplateData([
                 'sitename' => (string) $app->get('sitename'),
                 'name'     => (string) $member->name,

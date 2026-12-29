@@ -84,6 +84,17 @@ class ProfileModel extends FormModel
             $form->removeField('cwmconnect_email_copy');
         }
 
+        // A signed-in sender's name and address come from their account, and
+        // the controller ignores what is typed there.
+        $user = Factory::getApplication()->getIdentity();
+
+        if ($user !== null && (int) $user->id > 0) {
+            $form->setValue('cwmconnect_name', null, (string) $user->name);
+            $form->setValue('cwmconnect_email', null, (string) $user->email);
+            $form->setFieldAttribute('cwmconnect_name', 'readonly', 'true');
+            $form->setFieldAttribute('cwmconnect_email', 'readonly', 'true');
+        }
+
         return $form;
     }
 

@@ -37,6 +37,15 @@ use Joomla\CMS\Uri\Uri;
 class ProfileController extends BaseController
 {
     /**
+     * Enquiries one session may send in an hour: a speed bump, not an
+     * account limit, because the count lives in the session and a new login
+     * starts it again.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    private const int RATE_LIMIT = 5;
+
+    /**
      * Send an enquiry email to the member: token check → optional session gate
      * → form validation (anti-spam rules) → delivery → redirect to the profile.
      *
@@ -55,6 +64,22 @@ class ProfileController extends BaseController
         $params = ComponentHelper::getParams('com_cwmconnect');
         $id     = $app->getInput()->getInt('id', 0);
         $data   = $app->getInput()->post->get('jform', [], 'array');
+        $sender = $app->getIdentity();
+
+        // The enquiry task is not one of the wall's public tasks, so a guest
+        // is turned away there; this holds when the wall is off as well.
+        if ($sender === null || (int) $sender->id <= 0) {
+            $app->enqueueMessage(Text::_('COM_CWMCONNECT_LOGIN_REQUIRED'), 'notice');
+            $this->setRedirect(Route::_('index.php?option=com_users&view=login', false));
+
+            return false;
+        }
+
+        // A sender is who the account says they are: the typed name and
+        // address are ignored, so the enquiry can't carry another person's
+        // identity, and a copy can only go to the sender's own inbox.
+        $data['cwmconnect_name']  = (string) $sender->name;
+        $data['cwmconnect_email'] = (string) $sender->email;
 
         $back = Route::_('index.php?option=com_cwmconnect&view=profile&id=' . $id, false);
 
@@ -102,12 +127,58 @@ class ProfileController extends BaseController
         $sent = true;
 
         if (!$params->get('custom_reply')) {
+            if (!$this->withinRateLimit((int) $sender->id)) {
+                $app->enqueueMessage(Text::_('COM_CWMCONNECT_ENQUIRY_RATE_LIMITED'), 'warning');
+                $app->setUserState('com_cwmconnect.profile.data', $data);
+                $this->setRedirect($back);
+
+                return false;
+            }
+
             $sent = $this->sendEmail($data, $member, (bool) $params->get('show_email_copy'));
         }
 
         $app->setUserState('com_cwmconnect.profile.data', null);
 
         $this->setRedirect($back, $sent instanceof \Throwable ? '' : Text::_('COM_CWMCONNECT_EMAIL_THANKS'));
+
+        return true;
+    }
+
+    /**
+     * Allow at most {@see self::RATE_LIMIT} enquiries an hour from one session,
+     * and count this one. The count is kept in the session itself (no table),
+     * so it is a speed bump, not a limit on the account: signing in again
+     * resets it.
+     * Guests never get here: {@see self::submit()} turns them away.
+     *
+     * @param   integer  $userId  The sender's account id (a guest is never limited).
+     *
+     * @return  boolean  False when the limit is reached.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function withinRateLimit(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return true;
+        }
+
+        $session = Factory::getApplication()->getSession();
+        $now     = time();
+        $times   = array_values(array_filter(
+            (array) $session->get('com_cwmconnect.enquiry.times', []),
+            static fn($t): bool => \is_int($t) && $t > $now - 3600,
+        ));
+
+        if (\count($times) >= self::RATE_LIMIT) {
+            $session->set('com_cwmconnect.enquiry.times', $times);
+
+            return false;
+        }
+
+        $times[] = $now;
+        $session->set('com_cwmconnect.enquiry.times', $times);
 
         return true;
     }
