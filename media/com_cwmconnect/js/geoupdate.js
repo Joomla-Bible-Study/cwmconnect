@@ -9,12 +9,13 @@
  * `slice` until state === 'done', updating the progress bar between calls.
  *
  * Expected DOM, rendered by admin/tmpl/geostatus/default.php:
- *   <div id="geoupdateModal" class="modal ...">  ← Bootstrap 5 modal
+ *   <section id="geoupdatePanel" hidden>  ← shown by the toolbar's [data-geoupdate-open]
  *     <h5 id="geoupdateHeading">…</h5>
  *     <div class="progress"><div id="geoupdateBar" ...></div></div>
  *     <p id="geoupdateStatus">…</p>
  *     <button type="button" data-geoupdate-start>Run</button>
- *   </div>
+ *     <button type="button" data-geoupdate-close>Close</button>
+ *   </section>
  *
  * CSRF token is read from Joomla.getOptions('csrf.token'), which the
  * admin template populates from the session — same source Joomla core
@@ -65,7 +66,7 @@
                 if (refused && refused.message) {
                     reason = refused.message;
                 }
-            } catch (ignore) {
+            } catch {
                 // Not JSON: keep the status.
             }
             throw new Error(reason);
@@ -125,12 +126,26 @@
     }
 
     function init() {
-        const root = document.getElementById('geoupdateModal');
+        const root = document.getElementById('geoupdatePanel');
         if (!root) {
             return;
         }
 
+        // The toolbar button sits outside the panel.
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('[data-geoupdate-open]')) {
+                return;
+            }
+            event.preventDefault();
+            root.hidden = false;
+            root.focus();
+        });
+
         root.addEventListener('click', function (event) {
+            if (event.target.closest('[data-geoupdate-close]')) {
+                root.hidden = true;
+                return;
+            }
             const trigger = event.target.closest('[data-geoupdate-start]');
             if (!trigger) {
                 return;
