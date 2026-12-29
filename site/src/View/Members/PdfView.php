@@ -29,6 +29,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\Database\DatabaseInterface;
+use Joomla\Database\ParameterType;
 use Joomla\Registry\Registry;
 
 /**
@@ -114,7 +115,7 @@ class PdfView extends BaseHtmlView
         }
 
         if ((bool) $params->get('pdf_welcome', 0)) {
-            $presenter->welcome = (string) $params->get('pdf_welcome_text', '');
+            $presenter->welcome = $this->sanitiseWelcome((string) $params->get('pdf_welcome_text', ''));
         }
 
         // Front-matter sections, most-senior first; each member appears in only
@@ -263,13 +264,27 @@ class PdfView extends BaseHtmlView
             return [];
         }
 
-        $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->createQuery()
+        $db     = Factory::getContainer()->get(DatabaseInterface::class);
+        $levels = $this->viewLevels();
+        $query  = $db->createQuery()
             ->select($db->quoteName('a') . '.*')
             ->from($db->quoteName('#__cwmconnect_details', 'a'))
+            ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
             ->where($db->quoteName('a.published') . ' = 1')
             ->where($db->quoteName('a.is_child') . ' = 1')
-            ->whereIn($db->quoteName('a.funitid'), array_values($funitIds));
+            ->whereIn($db->quoteName('a.funitid'), array_values($funitIds), ParameterType::INTEGER)
+            // The viewer's own view levels, as on the website: the row's, and its category's when it has one.
+            ->whereIn($db->quoteName('a.access'), $levels, ParameterType::INTEGER)
+            ->extendWhere(
+                'AND',
+                [
+                    $db->quoteName('a.catid') . ' = 0',
+                    $db->quoteName('c.id') . ' IS NULL',
+                    $db->quoteName('c.published') . ' = 1 AND ' . $db->quoteName('c.access')
+                        . ' IN (' . implode(',', $levels) . ')',
+                ],
+                'OR',
+            );
 
         $children = array_values(array_filter(
             $db->setQuery($query)->loadObjectList() ?: [],
@@ -279,6 +294,123 @@ class PdfView extends BaseHtmlView
         new DirectoryPrivacy($db)->apply($children, $viewer);
 
         return $children;
+    }
+
+    /**
+     * Make the welcome text safe to hand to mPDF, which fetches whatever an
+     * image or stylesheet names, over the network when the address (or a path
+     * it joins to its base address) says so.
+     *
+     * Every <img> keeps only a source that resolves, by the cover image's rule,
+     * to a file under images/, rewritten to that file's absolute path; any other
+     * is dropped. Other elements that load a resource, and any CSS url() or
+     * @import, go too. This is a second layer beside mPDF's own refusal of
+     * anything but local files.
+     *
+     * @param   string  $html
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function sanitiseWelcome(string $html): string
+    {
+        if (trim($html) === '') {
+            return '';
+        }
+
+        $doc      = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+
+        $doc->loadHTML('<?xml encoding="utf-8"?><div id="cwm-welcome">' . $html . '</div>', \LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $root = $doc->getElementById('cwm-welcome');
+
+        if ($root === null) {
+            return '';
+        }
+
+        $cleanCss = static function (string $css): string {
+            // An escape can spell url( or @import in a way a pattern misses.
+            if (str_contains($css, '\\')) {
+                return '';
+            }
+
+            return trim((string) preg_replace(['~@import[^;]*;?~i', '~url\s*\([^)]*\)~i'], '', $css));
+        };
+
+        $drop = [];
+
+        foreach (iterator_to_array($doc->getElementsByTagName('*')) as $element) {
+            if ($element === $root) {
+                continue;
+            }
+
+            $tag = strtolower($element->nodeName);
+
+            if (\in_array($tag, ['script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'base', 'link', 'meta', 'svg', 'image', 'video', 'audio', 'source', 'input', 'form'], true)) {
+                $drop[] = $element;
+
+                continue;
+            }
+
+            if ($tag === 'style') {
+                $element->textContent = $cleanCss($element->textContent);
+
+                continue;
+            }
+
+            if ($tag === 'img') {
+                $path = $this->resolvePdfImage((string) $element->getAttribute('src'));
+
+                if ($path === null) {
+                    $drop[] = $element;
+
+                    continue;
+                }
+
+                $element->setAttribute('src', $path);
+            }
+
+            foreach (iterator_to_array($element->attributes) as $attribute) {
+                $name = strtolower($attribute->nodeName);
+
+                if ($name === 'style') {
+                    $attribute->value = $cleanCss($attribute->value);
+                } elseif ($name === 'background' || $name === 'poster' || $name === 'srcset' || $name === 'data' || ($name === 'src' && $tag !== 'img')) {
+                    $element->removeAttribute($attribute->nodeName);
+                }
+            }
+        }
+
+        foreach ($drop as $element) {
+            $element->parentNode?->removeChild($element);
+        }
+
+        $out = '';
+
+        foreach ($root->childNodes as $child) {
+            $out .= $doc->saveHTML($child);
+        }
+
+        return $out;
+    }
+
+    /**
+     * The view levels the signed-in viewer may see (this PDF is session-only).
+     * Never empty: a viewer with none matches no row, not every row.
+     *
+     * @return  list<int>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function viewLevels(): array
+    {
+        $levels = array_map('intval', Factory::getApplication()->getIdentity()->getAuthorisedViewLevels());
+
+        return $levels === [] ? [0] : array_values($levels);
     }
 
     /**
@@ -312,7 +444,8 @@ class PdfView extends BaseHtmlView
         $query = $db->createQuery()
             ->select([$db->quoteName('id'), $db->quoteName('name'), $db->quoteName('image')])
             ->from($db->quoteName('#__cwmconnect_familyunit'))
-            ->whereIn($db->quoteName('id'), array_values($ids));
+            ->whereIn($db->quoteName('id'), array_values($ids), ParameterType::INTEGER)
+            ->whereIn($db->quoteName('access'), $this->viewLevels(), ParameterType::INTEGER);
 
         $db->setQuery($query);
 
@@ -387,6 +520,7 @@ class PdfView extends BaseHtmlView
         if (
             $image === ''
             || preg_match('~^[a-z][a-z0-9+.-]*:~i', $image) === 1
+            || str_starts_with($image, '//')
             || str_contains($image, '..')
             || str_contains($image, "\0")
             || str_contains($image, '\\')

@@ -112,13 +112,31 @@ try:
 
     print('== welcome text')
     url = f'{SITE}/{PROBE}.php'
-    set_params(pdf_cover_image='', pdf_welcome=1,
-               pdf_welcome_text=f'<p>Welcome</p><img src="{url}?img=1" width="20" height="20"><p style="background:url({url}?css=1)">x</p>')
+    forms = (
+        f'<img src="{url}?img=1" width="20" height="20">',
+        f'<img src="//127.0.0.1/{PROBE}.php?img=2" width="20" height="20">',
+        f'<img src="/{PROBE}.php?img=3" width="20" height="20">',
+        f'<img src="{PROBE}.php?img=4" width="20" height="20">',
+        f'<img src="../{PROBE}.php?img=5" width="20" height="20">',
+        f'<p style="background:url({url}?css=1)">a</p>',
+        f'<p style="background:url(//127.0.0.1/{PROBE}.php?css=2)">b</p>',
+        f'<style>@import url({url}?css=3); p{{background:url(//127.0.0.1/{PROBE}.php?css=4)}}</style>',
+        f'<base href="{SITE}/"><img src="{PROBE}.php?img=6" width="20" height="20">',
+        f'<table background="{url}?bg=1"><tr><td>c</td></tr></table>',
+    )
+    set_params(pdf_cover_image='', pdf_welcome=1, pdf_welcome_text='<p>Welcome</p>' + ''.join(forms))
     status, pdf = fetch(site, PDF)
     time.sleep(2)
     hits = ctr('bash', '-c', f'cat {PROBE}.log 2>/dev/null | wc -l')
     check('the PDF builds', status == 200 and pdf[:4] == b'%PDF', f'HTTP {status}')
-    check('the server never fetched an address named in the welcome text', hits == '0', f'{hits} request(s)')
+    check('the server never fetched an address named in the welcome text, in any form', hits == '0', f'{hits} request(s)')
+
+    set_params(pdf_welcome_text='<p>Welcome</p>')
+    _, plain = fetch(site, PDF)
+    set_params(pdf_welcome_text=f'<p>Welcome</p><img src="{COVER}" width="40"><img src="{COVER}#joomlaImage://local-images/cwm-pc/cover.jpg?width=620" width="40">')
+    status, withimg = fetch(site, PDF)
+    check('an image from images/ in the welcome text still shows', status == 200 and images(withimg) > images(plain),
+          f'HTTP {status}, {images(withimg)} vs {images(plain)} image(s)')
 finally:
     sql(f"UPDATE {t('extensions')} SET params = {original!r} WHERE {COMPONENT}")
     cleanup()
