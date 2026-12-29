@@ -20,13 +20,17 @@ use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Model\MembersModel;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfFonts;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfNoHttpClient;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
 use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Helper\MediaHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\Database\DatabaseInterface;
+use Joomla\Database\ParameterType;
 use Joomla\Registry\Registry;
 
 /**
@@ -92,6 +96,24 @@ class PdfView extends BaseHtmlView
             $presenter->items = $items;
 
             $presenter->families = $this->loadFamilies($items, $viewer);
+
+            // A member of a household that is unpublished counts as in
+            // none, as on the website, so its name and photo never reach the PDF. A child has
+            // no place outside a household.
+            $items = array_values(array_filter(
+                $items,
+                static fn(object $item): bool => (int) ($item->funitid ?? 0) <= 0
+                    || isset($presenter->families[(int) $item->funitid])
+                    || (int) ($item->is_child ?? 0) === 0,
+            ));
+
+            foreach ($items as $item) {
+                if ((int) ($item->funitid ?? 0) > 0 && !isset($presenter->families[(int) $item->funitid])) {
+                    $item->funitid = 0;
+                }
+            }
+
+            $presenter->items = $items;
         }
 
         // Church leadership's copy shows what members keep from the general
@@ -112,7 +134,7 @@ class PdfView extends BaseHtmlView
         }
 
         if ((bool) $params->get('pdf_welcome', 0)) {
-            $presenter->welcome = (string) $params->get('pdf_welcome_text', '');
+            $presenter->welcome = $this->sanitiseWelcome((string) $params->get('pdf_welcome_text', ''));
         }
 
         // Front-matter sections, most-senior first; each member appears in only
@@ -182,6 +204,9 @@ class PdfView extends BaseHtmlView
             'margin_top'    => 16,
             'margin_bottom' => 16,
             'tempDir'       => $app->get('tmp_path', sys_get_temp_dir()),
+            // Local files only: no http(s) fetch for an image or stylesheet named in the
+            // rendered HTML, such as an <img src="http..."> in the welcome text.
+            'whitelistStreamWrappers' => ['file'],
         ];
 
         // Black & white: restrict the output colour space to grayscale (1).
@@ -190,7 +215,11 @@ class PdfView extends BaseHtmlView
         }
 
         try {
-            $mpdf = new \Mpdf\Mpdf(DirectoryPdfFonts::config($config));
+            // A client that refuses every request is a third layer: nothing is fetched over the network.
+            $mpdf = new \Mpdf\Mpdf(
+                DirectoryPdfFonts::config($config),
+                new \Mpdf\Container\SimpleContainer(['httpClient' => new DirectoryPdfNoHttpClient()]),
+            );
 
             $mpdf->SetTitle(Text::_('COM_CWMCONNECT_PDF_TITLE'));
             $mpdf->SetAuthor(Text::_('COM_CWMCONNECT'));
@@ -207,7 +236,10 @@ class PdfView extends BaseHtmlView
 
             $mpdf->WriteHTML($html);
         } catch (\Mpdf\MpdfException $e) {
-            throw new \RuntimeException(Text::sprintf('COM_CWMCONNECT_PDF_ERROR_RENDER', $e->getMessage()), 500);
+            // The detail can name a query, a path or a library internals: it goes to the log, not to the member.
+            Log::add($e->getMessage(), Log::ERROR, 'com_cwmconnect');
+
+            throw new \RuntimeException(Text::_('COM_CWMCONNECT_PDF_ERROR_RENDER'), 500);
         }
 
         $filename = 'church-directory-' . ($viewer->seesAll ? 'staff-copy-' : '') . date('Y-m-d') . '.pdf';
@@ -255,13 +287,29 @@ class PdfView extends BaseHtmlView
             return [];
         }
 
-        $db    = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->createQuery()
+        $db     = Factory::getContainer()->get(DatabaseInterface::class);
+        $levels = $this->viewLevels();
+        $query  = $db->createQuery()
             ->select($db->quoteName('a') . '.*')
             ->from($db->quoteName('#__cwmconnect_details', 'a'))
+            ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
+            // A child of an unpublished household has no household to be listed under.
+            ->join('INNER', $db->quoteName('#__cwmconnect_familyunit', 'fu') . ' ON fu.id = a.funitid AND fu.published = 1')
             ->where($db->quoteName('a.published') . ' = 1')
             ->where($db->quoteName('a.is_child') . ' = 1')
-            ->whereIn($db->quoteName('a.funitid'), array_values($funitIds));
+            ->whereIn($db->quoteName('a.funitid'), array_values($funitIds), ParameterType::INTEGER)
+            // The viewer's own view levels, as on the website: the row's, and its category's when it has one.
+            ->whereIn($db->quoteName('a.access'), $levels, ParameterType::INTEGER)
+            ->extendWhere(
+                'AND',
+                [
+                    $db->quoteName('a.catid') . ' = 0',
+                    $db->quoteName('c.id') . ' IS NULL',
+                    $db->quoteName('c.published') . ' = 1 AND ' . $db->quoteName('c.access')
+                        . ' IN (' . implode(',', $levels) . ')',
+                ],
+                'OR',
+            );
 
         $children = array_values(array_filter(
             $db->setQuery($query)->loadObjectList() ?: [],
@@ -271,6 +319,108 @@ class PdfView extends BaseHtmlView
         new DirectoryPrivacy($db)->apply($children, $viewer);
 
         return $children;
+    }
+
+    /**
+     * Make the welcome text safe to hand to mPDF, which fetches whatever an
+     * image or stylesheet names, over the network when the address (or a path
+     * it joins to its base address) says so.
+     *
+     * Every <img> keeps only a source that resolves, by the cover image's rule,
+     * to a file under images/, rewritten to that file's absolute path; any other
+     * is dropped. Every <style> element and style attribute goes, and so do the
+     * elements that load a resource. This is a second layer beside mPDF's own refusal of
+     * anything but local files.
+     *
+     * @param   string  $html
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function sanitiseWelcome(string $html): string
+    {
+        if (trim($html) === '') {
+            return '';
+        }
+
+        $doc      = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+
+        $doc->loadHTML('<?xml encoding="utf-8"?><div id="cwm-welcome">' . $html . '</div>', \LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $root = $doc->getElementById('cwm-welcome');
+
+        if ($root === null) {
+            return '';
+        }
+
+        $drop = [];
+
+        foreach (iterator_to_array($doc->getElementsByTagName('*')) as $element) {
+            if ($element === $root) {
+                continue;
+            }
+
+            $tag = strtolower($element->nodeName);
+
+            if (\in_array($tag, ['script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'base', 'link', 'meta', 'svg', 'image', 'video', 'audio', 'source', 'input', 'form'], true)) {
+                $drop[] = $element;
+
+                continue;
+            }
+
+            if ($tag === 'img') {
+                $path = $this->resolvePdfImage((string) $element->getAttribute('src'));
+
+                if ($path === null) {
+                    $drop[] = $element;
+
+                    continue;
+                }
+
+                $element->setAttribute('src', $path);
+            }
+
+            foreach (iterator_to_array($element->attributes) as $attribute) {
+                $name = strtolower($attribute->nodeName);
+
+                // CSS is dropped, not edited: a pattern can't tell every spelling of url( or @import
+                // (entities, comments, escapes), and the text is rich text where inline styles are no loss.
+                if ($name === 'style' || $name === 'background' || $name === 'poster' || $name === 'srcset' || $name === 'data' || ($name === 'src' && $tag !== 'img')) {
+                    $element->removeAttribute($attribute->nodeName);
+                }
+            }
+        }
+
+        foreach ($drop as $element) {
+            $element->parentNode?->removeChild($element);
+        }
+
+        $out = '';
+
+        foreach ($root->childNodes as $child) {
+            $out .= $doc->saveHTML($child);
+        }
+
+        return $out;
+    }
+
+    /**
+     * The view levels the signed-in viewer may see (this PDF is session-only).
+     * Never empty: a viewer with none matches no row, not every row.
+     *
+     * @return  list<int>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function viewLevels(): array
+    {
+        $levels = array_map('intval', Factory::getApplication()->getIdentity()->getAuthorisedViewLevels());
+
+        return $levels === [] ? [0] : array_values($levels);
     }
 
     /**
@@ -304,7 +454,10 @@ class PdfView extends BaseHtmlView
         $query = $db->createQuery()
             ->select([$db->quoteName('id'), $db->quoteName('name'), $db->quoteName('image')])
             ->from($db->quoteName('#__cwmconnect_familyunit'))
-            ->whereIn($db->quoteName('id'), array_values($ids));
+            ->whereIn($db->quoteName('id'), array_values($ids), ParameterType::INTEGER)
+            // Only the published ones, as on the website: nothing on the household pages reads a household's
+            // own access level (the column defaults to 0, a level nobody holds), so the PDF doesn't either.
+            ->where($db->quoteName('published') . ' = 1');
 
         $db->setQuery($query);
 
@@ -359,8 +512,12 @@ class PdfView extends BaseHtmlView
     }
 
     /**
-     * Resolve a root-relative image path (the cover image) to an absolute
-     * filesystem path mpdf can read, or null when blank / remote / missing.
+     * Resolve the cover image option to an absolute filesystem path mpdf can
+     * read, or null when it is blank, remote, missing, not an image, or outside
+     * the site's images folder.
+     *
+     * The media field stores `images/x.jpg#joomlaImage://local-images/x.jpg?width=…`;
+     * the part from `#` is the field's own metadata, not a path.
      *
      * @param   string  $image
      *
@@ -370,15 +527,28 @@ class PdfView extends BaseHtmlView
      */
     private function resolvePdfImage(string $image): ?string
     {
-        $image = trim($image);
+        $image = trim(MediaHelper::getCleanMediaFieldValue(trim($image)));
 
-        if ($image === '' || preg_match('~^https?://~i', $image) === 1) {
+        if (
+            $image === ''
+            || preg_match('~^[a-z][a-z0-9+.-]*:~i', $image) === 1
+            || str_starts_with($image, '//')
+            || str_contains($image, '..')
+            || str_contains($image, "\0")
+            || str_contains($image, '\\')
+            || !\in_array(strtolower(pathinfo($image, \PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)
+        ) {
             return null;
         }
 
-        $candidate = JPATH_ROOT . '/' . ltrim($image, '/');
+        $root = realpath(JPATH_ROOT . '/images');
+        $real = realpath(JPATH_ROOT . '/' . ltrim($image, '/'));
 
-        return is_file($candidate) ? $candidate : null;
+        if ($root === false || $real === false || !is_file($real) || !str_starts_with($real, $root . \DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        return $real;
     }
 
     /**
