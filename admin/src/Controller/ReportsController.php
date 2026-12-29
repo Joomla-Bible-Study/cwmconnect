@@ -74,15 +74,17 @@ class ReportsController extends BaseController
         $report = (string) $this->input->get('report', 'directory', 'string');
         $type   = (string) $this->input->get('cdtype', 'csv', 'cmd');
 
+        // Logged before the export runs: CSV, KML and missing-photo exports
+        // stream and end the request themselves.
+        if ((bool) $this->input->getInt('include_hidden', 0)) {
+            $this->logHiddenPrintOverride();
+        }
+
         /** @var ReportsModel $model */
         $model = $this->getModel('Reports');
         $pdf   = $model->getExport($type, $report);
 
         if ($pdf !== null) {
-            if ((bool) $this->input->getInt('include_hidden', 0)) {
-                $this->logHiddenPrintOverride();
-            }
-
             $this->sendPdf($pdf);
         }
     }

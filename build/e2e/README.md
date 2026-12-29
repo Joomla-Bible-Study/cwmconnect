@@ -48,6 +48,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `profile_urls_e2e.py` | a profile URL never names its member: with Strict Routing on, a guest who asks for a profile by number is redirected to an address with only the number, then to the login page, and an older link that ends in the member's name still opens the profile |
 | `pc_fields_e2e.py` | the Planning Center field picker lists the fields that hold member data, picks the Joomla field with the same name, makes text, text area and yes/no fields and maps them, and refuses a bad choice whole; Planning Center is faked by a file the site serves to itself |
 | `profile_fields_e2e.py` | a profile shows the member's custom fields to viewers their access level reaches; a member's "Other details" choice hides them from the membership but not from leadership |
+| `reports_export_e2e.py` | the administrator's CSV and KML exports carry member columns only (no Planning Center token, access code or geocoder key), write a name starting with = as text, parse as XML with a CDATA end marker in an address, sort only on known columns, and log "Include hidden" |
 
 The others:
 
