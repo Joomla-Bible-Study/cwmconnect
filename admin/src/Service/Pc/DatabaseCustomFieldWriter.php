@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
 
+use Joomla\CMS\Filter\InputFilter;
 use Joomla\Component\Fields\Administrator\Helper\FieldsHelper;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
@@ -42,6 +43,15 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      * @since  2.0.0
      */
     private ?array $fields = null;
+
+    /**
+     * The filter a form save applies to a `safehtml` field, so a synced value
+     * is held to the same rules. Built on first use.
+     *
+     * @var    InputFilter|null
+     * @since  __DEPLOY_VERSION__
+     */
+    private ?InputFilter $filter = null;
 
     /**
      * @param   DatabaseInterface  $db  Database driver.
@@ -110,7 +120,10 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      */
     private function rows(int $fieldId, array $values): array
     {
-        $values = array_values(array_map('strval', $values));
+        // The sync writes past the Text Filters com_fields applies on a form
+        // save, and textarea and editor fields render their value as HTML, so
+        // a script in a Planning Center field would run on the profile page.
+        $values = array_values(array_map(fn($value): string => $this->clean((string) $value), $values));
 
         if ($values === [] || $this->fields()[$fieldId]) {
             return $values;
@@ -120,6 +133,29 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
         sort($values);
 
         return [implode(', ', $values)];
+    }
+
+    /**
+     * A value with the markup a form save would strip taken out: the safe-HTML
+     * filter, which blocks script tags, event attributes and the like and
+     * leaves plain text, `&` and line breaks as they are.
+     *
+     * @param   string  $value  A value from Planning Center.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function clean(string $value): string
+    {
+        $this->filter ??= InputFilter::getInstance(
+            [],
+            [],
+            InputFilter::ONLY_BLOCK_DEFINED_TAGS,
+            InputFilter::ONLY_BLOCK_DEFINED_ATTRIBUTES,
+        );
+
+        return (string) $this->filter->clean($value, 'html');
     }
 
     /**

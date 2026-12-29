@@ -5,7 +5,9 @@ mapped from Planning Center, and keeps to who may see them:
 - a member who chooses to hide their other details hides every custom field
   from the membership, but nothing else;
 - church leadership still sees them;
-- the choice is offered on the admin member form.
+- the choice is offered on the admin member form;
+- a script in a value Planning Center sends for a paragraph field is stripped
+  as the sync stores it, so it never runs on the profile page.
 
 The member view level is set to Registered for the run and put back after.
 Usage: profile_fields_e2e.py <site-id>
@@ -22,12 +24,23 @@ ns = {'__file__': os.path.join(here, 'smart_search_e2e.py'), '__name__': 'harnes
 exec(open(ns['__file__']).read().split('plugins = sql(')[0], ns)
 if ns['props'].get(f'builder.{SITE_ARG}.role', '').strip() != 'test':
     sys.exit(f'{SITE_ARG} is not a test site (builder.{SITE_ARG}.role=test); refusing to run.')
-globals().update({k: ns[k] for k in ('sql', 't', 'admin_login', 'site_login', 'admin_save_user', 'user_id', 'PW', 'SITE_ID', 'SITE')})
+globals().update({k: ns[k] for k in ('php', 'sql', 't', 'admin_login', 'site_login', 'admin_save_user', 'user_id', 'PW', 'SITE_ID', 'SITE')})
 results = []
 
 COMPONENT = "element = 'com_cwmconnect' AND type = 'component'"
 VIEWER = 'pf-e2e-viewer'
 SPECIAL = 3
+XSS = "Line<script>document.title='x'</script>"
+
+WRITE = r"""
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseCustomFieldWriter;
+
+[$script, $memberId, $fieldId] = $argv;
+$value = <<<'VALUE'
+@VALUE@
+VALUE;
+echo json_encode(['written' => new DatabaseCustomFieldWriter($db)->writeValues((int) $memberId, [(int) $fieldId => [$value]])]);
+""".replace('@VALUE@', XSS)
 
 
 def check(label, ok, detail=''):
@@ -35,10 +48,10 @@ def check(label, ok, detail=''):
     print(('  PASS ' if ok else '  FAIL ') + label + (f'  [{detail}]' if detail and not ok else ''), flush=True)
 
 
-def field(name, title, access):
+def field(name, title, access, ftype='text'):
     return int(sql(f"INSERT INTO {t('fields')} (context, group_id, title, name, label, default_value, type, note, description, state, required, "
                    f"params, fieldparams, language, created_time, modified_time, created_user_id, access) VALUES ('com_cwmconnect.member', 0, '{title}', "
-                   f"'{name}', '{title}', '', 'text', '', '', 1, 0, '{{}}', '{{}}', '*', UTC_TIMESTAMP(), UTC_TIMESTAMP(), 0, {access}); "
+                   f"'{name}', '{title}', '', '{ftype}', '', '', 1, 0, '{{}}', '{{}}', '*', UTC_TIMESTAMP(), UTC_TIMESTAMP(), 0, {access}); "
                    f"SELECT LAST_INSERT_ID();")[0][0])
 
 
@@ -79,6 +92,17 @@ try:
     check("the profile shows Ann's custom field and its value", status == 200 and 'PF Gifts' in body and 'Teaching' in body, f'HTTP {status}')
     check('but not a field set to a level the viewer lacks', 'PF Staff note' not in body and 'Staff only' not in body)
     check('with no PHP warning or notice', not re.search(r'<b>(Warning|Notice|Deprecated)</b>', body))
+
+    print(f'== {SITE_ID}: a script in a paragraph value from Planning Center')
+    para = field('pf-e2e-para', 'PF About', 1, 'textarea')
+    written, _ = php(WRITE, ann, para)
+    stored = sql(f"SELECT value FROM {t('fields_values')} WHERE field_id = {para} AND item_id = '{ann}'")
+    check('the sync writes the value', written.get('written') == 1 and len(stored) == 1, f'{written} {stored}')
+    check('without the script element', stored != [] and '<script' not in stored[0][0].lower() and 'Line' in stored[0][0], stored)
+    status, body = profile(viewer, ann)
+    about = re.search(r'PF About</dt>\s*<dd[^>]*>(.*?)</dd>', body, re.S)
+    check('the profile shows the text but carries no script', status == 200 and about is not None and 'Line' in about.group(1) and '<script' not in about.group(1).lower() and '<script>document.title' not in body,
+          f'HTTP {status} {about.group(1) if about else None}')
 
     print(f'== {SITE_ID}: Ann hides her other details')
     sql(f"UPDATE {t('cwmconnect_details')} SET hidden_fields = 'extras' WHERE id = {ann}")
