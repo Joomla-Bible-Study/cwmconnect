@@ -45,6 +45,31 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
     private ?array $fields = null;
 
     /**
+     * The member custom fields' types, by id. Loaded with {@see self::$fields}.
+     *
+     * @var    array<int, string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private array $types = [];
+
+    /**
+     * The field types whose value core shows as HTML, unescaped.
+     *
+     * @var    list<string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private const array HTML_TYPES = ['textarea', 'editor'];
+
+    /**
+     * The link schemes a `url` field may hold. Any other, `javascript:` among
+     * them, is stored empty. A link with no scheme is relative and is kept.
+     *
+     * @var    list<string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private const array URL_SCHEMES = ['http', 'https', 'mailto', 'tel'];
+
+    /**
      * The filter a form save applies to a `safehtml` field, so a synced value
      * is held to the same rules. Built on first use.
      *
@@ -120,10 +145,10 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      */
     private function rows(int $fieldId, array $values): array
     {
-        // The sync writes past the Text Filters com_fields applies on a form
-        // save, and textarea and editor fields render their value as HTML, so
-        // a script in a Planning Center field would run on the profile page.
-        $values = array_values(array_map(fn($value): string => $this->clean((string) $value), $values));
+        // The sync writes past the filters com_fields applies on a form save.
+        // writeValues() has loaded the fields, and their types with them.
+        $type   = $this->types[$fieldId] ?? '';
+        $values = array_values(array_map(fn($value): string => $this->clean($type, (string) $value), $values));
 
         if ($values === [] || $this->fields()[$fieldId]) {
             return $values;
@@ -136,18 +161,33 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
     }
 
     /**
-     * A value with the markup a form save would strip taken out: the safe-HTML
-     * filter, which blocks script tags, event attributes and the like and
-     * leaves plain text, `&` and line breaks as they are.
+     * A value made safe for how its field type is shown on the site.
      *
+     * - Textarea and editor fields are shown as HTML, so they get the safe-HTML
+     *   filter a form save applies: script tags, event attributes and the like
+     *   go. It also drops text after a lone `<`, as a form save would.
+     * - A `url` field is shown as a link, so a scheme other than
+     *   {@see self::URL_SCHEMES} (`javascript:`, `data:`) leaves it empty.
+     * - Every other type is escaped by core when shown, so its value is kept
+     *   exactly, `a < b` included.
+     *
+     * @param   string  $type   The field's type.
      * @param   string  $value  A value from Planning Center.
      *
      * @return  string
      *
      * @since   __DEPLOY_VERSION__
      */
-    private function clean(string $value): string
+    private function clean(string $type, string $value): string
     {
+        if ($type === 'url') {
+            return self::safeUrl($value);
+        }
+
+        if (!\in_array($type, self::HTML_TYPES, true)) {
+            return $value;
+        }
+
         $this->filter ??= InputFilter::getInstance(
             [],
             [],
@@ -156,6 +196,30 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
         );
 
         return (string) $this->filter->clean($value, 'html');
+    }
+
+    /**
+     * A link, or '' when its scheme isn't one a `url` field may hold. Browsers
+     * ignore control characters and spaces in a scheme (`java\tscript:`), so
+     * they are left out before the scheme is read.
+     *
+     * @param   string  $value  The link.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private static function safeUrl(string $value): string
+    {
+        $bare = (string) preg_replace('/[\x00-\x20\x7F]+/', '', $value);
+
+        // A scheme is what comes before the first ':', if no '/', '?' or '#'
+        // comes first; otherwise the link is relative.
+        if (!preg_match('/^([^:\/?#]*):/', $bare, $match)) {
+            return $value;
+        }
+
+        return \in_array(strtolower($match[1]), self::URL_SCHEMES, true) ? $value : '';
     }
 
     /**
@@ -227,8 +291,10 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
             ->bind(':context', $context);
 
         $this->fields = [];
+        $this->types  = [];
 
         foreach ($this->db->setQuery($query)->loadObjectList() as $field) {
+            $this->types[(int) $field->id]  = (string) $field->type;
             $this->fields[(int) $field->id] = $field->type === 'checkboxes'
                 || new Registry($field->fieldparams)->get('multiple', false);
         }

@@ -6,8 +6,9 @@ mapped from Planning Center, and keeps to who may see them:
   from the membership, but nothing else;
 - church leadership still sees them;
 - the choice is offered on the admin member form;
-- a script in a value Planning Center sends for a paragraph field is stripped
-  as the sync stores it, so it never runs on the profile page.
+- the sync stores what Planning Center sends safely for each field type: a
+  script in a paragraph field is stripped, a text field keeps a lone '<', and
+  a link field keeps a web link but drops a javascript: one.
 
 The member view level is set to Registered for the run and put back after.
 Usage: profile_fields_e2e.py <site-id>
@@ -32,6 +33,10 @@ VIEWER = 'pf-e2e-viewer'
 SPECIAL = 3
 XSS = "Line<script>document.title='x'</script>"
 
+LESS_THAN = 'a < b and c > d'
+WEB_LINK = 'https://example.org/pf-e2e'
+SCRIPT_LINK = 'javascript:document.title=1'
+
 WRITE = r"""
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseCustomFieldWriter;
 
@@ -40,7 +45,13 @@ $value = <<<'VALUE'
 @VALUE@
 VALUE;
 echo json_encode(['written' => new DatabaseCustomFieldWriter($db)->writeValues((int) $memberId, [(int) $fieldId => [$value]])]);
-""".replace('@VALUE@', XSS)
+"""
+
+
+def write(member, field_id, value):
+    """Write one value through the sync's custom-field writer; return (result, stored rows)."""
+    written, _ = php(WRITE.replace('@VALUE@', value), member, field_id)
+    return written, sql(f"SELECT value FROM {t('fields_values')} WHERE field_id = {field_id} AND item_id = '{member}'")
 
 
 def check(label, ok, detail=''):
@@ -95,14 +106,29 @@ try:
 
     print(f'== {SITE_ID}: a script in a paragraph value from Planning Center')
     para = field('pf-e2e-para', 'PF About', 1, 'textarea')
-    written, _ = php(WRITE, ann, para)
-    stored = sql(f"SELECT value FROM {t('fields_values')} WHERE field_id = {para} AND item_id = '{ann}'")
+    written, stored = write(ann, para, XSS)
     check('the sync writes the value', written.get('written') == 1 and len(stored) == 1, f'{written} {stored}')
     check('without the script element', stored != [] and '<script' not in stored[0][0].lower() and 'Line' in stored[0][0], stored)
     status, body = profile(viewer, ann)
     about = re.search(r'PF About</dt>\s*<dd[^>]*>(.*?)</dd>', body, re.S)
     check('the profile shows the text but carries no script', status == 200 and about is not None and 'Line' in about.group(1) and '<script' not in about.group(1).lower() and '<script>document.title' not in body,
           f'HTTP {status} {about.group(1) if about else None}')
+
+    print(f'== {SITE_ID}: a lone "<" in a text value, and links')
+    plain = field('pf-e2e-plain', 'PF Plain', 1, 'text')
+    written, stored = write(ann, plain, LESS_THAN)
+    check('a text field keeps a lone "<" as Planning Center sent it', [list(r) for r in stored] == [[LESS_THAN]], stored)
+    link = field('pf-e2e-link', 'PF Link', 1, 'url')
+    written, stored = write(ann, link, WEB_LINK)
+    check('a link field keeps a web link', [list(r) for r in stored] == [[WEB_LINK]], stored)
+    written, stored = write(ann, link, SCRIPT_LINK)
+    # sql() drops empty values, so an empty stored value reads back as no row.
+    check('but stores a javascript: link empty', [list(r) for r in stored] in ([['']], [[None]], [[]], []), stored)
+    # profile() unescapes the page, so this check reads the raw HTML.
+    _, status, raw = viewer.get(SITE + f'/index.php?option=com_cwmconnect&view=profile&id={ann}')
+    plain_dd = re.search(r'PF Plain</dt>\s*<dd[^>]*>(.*?)</dd>', raw, re.S)
+    check('the profile shows the text field escaped, with its "<"', status == 200 and plain_dd is not None and 'a &lt; b and c &gt; d' in plain_dd.group(1), f'HTTP {status} {plain_dd.group(1) if plain_dd else None}')
+    check('and no javascript: link', 'javascript:document.title' not in html.unescape(raw))
 
     print(f'== {SITE_ID}: Ann hides her other details')
     sql(f"UPDATE {t('cwmconnect_details')} SET hidden_fields = 'extras' WHERE id = {ann}")

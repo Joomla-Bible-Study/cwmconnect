@@ -9,13 +9,15 @@ use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 use Joomla\Database\QueryInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Synced Planning Center values are filtered before they are stored, as a form
- * save's Text Filters would: markup that runs script never reaches
- * `#__fields_values`, and a stored value that is not clean is rewritten.
+ * Synced Planning Center values are made safe for their field type before they
+ * are stored: textarea and editor values get the safe-HTML filter, a `url`
+ * field keeps only safe schemes, other types keep their text exactly, and a
+ * stored value that is not clean is rewritten.
  *
  * The test double of the filter only imitates the safe-HTML default; the real
  * rules are checked by build/e2e/profile_fields_e2e.py.
@@ -79,12 +81,75 @@ final class DatabaseCustomFieldWriterTest extends TestCase
         self::assertSame(0, $db->executed);
     }
 
+    #[Test]
+    public function aTextFieldKeepsALessThanSign(): void
+    {
+        $db = $this->db([], 'text');
+
+        new DatabaseCustomFieldWriter($db)->writeValues(7, [5 => ['a < b and c > d']]);
+
+        self::assertSame(['a < b and c > d'], $db->inserted);
+    }
+
+    #[Test]
+    public function aTextFieldIsNotRunThroughTheHtmlFilter(): void
+    {
+        $db = $this->db([], 'text');
+
+        new DatabaseCustomFieldWriter($db)->writeValues(7, [5 => ['x<script>y</script>']]);
+
+        // Core escapes a text field when it shows it.
+        self::assertSame(['x<script>y</script>'], $db->inserted);
+    }
+
+    #[Test]
+    public function anEditorFieldIsFiltered(): void
+    {
+        $db = $this->db([], 'editor');
+
+        new DatabaseCustomFieldWriter($db)->writeValues(7, [5 => ['<p>Hi</p><script>alert(1)</script>']]);
+
+        self::assertSame(['<p>Hi</p>'], $db->inserted);
+    }
+
+    /**
+     * @return  iterable<string, array{string, string}>
+     */
+    public static function urls(): iterable
+    {
+        yield 'https'               => ['https://example.org/a?b=1#c', 'https://example.org/a?b=1#c'];
+        yield 'http upper case'     => ['HTTP://example.org', 'HTTP://example.org'];
+        yield 'mailto'              => ['mailto:ann@example.org', 'mailto:ann@example.org'];
+        yield 'tel'                 => ['tel:+15551234567', 'tel:+15551234567'];
+        yield 'relative path'       => ['/members/ann', '/members/ann'];
+        yield 'protocol relative'   => ['//example.org/x', '//example.org/x'];
+        yield 'colon after a slash' => ['/a:b', '/a:b'];
+        yield 'javascript'          => ['javascript:alert(1)', ''];
+        yield 'javascript mixed'    => ['JaVaScRiPt:alert(1)', ''];
+        yield 'javascript with tab' => ["java	script:alert(1)", ''];
+        yield 'leading space'       => [' javascript:alert(1)', ''];
+        yield 'data'                => ['data:text/html,<script>alert(1)</script>', ''];
+        yield 'vbscript'            => ['vbscript:msgbox(1)', ''];
+    }
+
+    #[Test]
+    #[DataProvider('urls')]
+    public function aUrlFieldKeepsOnlySafeSchemes(string $value, string $expected): void
+    {
+        $db = $this->db([], 'url');
+
+        new DatabaseCustomFieldWriter($db)->writeValues(7, [5 => [$value]]);
+
+        self::assertSame([$expected], $db->inserted);
+    }
+
     /**
      * @param   list<object>  $stored  Rows already in #__fields_values.
+     * @param   string        $type    Field 5's type.
      */
-    private function db(array $stored): object
+    private function db(array $stored, string $type = 'textarea'): object
     {
-        return new class ($stored) implements DatabaseInterface {
+        return new class ($stored, $type) implements DatabaseInterface {
             /** @var list<string> */
             public array $inserted = [];
 
@@ -94,9 +159,9 @@ final class DatabaseCustomFieldWriterTest extends TestCase
             private array $reads;
 
             /** @param list<object> $stored */
-            public function __construct(array $stored)
+            public function __construct(array $stored, string $type)
             {
-                $this->reads = [[(object) ['id' => 5, 'type' => 'textarea', 'fieldparams' => '{}']], $stored];
+                $this->reads = [[(object) ['id' => 5, 'type' => $type, 'fieldparams' => '{}']], $stored];
             }
 
             public function createQuery(): QueryInterface
