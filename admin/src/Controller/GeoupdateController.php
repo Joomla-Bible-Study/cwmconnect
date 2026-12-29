@@ -16,6 +16,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Controller;
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Administrator\Model\GeoupdateModel;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Response\JsonResponse;
 
@@ -52,6 +53,7 @@ class GeoupdateController extends BaseController
     public function start(): void
     {
         $this->checkToken('post');
+        $this->assertCanEdit();
 
         /** @var GeoupdateModel $model */
         $model = $this->getModel('Geoupdate');
@@ -73,6 +75,7 @@ class GeoupdateController extends BaseController
     public function slice(): void
     {
         $this->checkToken('post');
+        $this->assertCanEdit();
 
         /** @var GeoupdateModel $model */
         $model = $this->getModel('Geoupdate');
@@ -81,6 +84,30 @@ class GeoupdateController extends BaseController
         $more = $model->run(true, $id ?: null);
 
         $this->respond($more, $model);
+    }
+
+    /**
+     * Refuse a user who may not edit members: geocoding writes their rows and
+     * spends the geocoder's quota. Answers in JSON, which the worker script
+     * parses, with HTTP 403.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function assertCanEdit(): void
+    {
+        if ($this->app->getIdentity()?->authorise('core.edit', 'com_cwmconnect')) {
+            return;
+        }
+
+        $this->app->setHeader('Content-Type', 'application/json; charset=utf-8', true);
+        $this->app->setHeader('status', '403', true);
+        $this->app->sendHeaders();
+
+        echo new JsonResponse(null, Text::_('JLIB_APPLICATION_ERROR_EDIT_NOT_PERMITTED'), true);
+
+        $this->app->close();
     }
 
     /**

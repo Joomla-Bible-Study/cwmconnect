@@ -102,15 +102,18 @@ class HtmlView extends BaseHtmlView
         // The worker runs entirely client-side via media/com_cwmconnect/js/geoupdate.js,
         // which posts to task=geoupdate.start/slice. The button just opens the modal
         // already rendered in tmpl/geostatus/default.php.
-        $toolbar->customButton('geoupdate')
-            ->buttonClass('btn btn-primary')
-            ->text('COM_CWMCONNECT_GEOUPDATE')
-            ->icon('icon-refresh')
-            ->attributes([
-                'type'           => 'button',
-                'data-bs-toggle' => 'modal',
-                'data-bs-target' => '#geoupdateModal',
-            ]);
+        // Geocoding writes member rows, so only users who may edit see the button.
+        if ($this->canDo && $this->canDo->get('core.edit')) {
+            $toolbar->customButton('geoupdate')
+                ->buttonClass('btn btn-primary')
+                ->text('COM_CWMCONNECT_GEOUPDATE')
+                ->icon('icon-refresh')
+                ->attributes([
+                    'type'           => 'button',
+                    'data-bs-toggle' => 'modal',
+                    'data-bs-target' => '#geoupdateModal',
+                ]);
+        }
 
         if ($this->canDo && $this->canDo->get('core.admin')) {
             ToolbarHelper::preferences('com_cwmconnect');

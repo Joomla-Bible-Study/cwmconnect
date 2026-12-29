@@ -16,6 +16,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Controller;
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
+use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\AdminController;
@@ -46,13 +47,21 @@ class FeedtokensController extends AdminController
     /**
      * Revoke selected tokens.
      *
+     * Revoking switches a member's feed off, so it takes the same permission
+     * as the toolbar button that offers it.
+     *
      * @return  void
      *
+     * @throws  NotAllowed  When the user may not change state.
      * @since   2.0.0
      */
     public function revoke(): void
     {
         $this->checkToken();
+
+        if (!$this->app->getIdentity()?->authorise('core.edit.state', 'com_cwmconnect')) {
+            throw new NotAllowed(Text::_('JLIB_APPLICATION_ERROR_EDITSTATE_NOT_PERMITTED'), 403);
+        }
 
         $ids = (array) $this->input->get('cid', [], 'array');
         ArrayHelper::toInteger($ids);
