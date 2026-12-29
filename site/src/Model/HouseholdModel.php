@@ -19,6 +19,7 @@ use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Helper\HouseholdOrder;
 use CWM\Component\Cwmconnect\Site\Helper\HouseholdVisibility;
+use CWM\Component\Cwmconnect\Site\Helper\RenderHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\Database\ParameterType;
@@ -139,18 +140,23 @@ class HouseholdModel extends BaseDatabaseModel
         $db    = $this->getDatabase();
         $query = $db->createQuery()
             ->select($db->quoteName([
-                'id', 'name', 'image', 'email_to', 'telephone', 'fax', 'mobile', 'address', 'suburb', 'state', 'postcode',
-                'country', 'lat', 'lng', 'birthdate', 'anniversary', 'display_in_directory', 'is_child', 'funitid',
-                'hidden_fields', 'pc_person_id',
-            ]))
-            ->from($db->quoteName('#__cwmconnect_details'))
-            ->where($db->quoteName('funitid') . ' = :fid')
-            ->where($db->quoteName('published') . ' = 1')
+                'a.id', 'a.name', 'a.image', 'a.email_to', 'a.telephone', 'a.fax', 'a.mobile', 'a.address', 'a.suburb',
+                'a.state', 'a.postcode', 'a.country', 'a.lat', 'a.lng', 'a.birthdate', 'a.anniversary',
+                'a.display_in_directory', 'a.is_child', 'a.funitid', 'a.hidden_fields', 'a.pc_person_id',
+            ], ['id', 'name', 'image', 'email_to', 'telephone', 'fax', 'mobile', 'address', 'suburb',
+                'state', 'postcode', 'country', 'lat', 'lng', 'birthdate', 'anniversary',
+                'display_in_directory', 'is_child', 'funitid', 'hidden_fields', 'pc_person_id']))
+            ->from($db->quoteName('#__cwmconnect_details', 'a'))
+            ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
+            ->where($db->quoteName('a.funitid') . ' = :fid')
+            ->where($db->quoteName('a.published') . ' = 1')
             ->bind(':fid', $householdId, ParameterType::INTEGER);
 
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()));
+
         if (!$same) {
-            $query->where($db->quoteName('display_in_directory') . ' = 1')
-                ->where($db->quoteName('is_child') . ' = 0');
+            $query->where($db->quoteName('a.display_in_directory') . ' = 1')
+                ->where($db->quoteName('a.is_child') . ' = 0');
         }
 
         return $db->setQuery($query)->loadObjectList() ?: [];
@@ -171,11 +177,14 @@ class HouseholdModel extends BaseDatabaseModel
         $db    = $this->getDatabase();
         $query = $db->createQuery()
             ->select('COUNT(*)')
-            ->from($db->quoteName('#__cwmconnect_details'))
-            ->where($db->quoteName('funitid') . ' = :fid')
-            ->where($db->quoteName('published') . ' = 1')
-            ->where('(' . $db->quoteName('display_in_directory') . ' = 0 OR ' . $db->quoteName('is_child') . ' = 1)')
+            ->from($db->quoteName('#__cwmconnect_details', 'a'))
+            ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
+            ->where($db->quoteName('a.funitid') . ' = :fid')
+            ->where($db->quoteName('a.published') . ' = 1')
+            ->where('(' . $db->quoteName('a.display_in_directory') . ' = 0 OR ' . $db->quoteName('a.is_child') . ' = 1)')
             ->bind(':fid', $householdId, ParameterType::INTEGER);
+
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()));
 
         return (int) $db->setQuery($query)->loadResult();
     }

@@ -17,6 +17,7 @@ namespace CWM\Component\Cwmconnect\Site\Model;
 
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
+use CWM\Component\Cwmconnect\Site\Helper\RenderHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\ListModel;
 use Joomla\Database\QueryInterface;
@@ -73,10 +74,15 @@ class HouseholdsModel extends ListModel
 
         // The members MembersModel lists for this viewer: children never, and
         // members who hid themselves only for church leadership.
+        // A member's own access level, and their category's, count as well.
+        $levels = implode(',', $query->bindArray(RenderHelper::viewLevels($this->getCurrentUser())));
         $listed = ' FROM ' . $db->quoteName('#__cwmconnect_details', 'm')
+            . ' LEFT JOIN ' . $db->quoteName('#__categories', 'mc') . ' ON mc.id = m.catid'
             . ' WHERE ' . $db->quoteName('m.funitid') . ' = ' . $db->quoteName('a.id')
             . ' AND ' . $db->quoteName('m.published') . ' = 1'
             . ' AND ' . $db->quoteName('m.is_child') . ' = 0'
+            . ' AND m.access IN (' . $levels . ')'
+            . ' AND (m.catid = 0 OR (mc.published = 1 AND mc.access IN (' . $levels . ')))'
             . ($this->getViewer()->seesAll
                 ? '' : ' AND ' . $db->quoteName('m.display_in_directory') . ' = 1');
 
@@ -95,8 +101,9 @@ class HouseholdsModel extends ListModel
         $search = (string) $this->getState('filter.search');
 
         if ($search !== '') {
-            $like = $db->quote('%' . $db->escape($search, true) . '%');
-            $query->where($db->quoteName('a.name') . ' LIKE ' . $like);
+            $like = '%' . addcslashes($search, '%_\\') . '%';
+            $query->where($db->quoteName('a.name') . ' LIKE :search')
+                ->bind(':search', $like);
         }
 
         $orderCol  = $this->state->get('list.ordering', 'a.name');

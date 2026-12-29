@@ -19,11 +19,13 @@ use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Helper\DirectoryCards;
 use CWM\Component\Cwmconnect\Site\Helper\DirectoryPageSize;
+use CWM\Component\Cwmconnect\Site\Helper\RenderHelper;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\ListModel;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Database\ParameterType;
 use Joomla\Database\QueryInterface;
 
 /**
@@ -128,6 +130,23 @@ class MembersModel extends ListModel
         return $this->viewers[$userId === null ? 'session' : (int) $userId] ??= $userId === null
             ? DirectoryViewer::forUser($this->getCurrentUser(), $this->getDatabase())
             : DirectoryViewer::forUserId((int) $userId, $this->getDatabase());
+    }
+
+    /**
+     * The view levels of who the list is for, which a member's own access
+     * level (and their category's) must be among.
+     *
+     * @return  list<int>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function getViewLevels(): array
+    {
+        $userId = $this->getState('viewer.user_id');
+
+        return $userId === null
+            ? RenderHelper::viewLevels($this->getCurrentUser())
+            : RenderHelper::viewLevelsForId((int) $userId);
     }
 
     /**
@@ -260,6 +279,10 @@ class MembersModel extends ListModel
         // Minors appear under their family unit, not as their own listing.
         ->where($db->quoteName('a.is_child') . ' = 0');
 
+        // A member's own access level, and their category's, apply to the
+        // viewer as they do in Smart Search and the birthday list.
+        RenderHelper::restrictToLevels($query, $this->getViewLevels());
+
         // Church leadership sees the members who hid themselves too.
         $seesAll = $this->getViewer()->seesAll;
 
@@ -282,20 +305,25 @@ class MembersModel extends ListModel
         $search = (string) $this->getState('filter.search');
 
         if ($search !== '') {
-            $like = $db->quote('%' . $db->escape($search, true) . '%');
+            $like = '%' . addcslashes($search, '%_\\') . '%';
+
+            $query->bind(':search1', $like)
+                ->bind(':search2', $like)
+                ->bind(':search3', $like)
+                ->bind(':search4', $like);
 
             // A hidden email can't be found by searching for it, or the
             // search would confirm it.
-            $email = $db->quoteName('a.email_to') . ' LIKE ' . $like;
+            $email = $db->quoteName('a.email_to') . ' LIKE :search4';
 
             if (!$seesAll) {
                 $email = '(' . $email . " AND FIND_IN_SET('email', " . $db->quoteName('a.hidden_fields') . ') = 0)';
             }
 
             $query->where(
-                '(' . $db->quoteName('a.name') . ' LIKE ' . $like
-                . ' OR ' . $db->quoteName('a.lname') . ' LIKE ' . $like
-                . ' OR ' . $db->quoteName('a.surname') . ' LIKE ' . $like
+                '(' . $db->quoteName('a.name') . ' LIKE :search1'
+                . ' OR ' . $db->quoteName('a.lname') . ' LIKE :search2'
+                . ' OR ' . $db->quoteName('a.surname') . ' LIKE :search3'
                 . ' OR ' . $email . ')',
             );
         }
