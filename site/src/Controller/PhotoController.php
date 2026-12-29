@@ -79,9 +79,10 @@ class PhotoController extends BaseController
 
         if (!$isLoggedIn) {
             $owner    = Factory::getContainer()->get(UserFactoryInterface::class)->loadUserById((int) $tokenUserId);
-            $viewUser = $owner->id > 0 ? $owner : null;
+            $viewUser = $owner->id > 0 && (int) $owner->block === 0 ? $owner : null;
 
-            // A feed token backs the map's KML balloons, so its owner needs
+            // A token whose owner is gone or blocked authorises nobody. A feed
+            // token backs the map's KML balloons, so its owner needs
             // the map permission, as for the feed itself.
             if ($viewUser === null || $viewUser->authorise('cwmconnect.directory.map', 'com_cwmconnect') !== true) {
                 throw new NotAllowed('JERROR_ALERTNOAUTHOR', 403);
