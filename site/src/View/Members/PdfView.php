@@ -20,6 +20,7 @@ use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Model\MembersModel;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfFonts;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfNoHttpClient;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
 use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Component\ComponentHelper;
@@ -95,6 +96,24 @@ class PdfView extends BaseHtmlView
             $presenter->items = $items;
 
             $presenter->families = $this->loadFamilies($items, $viewer);
+
+            // A member of a household that is unpublished (or not the viewer's to see) counts as in
+            // none, as on the website, so its name and photo never reach the PDF. A child has
+            // no place outside a household.
+            $items = array_values(array_filter(
+                $items,
+                static fn(object $item): bool => (int) ($item->funitid ?? 0) <= 0
+                    || isset($presenter->families[(int) $item->funitid])
+                    || (int) ($item->is_child ?? 0) === 0,
+            ));
+
+            foreach ($items as $item) {
+                if ((int) ($item->funitid ?? 0) > 0 && !isset($presenter->families[(int) $item->funitid])) {
+                    $item->funitid = 0;
+                }
+            }
+
+            $presenter->items = $items;
         }
 
         // Church leadership's copy shows what members keep from the general
@@ -196,7 +215,11 @@ class PdfView extends BaseHtmlView
         }
 
         try {
-            $mpdf = new \Mpdf\Mpdf(DirectoryPdfFonts::config($config));
+            // A client that refuses every request is a third layer: nothing is fetched over the network.
+            $mpdf = new \Mpdf\Mpdf(
+                DirectoryPdfFonts::config($config),
+                new \Mpdf\Container\SimpleContainer(['httpClient' => new DirectoryPdfNoHttpClient()]),
+            );
 
             $mpdf->SetTitle(Text::_('COM_CWMCONNECT_PDF_TITLE'));
             $mpdf->SetAuthor(Text::_('COM_CWMCONNECT'));
@@ -270,6 +293,8 @@ class PdfView extends BaseHtmlView
             ->select($db->quoteName('a') . '.*')
             ->from($db->quoteName('#__cwmconnect_details', 'a'))
             ->join('LEFT', $db->quoteName('#__categories', 'c') . ' ON c.id = a.catid')
+            // A child of an unpublished household has no household to be listed under.
+            ->join('INNER', $db->quoteName('#__cwmconnect_familyunit', 'fu') . ' ON fu.id = a.funitid AND fu.published = 1')
             ->where($db->quoteName('a.published') . ' = 1')
             ->where($db->quoteName('a.is_child') . ' = 1')
             ->whereIn($db->quoteName('a.funitid'), array_values($funitIds), ParameterType::INTEGER)
@@ -303,8 +328,8 @@ class PdfView extends BaseHtmlView
      *
      * Every <img> keeps only a source that resolves, by the cover image's rule,
      * to a file under images/, rewritten to that file's absolute path; any other
-     * is dropped. Other elements that load a resource, and any CSS url() or
-     * @import, go too. This is a second layer beside mPDF's own refusal of
+     * is dropped. Every <style> element and style attribute goes, and so do the
+     * elements that load a resource. This is a second layer beside mPDF's own refusal of
      * anything but local files.
      *
      * @param   string  $html
@@ -332,15 +357,6 @@ class PdfView extends BaseHtmlView
             return '';
         }
 
-        $cleanCss = static function (string $css): string {
-            // An escape can spell url( or @import in a way a pattern misses.
-            if (str_contains($css, '\\')) {
-                return '';
-            }
-
-            return trim((string) preg_replace(['~@import[^;]*;?~i', '~url\s*\([^)]*\)~i'], '', $css));
-        };
-
         $drop = [];
 
         foreach (iterator_to_array($doc->getElementsByTagName('*')) as $element) {
@@ -350,14 +366,8 @@ class PdfView extends BaseHtmlView
 
             $tag = strtolower($element->nodeName);
 
-            if (\in_array($tag, ['script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'base', 'link', 'meta', 'svg', 'image', 'video', 'audio', 'source', 'input', 'form'], true)) {
+            if (\in_array($tag, ['script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'base', 'link', 'meta', 'svg', 'image', 'video', 'audio', 'source', 'input', 'form'], true)) {
                 $drop[] = $element;
-
-                continue;
-            }
-
-            if ($tag === 'style') {
-                $element->textContent = $cleanCss($element->textContent);
 
                 continue;
             }
@@ -377,9 +387,9 @@ class PdfView extends BaseHtmlView
             foreach (iterator_to_array($element->attributes) as $attribute) {
                 $name = strtolower($attribute->nodeName);
 
-                if ($name === 'style') {
-                    $attribute->value = $cleanCss($attribute->value);
-                } elseif ($name === 'background' || $name === 'poster' || $name === 'srcset' || $name === 'data' || ($name === 'src' && $tag !== 'img')) {
+                // CSS is dropped, not edited: a pattern can't tell every spelling of url( or @import
+                // (entities, comments, escapes), and the text is rich text where inline styles are no loss.
+                if ($name === 'style' || $name === 'background' || $name === 'poster' || $name === 'srcset' || $name === 'data' || ($name === 'src' && $tag !== 'img')) {
                     $element->removeAttribute($attribute->nodeName);
                 }
             }
@@ -445,6 +455,7 @@ class PdfView extends BaseHtmlView
             ->select([$db->quoteName('id'), $db->quoteName('name'), $db->quoteName('image')])
             ->from($db->quoteName('#__cwmconnect_familyunit'))
             ->whereIn($db->quoteName('id'), array_values($ids), ParameterType::INTEGER)
+            ->where($db->quoteName('published') . ' = 1')
             ->whereIn($db->quoteName('access'), $this->viewLevels(), ParameterType::INTEGER);
 
         $db->setQuery($query);

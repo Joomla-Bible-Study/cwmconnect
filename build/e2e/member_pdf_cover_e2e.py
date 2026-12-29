@@ -120,6 +120,9 @@ try:
         f'<img src="../{PROBE}.php?img=5" width="20" height="20">',
         f'<p style="background:url({url}?css=1)">a</p>',
         f'<p style="background:url(//127.0.0.1/{PROBE}.php?css=2)">b</p>',
+        f'<p style="background:u/**/rl(//127.0.0.1/{PROBE}.php?css=5)">c</p>',
+        f'<p style="background:&#117;rl(//127.0.0.1/{PROBE}.php?css=6)">d</p>',
+        f'<style>p{{background:u/**/rl(//127.0.0.1/{PROBE}.php?css=7)}}</style>',
         f'<style>@import url({url}?css=3); p{{background:url(//127.0.0.1/{PROBE}.php?css=4)}}</style>',
         f'<base href="{SITE}/"><img src="{PROBE}.php?img=6" width="20" height="20">',
         f'<table background="{url}?bg=1"><tr><td>c</td></tr></table>',
@@ -137,7 +140,31 @@ try:
     status, withimg = fetch(site, PDF)
     check('an image from images/ in the welcome text still shows', status == 200 and images(withimg) > images(plain),
           f'HTTP {status}, {images(withimg)} vs {images(plain)} image(s)')
+
+    print('== households')
+    set_params(pdf_welcome=0, pdf_layout='family')
+
+    def household(published):
+        return int(sql(f"INSERT INTO {t('cwmconnect_familyunit')} (name, alias, description, image, published, metakey, metadesc, metadata, params, "
+                       f"checked_out_time, modified, created, publish_up, publish_down, access) VALUES ('PC Cover Household', 'pc-cover-hh', '', '{COVER}', "
+                       f"{published}, '', '', '', '{{}}', UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP(), UTC_TIMESTAMP(), '2099-01-01 00:00:00', 2); "
+                       f"SELECT LAST_INSERT_ID();")[0][0])
+
+    def count(funit):
+        sql(f"UPDATE {t('cwmconnect_details')} SET funitid = {funit} WHERE alias = '{ALIAS}'")
+        status, pdf = fetch(site, PDF)
+        return status, images(pdf)
+
+    _, unlinked = count(0)
+    fid = household(1)
+    status, shown = count(fid)
+    check("a published household's photo shows", status == 200 and shown > unlinked, f'HTTP {status}, {shown} vs {unlinked} image(s)')
+    sql(f"UPDATE {t('cwmconnect_familyunit')} SET published = 0 WHERE id = {fid}")
+    status, hidden = count(fid)
+    check("an unpublished household's photo never reaches the PDF, its member counts as in none",
+          status == 200 and hidden == unlinked, f'HTTP {status}, {hidden} vs {unlinked} image(s)')
 finally:
+    sql(f"DELETE FROM {t('cwmconnect_familyunit')} WHERE alias = 'pc-cover-hh'")
     sql(f"UPDATE {t('extensions')} SET params = {original!r} WHERE {COMPONENT}")
     cleanup()
 
