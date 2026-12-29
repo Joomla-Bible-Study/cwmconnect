@@ -24,7 +24,7 @@ if (
     && $this->params->get('highlight_terms', 1)
     && PluginHelper::isEnabled('system', 'highlight')
 ) {
-    $route = $this->result->route . '&highlight=' . base64_encode(serialize($this->query->highlight));
+    $route = $this->result->route . '&highlight=' . base64_encode(json_encode($this->query->highlight));
 } else {
     $route = $this->result->route;
 }
