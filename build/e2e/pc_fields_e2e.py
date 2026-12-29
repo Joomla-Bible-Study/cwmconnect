@@ -21,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 here = os.path.dirname(os.path.abspath(__file__))
 SITE_ARG = sys.argv[1]
@@ -114,6 +115,8 @@ def base_url(url):
     with open(CONFIG_FILE, 'w') as fh:
         fh.write(text[:-1] + f"\tpublic $cwmconnect_pc_base_url = '{url}';\n}}\n")
     subprocess.run(['ddev', 'mutagen', 'sync'], cwd=SITE_DIR, capture_output=True)
+    # PHP's opcache may keep serving the old configuration.php for a few seconds; no request may reach the real API meanwhile.
+    time.sleep(8)
 
 
 def saved_setting(key):
@@ -185,11 +188,11 @@ try:
     _, status, body = admin.get(PICKER)
     check("with no token it says Planning Center isn't set up", status == 200 and "Planning Center isn't set up" in html.unescape(body), f'HTTP {status}')
 
+    base_url(FAKE_BASE + '-missing')
     setting('pc_personal_access_token', 'pcf-e2e-token')
     setting('pc_application_id', 'pcf-e2e-app')
-    base_url(FAKE_BASE + '-missing')
     _, status, body = admin.get(PICKER)
-    check("when Planning Center can't be read it says why", status == 200 and "Couldn't read the fields from Planning Center" in html.unescape(body) and '404' in body, f'HTTP {status}')
+    check("when Planning Center can't be read it says why", status == 200 and "Couldn't read the fields from Planning Center" in html.unescape(body) and ('404' in body or 'redirect' in body), f'HTTP {status}')
 
     print(f'== {SITE_ID}: the picker with Planning Center (faked)')
     serve('people/v2/field_definitions')

@@ -32,8 +32,9 @@ def check(label, ok, detail=''):
 
 
 def stored(key):
-    row = sql(f"SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(params, '$.{key}')), '<none>') FROM {t('extensions')} WHERE {COMPONENT}")[0][0]
-    return row
+    rows = sql(f"SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(params, '$.{key}')), '<none>') FROM {t('extensions')} WHERE {COMPONENT}")
+    # sql() drops an empty value, so no row means the key holds ''.
+    return rows[0][0] if rows and rows[0] else ''
 
 
 def setting(key, value):
