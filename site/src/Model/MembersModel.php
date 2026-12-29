@@ -281,7 +281,7 @@ class MembersModel extends ListModel
 
         // A member's own access level, and their category's, apply to the
         // viewer as they do in Smart Search and the birthday list.
-        RenderHelper::restrictToLevels($query, $this->getViewLevels());
+        RenderHelper::restrictToLevels($query, $this->getViewLevels(), true);
 
         // Church leadership sees the members who hid themselves too.
         $seesAll = $this->getViewer()->seesAll;

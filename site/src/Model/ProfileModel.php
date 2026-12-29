@@ -164,7 +164,7 @@ class ProfileModel extends FormModel
             ->bind(':id', $id, ParameterType::INTEGER);
 
         // The member's own access level, and their category's, must be the viewer's.
-        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()));
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()), true);
 
         $item   = $db->setQuery($query)->loadObject();
         $viewer = $this->getViewer();
@@ -260,7 +260,7 @@ class ProfileModel extends FormModel
             ->bind(':exclude', $excludeId, ParameterType::INTEGER)
             ->order($db->quoteName('a.surname') . ' ASC, ' . $db->quoteName('a.name') . ' ASC');
 
-        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()));
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()), true);
 
         if (!$sameHousehold) {
             $query->where($db->quoteName('a.display_in_directory') . ' = 1')
@@ -304,7 +304,7 @@ class ProfileModel extends FormModel
             ->bind(':exclude', $excludeId, ParameterType::INTEGER);
 
         // Someone the viewer's levels don't reach is not counted either.
-        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()));
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()), true);
 
         return (int) $db->setQuery($query)->loadResult();
     }

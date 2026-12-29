@@ -81,7 +81,7 @@ class HouseholdsModel extends ListModel
             . ' WHERE ' . $db->quoteName('m.funitid') . ' = ' . $db->quoteName('a.id')
             . ' AND ' . $db->quoteName('m.published') . ' = 1'
             . ' AND ' . $db->quoteName('m.is_child') . ' = 0'
-            . ' AND m.access IN (' . $levels . ')'
+            . ' AND (m.access = 0 OR m.access IN (' . $levels . '))'
             . ' AND (m.catid = 0 OR (mc.published = 1 AND mc.access IN (' . $levels . ')))'
             . ($this->getViewer()->seesAll
                 ? '' : ' AND ' . $db->quoteName('m.display_in_directory') . ' = 1');

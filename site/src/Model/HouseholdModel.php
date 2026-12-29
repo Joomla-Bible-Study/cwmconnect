@@ -152,7 +152,7 @@ class HouseholdModel extends BaseDatabaseModel
             ->where($db->quoteName('a.published') . ' = 1')
             ->bind(':fid', $householdId, ParameterType::INTEGER);
 
-        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()));
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()), true);
 
         if (!$same) {
             $query->where($db->quoteName('a.display_in_directory') . ' = 1')
@@ -184,7 +184,7 @@ class HouseholdModel extends BaseDatabaseModel
             ->where('(' . $db->quoteName('a.display_in_directory') . ' = 0 OR ' . $db->quoteName('a.is_child') . ' = 1)')
             ->bind(':fid', $householdId, ParameterType::INTEGER);
 
-        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()));
+        RenderHelper::restrictToLevels($query, RenderHelper::viewLevels($this->getCurrentUser()), true);
 
         return (int) $db->setQuery($query)->loadResult();
     }

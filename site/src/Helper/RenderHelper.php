@@ -395,14 +395,19 @@ class RenderHelper
      *
      * @param   QueryInterface  $query   The query; levels are bound to it.
      * @param   list<int>       $levels  The authorised view levels.
+     * @param   bool            $allowUnset  Whether a member whose access was never set (0) passes, as the
+     *                                       component's own views, all behind the members-only wall, let
+     *                                       them. A module on public pages keeps it false.
      *
      * @return  void
      *
      * @since   __DEPLOY_VERSION__
      */
-    public static function restrictToLevels(QueryInterface $query, array $levels): void
+    public static function restrictToLevels(QueryInterface $query, array $levels, bool $allowUnset = false): void
     {
-        $query->whereIn('a.access', $levels, ParameterType::INTEGER);
+        $names = $query->bindArray($levels, ParameterType::INTEGER);
+
+        $query->where('(' . ($allowUnset ? 'a.access = 0 OR ' : '') . 'a.access IN (' . implode(',', $names) . '))');
 
         $names = $query->bindArray($levels, ParameterType::INTEGER);
 
