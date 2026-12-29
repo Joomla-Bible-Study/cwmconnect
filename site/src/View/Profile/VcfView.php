@@ -16,6 +16,7 @@ namespace CWM\Component\Cwmconnect\Site\View\Profile;
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Site\Model\ProfileModel;
+use CWM\Component\Cwmconnect\Site\Service\VcardText;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
@@ -64,24 +65,24 @@ class VcfView extends BaseHtmlView
         $lines = [
             'BEGIN:VCARD',
             'VERSION:3.0',
-            'N:' . $this->escape((string) $item->name),
-            'FN:' . $this->escape((string) $item->name),
+            'N:' . VcardText::escape((string) $item->name),
+            'FN:' . VcardText::escape((string) $item->name),
         ];
 
         if ($title !== '') {
-            $lines[] = 'TITLE:' . $this->escape($title);
+            $lines[] = 'TITLE:' . VcardText::escape($title);
         }
         if (!empty($item->email_to)) {
-            $lines[] = 'EMAIL;TYPE=INTERNET:' . $this->escape((string) $item->email_to);
+            $lines[] = 'EMAIL;TYPE=INTERNET:' . VcardText::escape((string) $item->email_to);
         }
         if (!empty($item->telephone)) {
-            $lines[] = 'TEL;TYPE=VOICE:' . $this->escape((string) $item->telephone);
+            $lines[] = 'TEL;TYPE=VOICE:' . VcardText::escape((string) $item->telephone);
         }
         if (!empty($item->mobile)) {
-            $lines[] = 'TEL;TYPE=CELL:' . $this->escape((string) $item->mobile);
+            $lines[] = 'TEL;TYPE=CELL:' . VcardText::escape((string) $item->mobile);
         }
         if (!empty($item->fax)) {
-            $lines[] = 'TEL;TYPE=FAX:' . $this->escape((string) $item->fax);
+            $lines[] = 'TEL;TYPE=FAX:' . VcardText::escape((string) $item->fax);
         }
 
         $addressParts = array_filter([
@@ -93,7 +94,7 @@ class VcfView extends BaseHtmlView
         ]);
 
         if ($addressParts) {
-            $lines[] = 'ADR;TYPE=HOME:;;' . implode(';', array_map($this->escape(...), array_pad($addressParts, 5, '')));
+            $lines[] = 'ADR;TYPE=HOME:;;' . implode(';', array_map(VcardText::escape(...), array_pad($addressParts, 5, '')));
         }
 
         $lines[] = 'END:VCARD';
@@ -101,6 +102,7 @@ class VcfView extends BaseHtmlView
         $filename = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $item->name) ?: 'member';
 
         $app->setHeader('Content-Type', 'text/vcard; charset=UTF-8', true);
+        $app->setHeader('Cache-Control', 'no-store, private', true);
         $app->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '.vcf"', true);
         $app->sendHeaders();
 

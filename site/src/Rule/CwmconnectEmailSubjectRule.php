@@ -15,11 +15,11 @@ namespace CWM\Component\Cwmconnect\Site\Rule;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Site\Service\BannedList;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Form\FormRule;
 use Joomla\Registry\Registry;
-use Joomla\String\StringHelper;
 
 /**
  * Rejects enquiry-form subjects that match the `banned_subject` blacklist.
@@ -32,12 +32,6 @@ class CwmconnectEmailSubjectRule extends FormRule
     {
         $banned = (string) ComponentHelper::getParams('com_cwmconnect')->get('banned_subject', '');
 
-        foreach (explode(';', $banned) as $item) {
-            if ($item !== '' && StringHelper::stristr($item, $value) !== false) {
-                return false;
-            }
-        }
-
-        return true;
+        return !BannedList::matches((string) $value, $banned);
     }
 }

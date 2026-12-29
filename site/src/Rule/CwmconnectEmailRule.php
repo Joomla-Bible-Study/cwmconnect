@@ -15,11 +15,11 @@ namespace CWM\Component\Cwmconnect\Site\Rule;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Site\Service\BannedList;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Form\Rule\EmailRule;
 use Joomla\Registry\Registry;
-use Joomla\String\StringHelper;
 
 /**
  * Email-address validator that additionally rejects values matching the
@@ -37,12 +37,6 @@ class CwmconnectEmailRule extends EmailRule
 
         $banned = (string) ComponentHelper::getParams('com_cwmconnect')->get('banned_email', '');
 
-        foreach (explode(';', $banned) as $item) {
-            if ($item !== '' && StringHelper::stristr($item, $value) !== false) {
-                return false;
-            }
-        }
-
-        return true;
+        return !BannedList::matches((string) $value, $banned);
     }
 }

@@ -163,6 +163,7 @@ final class RequestNotices
             $app    = Factory::getApplication();
             $mailer = new MailTemplate($templateId, $app->getLanguage()->getTag());
             $mailer->addRecipient($email, $name);
+            $mailer->addUnsafeTags(['name', 'requester', 'requester_email', 'member', 'message', 'note']);
             $mailer->addTemplateData(['sitename' => (string) $app->get('sitename')] + $data);
 
             return $mailer->send();

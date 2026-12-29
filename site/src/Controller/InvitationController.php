@@ -120,6 +120,9 @@ class InvitationController extends BaseController
         $data  = (array) $this->input->post->get('jform', [], 'array');
         $valid = $form instanceof Form ? $model->validate($form, $data) : false;
 
+        // Never kept in the session, whether the form is refused or not.
+        unset($data['password1'], $data['password2']);
+
         if ($valid === false) {
             foreach ($model->getErrors() as $error) {
                 $this->app->enqueueMessage($error instanceof \Throwable ? $error->getMessage() : (string) $error, 'warning');
