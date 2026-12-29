@@ -107,11 +107,13 @@ class FeedtokensModel extends ListModel
         $search = (string) $this->getState('filter.search');
 
         if ($search !== '') {
-            $like = $db->quote('%' . $db->escape($search, true) . '%');
+            $like = '%' . addcslashes($search, '%_') . '%';
             $query->where(
-                '(' . $db->quoteName('a.label') . ' LIKE ' . $like
-                . ' OR ' . $db->quoteName('u.name') . ' LIKE ' . $like . ')',
-            );
+                '(' . $db->quoteName('a.label') . ' LIKE :searchlabel'
+                . ' OR ' . $db->quoteName('u.name') . ' LIKE :searchuser)',
+            )
+                ->bind(':searchlabel', $like)
+                ->bind(':searchuser', $like);
         }
 
         $status = (string) $this->getState('filter.status');
