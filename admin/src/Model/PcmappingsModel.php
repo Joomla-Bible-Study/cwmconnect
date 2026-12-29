@@ -95,12 +95,15 @@ class PcmappingsModel extends ListModel
         $search = $this->getState('filter.search');
 
         if (!empty($search)) {
-            $like = $db->quote('%' . $db->escape($search, true) . '%');
+            $like = '%' . addcslashes($search, '%_') . '%';
             $query->where(
-                '(' . $db->quoteName('a.pc_field_name') . ' LIKE ' . $like
-                . ' OR ' . $db->quoteName('a.pc_field_slug') . ' LIKE ' . $like
-                . ' OR ' . $db->quoteName('f.title') . ' LIKE ' . $like . ')',
-            );
+                '(' . $db->quoteName('a.pc_field_name') . ' LIKE :searchname'
+                . ' OR ' . $db->quoteName('a.pc_field_slug') . ' LIKE :searchslug'
+                . ' OR ' . $db->quoteName('f.title') . ' LIKE :searchtitle)',
+            )
+                ->bind(':searchname', $like)
+                ->bind(':searchslug', $like)
+                ->bind(':searchtitle', $like);
         }
 
         $orderCol  = $this->state->get('list.ordering', 'a.pc_field_name');

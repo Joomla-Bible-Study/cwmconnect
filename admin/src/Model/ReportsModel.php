@@ -118,7 +118,7 @@ class ReportsModel extends ListModel
         $mergedParams = clone $params;
         $mergedParams->merge($menuParams);
 
-        $orderCol = $app->getInput()->get('filter_order', $mergedParams->get('initial_sort', 'ordering'));
+        $orderCol = ReportbuildHelper::sortColumn((string) $app->getInput()->get('filter_order', $mergedParams->get('initial_sort', 'ordering'), 'cmd'));
         $this->setState('list.ordering', $orderCol);
 
         $listOrder = strtoupper((string) $app->getInput()->get('filter_order_Dir', 'ASC'));
@@ -137,7 +137,7 @@ class ReportsModel extends ListModel
             $this->setState('filter.publish_date', true);
         }
 
-        $this->setState('filter.order', $app->getInput()->get('filter_order', $mergedParams->get('order', 'a.id')));
+        $this->setState('filter.order', ReportbuildHelper::sortColumn((string) $app->getInput()->get('filter_order', $mergedParams->get('order', 'a.id'), 'cmd')));
         $this->setState('params', $params);
     }
 
@@ -266,11 +266,11 @@ class ReportsModel extends ListModel
         }
 
         if ($language = $this->getState('filter.language')) {
-            $query->where($db->quoteName('a.language') . ' IN (' . $db->quote($language) . ', ' . $db->quote('*') . ')');
+            $query->whereIn($db->quoteName('a.language'), [(string) $language, '*'], ParameterType::STRING);
         }
 
-        $order = $this->getState('filter.order', 'a.id');
-        $query->order($db->escape((string) $order) . ' ASC');
+        $order = ReportbuildHelper::sortColumn((string) $this->getState('filter.order', 'a.id'));
+        $query->order($db->quoteName($order) . ' ASC');
 
         return $query;
     }
@@ -280,7 +280,8 @@ class ReportsModel extends ListModel
      * output stream and exit; the PDF is returned for the controller to send.
      *
      * @param   string  $type    Export type (csv|kml|pdf|missingphotos).
-     * @param   string  $report  File-name stem.
+     * @param   string  $report         File-name stem.
+     * @param   bool    $includeHidden  Include hidden members; the caller has checked the user may.
      *
      * @return  array{content: string, name: string, count: int}|null  The PDF,
      *          its file name and how many members it lists; null for the rest.
@@ -288,7 +289,7 @@ class ReportsModel extends ListModel
      * @throws  \Exception
      * @since   2.0.0
      */
-    public function getExport(string $type, string $report): ?array
+    public function getExport(string $type, string $report, bool $includeHidden = false): ?array
     {
         $params = ComponentHelper::getParams('com_cwmconnect');
 
@@ -302,8 +303,6 @@ class ReportsModel extends ListModel
         // the admin ticks "Include hidden" on the print form (PDF only). Read
         // it here so the gate is applied at the query level — keeping the
         // member count accurate — rather than post-filtering the result set.
-        $includeHidden = (bool) Factory::getApplication()->getInput()->getInt('include_hidden', 0);
-
         if (!$includeHidden) {
             $this->setState('filter.display_in_directory', 1);
 
@@ -333,13 +332,15 @@ class ReportsModel extends ListModel
             $temp->loadString($item->params ?? '');
             $itemParams = clone $params;
             $itemParams->merge($temp);
-            $item->params = $itemParams;
+            // Kept apart from the row's own params: the exports read the
+            // merged settings from here and never write them out.
+            $item->settings = $itemParams;
 
             $catReg = new Registry();
             $catReg->loadString($item->category_params ?? '');
             $item->category_params = $catReg;
 
-            if ((int) $item->params->get('dr_show_email', 0) === 1) {
+            if ((int) $item->settings->get('dr_show_email', 0) === 1) {
                 $item->email_to = trim((string) ($item->email_to ?? ''));
 
                 if ($item->email_to !== '' && !MailHelper::isEmailAddress($item->email_to)) {

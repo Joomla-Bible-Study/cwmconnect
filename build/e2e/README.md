@@ -36,6 +36,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `member_access_e2e.py` | hand-entered members get the member view level: on update, when added, and when Options change |
 | `deleted_account_e2e.py` | a deleted Joomla account lets go of its member |
 | `requests_e2e.py` | requests to hide an entry or link an account wait for an administrator |
+| `access_code_e2e.py` | five wrong access codes lock an account in any session and another account isn't locked, twenty from one address lock that address, wrong codes and lockouts reach the action log without the code, Options refuses a code under eight characters, and a short code already stored can't be redeemed |
 | `privacy_export_e2e.py` | a privacy export finds an entry by email only when the address can't mean anyone else's, and the privacy request form points members to My Profile |
 | `invitations_e2e.py` | invitations go only to members with an address of their own, and their link makes or links an account once, checked again at every step |
 | `enquiry_e2e.py` | the enquiry form on a member's profile emails the member, with replies going to the enquirer, and sends the enquirer the copy they ask for |
@@ -46,9 +47,13 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `map_e2e.py` | the member map opens only with its permission, shows one pin per address, leaves out hidden addresses and hidden members except for leadership, ignores a directory search, hands its script pin photo and profile addresses unescaped, and serves Leaflet's files |
 | `row_access_e2e.py` | a member whose own access level a viewer lacks is left out of the members list, search, households page, household and profile pages, map, KML feed and PDF, still shown to Super Users; a search with quotes or wildcards still works |
 | `admin_permissions_e2e.py` | a backend user who may only manage the component can't revoke a feed or run the geocoder (the geocoder answers 403 as JSON) and sees no geocode button, "Edit state" lets them revoke, "Edit" lets them geocode and shows the button, and a Super User does both |
+| `admin_ownership_e2e.py` | a user with "Edit own" but not "Edit" cannot edit another user's household, directory header, KML or position by posting their own id as the owner, and keeps ownership of their own; Reconcile delete needs "Delete" and merge needs "Delete" and "Edit"; a feed token for another user needs "Configure" |
+| `admin_list_filters_e2e.py` | every admin list's search finds a name with an apostrophe, a percent sign or an underscore as typed (a percent or underscore matches only itself), the "author:" and "zip:" prefixes work, and the language and section filters answer 200 and keep or drop rows by value |
 | `profile_urls_e2e.py` | a profile URL never names its member: with Strict Routing on, a guest who asks for a profile by number is redirected to an address with only the number, then to the login page, and an older link that ends in the member's name still opens the profile |
 | `pc_fields_e2e.py` | the Planning Center field picker lists the fields that hold member data, picks the Joomla field with the same name, makes text, text area and yes/no fields and maps them, and refuses a bad choice whole; Planning Center is faked by a file the site serves to itself |
 | `profile_fields_e2e.py` | a profile shows the member's custom fields to viewers their access level reaches; a member's "Other details" choice hides them from the membership but not from leadership |
+| `reports_export_e2e.py` | the administrator's CSV and KML exports carry member columns only (no Planning Center token, access code or geocoder key), write a name starting with = as text, parse as XML with a CDATA end marker in an address, sort only on known columns, and honour "Include hidden" (and log it) only for a user who may see the full directory |
+| `photo_access_e2e.py` | a household photo goes to other members only while an adult in it is listed in the directory (its own members and leadership always see it), a member row's own access level holds its photo back from viewers without that level, a feed token's owner needs the map permission, and every streamed photo carries `nosniff` |
 
 The others:
 
