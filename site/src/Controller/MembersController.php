@@ -20,7 +20,6 @@ use CWM\Component\Cwmconnect\Site\Model\MyprofileModel;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Router\Route;
-use Joomla\CMS\Session\Session;
 
 /**
  * Members list controller with the "name + download a live map feed" task.
@@ -45,7 +44,7 @@ class MembersController extends BaseController
      */
     public function kmlFeed(): void
     {
-        Session::checkToken();
+        $this->checkToken();
 
         $user = $this->app->getIdentity();
 

@@ -20,7 +20,6 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\CMS\Router\Route;
-use Joomla\CMS\Session\Session;
 
 /**
  * Phase H: self-service portal controller. Renders `view=myprofile` and
@@ -56,7 +55,7 @@ class MyprofileController extends BaseController
      */
     public function save(): void
     {
-        Session::checkToken();
+        $this->checkToken();
 
         $app  = $this->app;
         $data = (array) $app->getInput()->post->get('jform', [], 'array');
@@ -117,7 +116,7 @@ class MyprofileController extends BaseController
      */
     public function createKmlFeed(): void
     {
-        Session::checkToken();
+        $this->checkToken();
 
         $input = $this->app->getInput();
         $label = (string) $input->getString('feed_label', '');
@@ -145,7 +144,7 @@ class MyprofileController extends BaseController
      */
     public function regenerateKmlFeed(): void
     {
-        Session::checkToken();
+        $this->checkToken();
 
         $id = (int) $this->app->getInput()->getInt('feed_id', 0);
 
@@ -172,7 +171,7 @@ class MyprofileController extends BaseController
      */
     public function revokeKmlFeed(): void
     {
-        Session::checkToken();
+        $this->checkToken();
 
         $id = (int) $this->app->getInput()->getInt('feed_id', 0);
 
@@ -198,7 +197,7 @@ class MyprofileController extends BaseController
      */
     public function revokeKml(): void
     {
-        Session::checkToken();
+        $this->checkToken();
 
         /** @var MyprofileModel $model */
         $model = $this->getModel('Myprofile');
