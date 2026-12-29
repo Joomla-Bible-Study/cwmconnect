@@ -280,6 +280,8 @@ class PcfieldsModel extends BaseDatabaseModel
             ->from($db->quoteName('#__fields'))
             ->where($db->quoteName('context') . ' = :context')
             ->where($db->quoteName('state') . ' <> -2')
+            // The sync never writes a subform: see DatabaseCustomFieldWriter.
+            ->where($db->quoteName('type') . ' <> ' . $db->quote('subform'))
             ->bind(':context', $context)
             ->order($db->quoteName('title') . ' ASC');
 

@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
 
+use Joomla\CMS\Filter\InputFilter;
 use Joomla\Component\Fields\Administrator\Helper\FieldsHelper;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
@@ -44,6 +45,55 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
     private ?array $fields = null;
 
     /**
+     * The member custom fields' types, by id. Loaded with {@see self::$fields}.
+     *
+     * @var    array<int, string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private array $types = [];
+
+    /**
+     * The core field types that escape their value when they show it, so a
+     * value is stored exactly as Planning Center sent it. Every other type,
+     * textarea, editor and any third-party type among them, gets the safe-HTML
+     * filter: a type that isn't known to escape is treated as one that doesn't.
+     *
+     * @var    list<string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private const array ESCAPED_TYPES = [
+        'calendar', 'checkboxes', 'color', 'imagelist', 'integer', 'list',
+        'radio', 'sql', 'text', 'user', 'usergrouplist',
+    ];
+
+    /**
+     * The field types the sync never writes. A subform holds JSON for nested
+     * fields; filtering the string can't make the values inside it safe.
+     *
+     * @var    list<string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private const array REFUSED_TYPES = ['subform'];
+
+    /**
+     * The link schemes a `url` field may hold. Any other, `javascript:` among
+     * them, is stored empty. A link with no scheme is relative and is kept.
+     *
+     * @var    list<string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private const array URL_SCHEMES = ['http', 'https', 'mailto', 'tel'];
+
+    /**
+     * The filter a form save applies to a `safehtml` field, so a synced value
+     * is held to the same rules. Built on first use.
+     *
+     * @var    InputFilter|null
+     * @since  __DEPLOY_VERSION__
+     */
+    private ?InputFilter $filter = null;
+
+    /**
      * @param   DatabaseInterface  $db  Database driver.
      *
      * @since   2.0.0
@@ -55,6 +105,12 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
     {
         // A mapping can outlive the field it points at.
         $values = array_intersect_key($values, $this->fields());
+
+        foreach (array_keys($values) as $fieldId) {
+            if (\in_array($this->types[$fieldId] ?? '', self::REFUSED_TYPES, true)) {
+                unset($values[$fieldId]);
+            }
+        }
 
         if ($memberId <= 0 || $values === []) {
             return 0;
@@ -110,7 +166,10 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      */
     private function rows(int $fieldId, array $values): array
     {
-        $values = array_values(array_map('strval', $values));
+        // The sync writes past the filters com_fields applies on a form save.
+        // writeValues() has loaded the fields, and their types with them.
+        $type   = $this->types[$fieldId] ?? '';
+        $values = array_values(array_map(fn($value): string => $this->clean($type, (string) $value), $values));
 
         if ($values === [] || $this->fields()[$fieldId]) {
             return $values;
@@ -120,6 +179,68 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
         sort($values);
 
         return [implode(', ', $values)];
+    }
+
+    /**
+     * A value made safe for how its field type is shown on the site.
+     *
+     * - The types in {@see self::ESCAPED_TYPES} are escaped by core when shown,
+     *   so their value is kept exactly, `a < b` included.
+     * - A `url` field is shown as a link, so a scheme other than
+     *   {@see self::URL_SCHEMES} (`javascript:`, `data:`) leaves it empty.
+     * - Every other type, textarea and editor among them, gets the safe-HTML
+     *   filter a form save applies: script tags, event attributes and the like
+     *   go. It also drops text after a lone `<`, as a form save would.
+     *
+     * @param   string  $type   The field's type.
+     * @param   string  $value  A value from Planning Center.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function clean(string $type, string $value): string
+    {
+        if ($type === 'url') {
+            return self::safeUrl($value);
+        }
+
+        if (\in_array($type, self::ESCAPED_TYPES, true)) {
+            return $value;
+        }
+
+        $this->filter ??= InputFilter::getInstance(
+            [],
+            [],
+            InputFilter::ONLY_BLOCK_DEFINED_TAGS,
+            InputFilter::ONLY_BLOCK_DEFINED_ATTRIBUTES,
+        );
+
+        return (string) $this->filter->clean($value, 'html');
+    }
+
+    /**
+     * A link, or '' when its scheme isn't one a `url` field may hold. Browsers
+     * ignore control characters and spaces in a scheme (`java\tscript:`), so
+     * they are left out before the scheme is read.
+     *
+     * @param   string  $value  The link.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private static function safeUrl(string $value): string
+    {
+        $bare = (string) preg_replace('/[\x00-\x20\x7F]+/', '', $value);
+
+        // A scheme is what comes before the first ':', if no '/', '?' or '#'
+        // comes first; otherwise the link is relative.
+        if (!preg_match('/^([^:\/?#]*):/', $bare, $match)) {
+            return $value;
+        }
+
+        return \in_array(strtolower($match[1]), self::URL_SCHEMES, true) ? $value : '';
     }
 
     /**
@@ -191,8 +312,10 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
             ->bind(':context', $context);
 
         $this->fields = [];
+        $this->types  = [];
 
         foreach ($this->db->setQuery($query)->loadObjectList() as $field) {
+            $this->types[(int) $field->id]  = (string) $field->type;
             $this->fields[(int) $field->id] = $field->type === 'checkboxes'
                 || new Registry($field->fieldparams)->get('multiple', false);
         }

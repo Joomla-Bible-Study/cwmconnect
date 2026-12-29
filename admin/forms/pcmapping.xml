@@ -33,7 +33,7 @@
            description="COM_CWMCONNECT_PCMAPPING_FIELD_JOOMLA_FIELD_ID_DESC"
            required="true"
            filter="integer"
-           query="SELECT id AS value, CONCAT(title, ' (', name, ')') AS text FROM #__fields WHERE context = 'com_cwmconnect.member' AND state = 1 ORDER BY title"
+           query="SELECT id AS value, CONCAT(title, ' (', name, ')') AS text FROM #__fields WHERE context = 'com_cwmconnect.member' AND state = 1 AND type &lt;&gt; 'subform' ORDER BY title"
            key_field="value"
            value_field="text"
     >
