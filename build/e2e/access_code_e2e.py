@@ -132,9 +132,11 @@ try:
     check('... and the account is in the group', in_group(uid['ac-ann']))
 
     print('== one address is limited across accounts')
-    ips = [r[0] for r in sql(f"SELECT DISTINCT ip FROM {t('cwmconnect_redeem_attempts')}")] if attempts() >= 0 else []
-    ip = ips[0] if ips else ''
     cy = site_login('ac-cy', PW)
+    submit(cy, 'WRNG-0000')  # one wrong code shows which address the site sees
+    ips = [r[0] for r in sql(f"SELECT DISTINCT ip FROM {t('cwmconnect_redeem_attempts')} WHERE user_id = {uid['ac-cy']}")] if attempts() >= 0 else []
+    ip = ips[0] if ips else ''
+    sql(f"DELETE FROM {t('cwmconnect_redeem_attempts')} WHERE user_id = {uid['ac-cy']}") if ip else None
     if ip:
         sql(f"INSERT INTO {t('cwmconnect_redeem_attempts')} (user_id, ip, attempted_at) VALUES "
             + ', '.join(f"(0, {q(ip)}, UTC_TIMESTAMP())" for _ in range(20)))
