@@ -37,7 +37,9 @@ PICKER = SITE + '/administrator/index.php?option=com_cwmconnect&view=pcfields'
 SAVE = SITE + '/administrator/index.php?option=com_cwmconnect&task=pcfields.save'
 FAKE_DIR = 'pcf-e2e'
 FAKE_BASE = f'http://localhost/{FAKE_DIR}'
-SETTINGS = ('pc_personal_access_token', 'pc_application_id', 'pc_api_base_url', 'pc_field_board')
+SETTINGS = ('pc_personal_access_token', 'pc_application_id', 'pc_field_board')
+CONFIG_FILE = os.path.join(SITE_DIR, 'configuration.php')
+CONFIG_BEFORE = open(CONFIG_FILE).read()
 PC = {'gifts': 991001, 'shirt': 991002, 'board': 991003, 'volunteer': 991004, 'notes': 991005, 'section': 991006, 'photo': 991007, 'hat': 991008}
 
 WRITE = r"""
@@ -103,6 +105,15 @@ def serve(path):
 
 def setting(key, value):
     sql(f"UPDATE {t('extensions')} SET params = JSON_SET(IF(JSON_VALID(params), params, '{{}}'), '$.{key}', {q(value)}) WHERE {COMPONENT}")
+
+
+def base_url(url):
+    """Point the client at the fake: the API base is a server setting (configuration.php), not an Option."""
+    text = CONFIG_BEFORE.rstrip()
+    assert text.endswith('}')
+    with open(CONFIG_FILE, 'w') as fh:
+        fh.write(text[:-1] + f"\tpublic $cwmconnect_pc_base_url = '{url}';\n}}\n")
+    subprocess.run(['ddev', 'mutagen', 'sync'], cwd=SITE_DIR, capture_output=True)
 
 
 def saved_setting(key):
@@ -176,7 +187,7 @@ try:
 
     setting('pc_personal_access_token', 'pcf-e2e-token')
     setting('pc_application_id', 'pcf-e2e-app')
-    setting('pc_api_base_url', FAKE_BASE + '-missing')
+    base_url(FAKE_BASE + '-missing')
     _, status, body = admin.get(PICKER)
     check("when Planning Center can't be read it says why", status == 200 and "Couldn't read the fields from Planning Center" in html.unescape(body) and '404' in body, f'HTTP {status}')
 
@@ -184,7 +195,7 @@ try:
     serve('people/v2/field_definitions')
     reached = ctr('curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', FAKE_BASE + '/people/v2/field_definitions?include=tab&per_page=100')
     check('the fake Planning Center answers inside the site', reached == '200', reached)
-    setting('pc_api_base_url', FAKE_BASE)
+    base_url(FAKE_BASE)
     setting('pc_field_board', 'pcf-e2e-board')
     gifts = field('Spiritual Gifts')
     spare = field('Spare', name='pcf-e2e-spare')
@@ -237,6 +248,9 @@ try:
     admin.post(SAVE, [('choice[991008]', 'new'), ('task', 'pcfields.save')])
     check('a save without the form token changes nothing', (len(maps()), len(made())) == count, f'{count} -> {(len(maps()), len(made()))}')
 finally:
+    with open(CONFIG_FILE, 'w') as fh:
+        fh.write(CONFIG_BEFORE)
+    subprocess.run(['ddev', 'mutagen', 'sync'], cwd=SITE_DIR, capture_output=True)
     cleanup()
     for key, value in original.items():
         if value == '<none>':

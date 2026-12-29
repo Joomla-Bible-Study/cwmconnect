@@ -15,10 +15,10 @@ namespace CWM\Component\Cwmconnect\Administrator\Field;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\Client;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Form\Field\CheckboxesField;
 use Joomla\CMS\HTML\HTMLHelper;
-use Joomla\CMS\Http\HttpFactory;
 
 /**
  * Custom form field that fetches membership types from the Planning Center
@@ -78,7 +78,7 @@ class PcMembershipStatusField extends CheckboxesField
         }
 
         try {
-            $http     = HttpFactory::getHttp();
+            $http     = Client::createHttp();
             $headers  = [
                 'Authorization'     => 'Basic ' . base64_encode($appId . ':' . $secret),
                 'Accept'            => 'application/json',
@@ -86,7 +86,7 @@ class PcMembershipStatusField extends CheckboxesField
             ];
 
             $response = $http->get(
-                'https://api.planningcenteronline.com/people/v2/membership_types',
+                Client::configuredBaseUrl() . '/people/v2/membership_types',
                 $headers,
                 10,
             );

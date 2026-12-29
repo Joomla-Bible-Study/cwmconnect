@@ -47,6 +47,7 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 | `admin_permissions_e2e.py` | a backend user who may only manage the component can't revoke a feed or run the geocoder (the geocoder answers 403 as JSON) and sees no geocode button, "Edit state" lets them revoke, "Edit" lets them geocode and shows the button, and a Super User does both |
 | `profile_urls_e2e.py` | a profile URL never names its member: with Strict Routing on, a guest who asks for a profile by number is redirected to an address with only the number, then to the login page, and an older link that ends in the member's name still opens the profile |
 | `pc_fields_e2e.py` | the Planning Center field picker lists the fields that hold member data, picks the Joomla field with the same name, makes text, text area and yes/no fields and maps them, and refuses a bad choice whole; Planning Center is faked by a file the site serves to itself |
+| `pc_options_e2e.py` | the Options page never prints the Planning Center token or the geocoding key, keeps a stored one when the field is saved empty, replaces it when a new one is typed, and removes it through the "remove" box; nothing is sent to Planning Center |
 | `profile_fields_e2e.py` | a profile shows the member's custom fields to viewers their access level reaches; a member's "Other details" choice hides them from the membership but not from leadership |
 
 The others:
