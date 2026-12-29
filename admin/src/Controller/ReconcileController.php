@@ -94,7 +94,7 @@ class ReconcileController extends BaseController
      */
     public function merge(): void
     {
-        $this->assertAllowed();
+        $this->assertAllowed(true);
 
         $id         = $this->input->getInt('id', 0);
         $pcPersonId = $this->input->getInt('pc_person_id', 0);
@@ -121,12 +121,14 @@ class ReconcileController extends BaseController
     /**
      * CSRF + ACL guard shared by the mutating tasks.
      *
+     * @param   bool  $merge  True for a merge, which needs core.edit as well as core.delete.
+     *
      * @return  void
      *
      * @throws  \Exception  On a bad token or insufficient rights.
      * @since   2.0.0
      */
-    private function assertAllowed(): void
+    private function assertAllowed(bool $merge = false): void
     {
         if (!Session::checkToken()) {
             throw new \Exception(Text::_('JINVALID_TOKEN_NOTICE'), 403);
@@ -134,7 +136,12 @@ class ReconcileController extends BaseController
 
         $user = $this->app->getIdentity();
 
-        if (!$user || (!$user->authorise('core.delete', 'com_cwmconnect') && !$user->authorise('core.edit', 'com_cwmconnect'))) {
+        // Both tasks hard-delete a hand-entered row, so delete needs core.delete; a merge also edits.
+        if (
+            !$user
+            || !$user->authorise('core.delete', 'com_cwmconnect')
+            || ($merge && !$user->authorise('core.edit', 'com_cwmconnect'))
+        ) {
             throw new \Exception(Text::_('JERROR_ALERTNOAUTHOR'), 403);
         }
     }

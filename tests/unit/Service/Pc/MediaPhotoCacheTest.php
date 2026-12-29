@@ -8,6 +8,7 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pc\MediaPhotoCache;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoFileNames;
 use Joomla\CMS\Http\Http;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -65,7 +66,7 @@ final class MediaPhotoCacheTest extends TestCase
     #[Test]
     public function downloadsAndWritesFileOnFirstSync(): void
     {
-        $bytes = 'JFIF...fake jpg bytes...';
+        $bytes = self::png();
         $cache = $this->cacheWithBytes($bytes);
         $url   = 'https://avatars.planningcenteronline.com/uploads/abc.jpg';
 
@@ -84,7 +85,7 @@ final class MediaPhotoCacheTest extends TestCase
     {
         $url   = 'https://avatars.planningcenteronline.com/uploads/abc.png';
         $hash  = hash('sha256', $url);
-        $http  = $this->countingHttp('NEW_BYTES');
+        $http  = $this->countingHttp(self::png());
         $cache = new MediaPhotoCache($http, $this->cacheRoot, $this->names);
 
         mkdir($this->cacheRoot, 0o777, true);
@@ -105,7 +106,7 @@ final class MediaPhotoCacheTest extends TestCase
         // A cache that was cleared, never renamed, or named under another
         // secret: the URL is unchanged, but the file isn't where its name says.
         $url   = 'https://avatars.planningcenteronline.com/uploads/abc.png';
-        $http  = $this->countingHttp('NEW_BYTES');
+        $http  = $this->countingHttp(self::png());
         $cache = new MediaPhotoCache($http, $this->cacheRoot, $this->names);
 
         $result = $cache->cache(7, $url, hash('sha256', $url));
@@ -113,7 +114,7 @@ final class MediaPhotoCacheTest extends TestCase
         self::assertNotNull($result);
         self::assertTrue($result->downloaded);
         self::assertSame(1, $http->calls);
-        self::assertSame('NEW_BYTES', file_get_contents($this->cacheRoot . '/' . $this->names->stem(7) . '.png'));
+        self::assertSame(self::png(), file_get_contents($this->cacheRoot . '/' . $this->names->stem(7) . '.png'));
     }
 
     #[Test]
@@ -121,7 +122,7 @@ final class MediaPhotoCacheTest extends TestCase
     {
         $oldUrl = 'https://avatars.planningcenteronline.com/uploads/v1.png';
         $newUrl = 'https://avatars.planningcenteronline.com/uploads/v2.png';
-        $cache  = $this->cacheWithBytes('NEW');
+        $cache  = $this->cacheWithBytes(self::png());
 
         $result = $cache->cache(7, $newUrl, hash('sha256', $oldUrl));
 
@@ -144,7 +145,7 @@ final class MediaPhotoCacheTest extends TestCase
     #[Test]
     public function rejectsResponsesLargerThan5MB(): void
     {
-        $http  = $this->httpReturning(200, str_repeat('x', 5 * 1024 * 1024 + 1));
+        $http  = $this->httpReturning(200, self::png() . str_repeat('x', 5 * 1024 * 1024));
         $cache = new MediaPhotoCache($http, $this->cacheRoot, $this->names);
 
         self::assertNull(
@@ -155,7 +156,7 @@ final class MediaPhotoCacheTest extends TestCase
     #[Test]
     public function fallsBackToJpgWhenUrlHasNoSafeExtension(): void
     {
-        $cache  = $this->cacheWithBytes('bytes');
+        $cache  = $this->cacheWithBytes(self::png());
         $result = $cache->cache(
             9,
             'https://avatars.planningcenteronline.com/photo?token=abc',
@@ -164,6 +165,103 @@ final class MediaPhotoCacheTest extends TestCase
 
         self::assertNotNull($result);
         self::assertSame($this->names->stem(9) . '.jpg', $result->relativePath);
+    }
+
+    #[Test]
+    #[DataProvider('refusedUrls')]
+    public function refusesUrlsOutsidePlanningCenter(string $url): void
+    {
+        $http  = $this->countingHttp(self::png());
+        $cache = new MediaPhotoCache($http, $this->cacheRoot, $this->names);
+
+        self::assertFalse(MediaPhotoCache::isAllowedUrl($url));
+        self::assertNull($cache->cache(7, $url, null));
+        self::assertSame(0, $http->calls, 'A refused URL must never be requested.');
+    }
+
+    /**
+     * @return  array<string, array{string}>
+     */
+    public static function refusedUrls(): array
+    {
+        return [
+            'look-alike host'       => ['https://evil-planningcenteronline.com/uploads/a.jpg'],
+            'suffix as subdomain'   => ['https://planningcenteronline.com.evil.test/a.jpg'],
+            'plain http'            => ['http://avatars.planningcenteronline.com/uploads/a.jpg'],
+            'ip literal'            => ['https://169.254.169.254/latest/meta-data/a.jpg'],
+            'loopback'              => ['https://127.0.0.1/a.jpg'],
+            'file scheme'           => ['file:///etc/passwd'],
+            'credentials in url'    => ['https://x@avatars.planningcenteronline.com/a.jpg'],
+            'odd port'              => ['https://avatars.planningcenteronline.com:8443/a.jpg'],
+            'other host'            => ['https://example.org/a.jpg'],
+            'ftp'                   => ['ftp://avatars.planningcenteronline.com/a.jpg'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('allowedUrls')]
+    public function acceptsPlanningCenterHosts(string $url): void
+    {
+        self::assertTrue(MediaPhotoCache::isAllowedUrl($url));
+    }
+
+    /**
+     * @return  array<string, array{string}>
+     */
+    public static function allowedUrls(): array
+    {
+        return [
+            'avatars'   => ['https://avatars.planningcenteronline.com/uploads/a.jpg'],
+            'bare'      => ['https://planningcenteronline.com/a.jpg'],
+            'upper'     => ['https://Avatars.PlanningCenterOnline.com/a.jpg'],
+            'pcocdn'    => ['https://x.pcocdn.com/a.jpg'],
+            'pc'        => ['https://people.planningcenter.com/a.jpg'],
+            'port 443'  => ['https://avatars.planningcenteronline.com:443/a.jpg'],
+        ];
+    }
+
+    #[Test]
+    public function refusesABodyThatIsNotAnImage(): void
+    {
+        $cache = $this->cacheWithBytes('<html><script>alert(1)</script></html>');
+
+        self::assertNull($cache->cache(7, 'https://avatars.planningcenteronline.com/uploads/a.jpg', null));
+        self::assertDirectoryDoesNotExist($this->cacheRoot, 'Nothing is written for a refused body.');
+    }
+
+    #[Test]
+    public function refusesAnImageTypeOutsideTheAllowedSet(): void
+    {
+        self::assertFalse(MediaPhotoCache::isImage(self::png('bmp')));
+        self::assertTrue(MediaPhotoCache::isImage(self::png()));
+        self::assertTrue(MediaPhotoCache::isImage(self::png('gif')));
+    }
+
+    #[Test]
+    public function theHttpOptionsTurnRedirectsOff(): void
+    {
+        $options = MediaPhotoCache::httpOptions();
+
+        self::assertFalse($options['follow_location']);
+        self::assertSame(\CURLPROTO_HTTPS, $options['transport.curl'][\CURLOPT_PROTOCOLS]);
+        self::assertSame(\CURLPROTO_HTTPS, $options['transport.curl'][\CURLOPT_REDIR_PROTOCOLS]);
+    }
+
+    /**
+     * A real picture, written through GD.
+     */
+    private static function png(string $type = 'png'): string
+    {
+        $im = imagecreatetruecolor(4, 4);
+
+        ob_start();
+        match ($type) {
+            'gif'   => imagegif($im),
+            'bmp'   => imagebmp($im),
+            default => imagepng($im),
+        };
+
+        return (string) ob_get_clean();
     }
 
     private function cacheWithBytes(string $bytes): MediaPhotoCache
