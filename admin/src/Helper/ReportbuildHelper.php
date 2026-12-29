@@ -140,7 +140,8 @@ class ReportbuildHelper
      * = + - @ tab or CR is run as a formula by spreadsheet programs, and
      * members write their own names and addresses, so it gets a leading
      * apostrophe. Numbers pass through, as does text that is only a number
-     * (a longitude of -86.78 stays a number). Arrays and objects become JSON.
+     * (a longitude of -86.78 stays a number); any other text starting with - is
+     * prefixed, so numbers should be passed as int or float. Arrays and objects become JSON.
      *
      * @param   mixed  $value  The value.
      *
@@ -172,7 +173,11 @@ class ReportbuildHelper
             return $text;
         }
 
-        if (strpbrk($text[0], "=+-@\t\r") !== false) {
+        // A trigger after a separator or line break starts a formula too: a
+        // program with ';' as its list separator splits "x;=1+1" there.
+        $text = (string) preg_replace('/([;,\t\r\n]\s*)(?=[=+\-@])/', "$1'", $text);
+
+        if (strpbrk($text[0], "=+-@\t\r\n") !== false) {
             return "'" . $text;
         }
 

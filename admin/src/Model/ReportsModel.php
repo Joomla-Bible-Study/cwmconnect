@@ -280,7 +280,8 @@ class ReportsModel extends ListModel
      * output stream and exit; the PDF is returned for the controller to send.
      *
      * @param   string  $type    Export type (csv|kml|pdf|missingphotos).
-     * @param   string  $report  File-name stem.
+     * @param   string  $report         File-name stem.
+     * @param   bool    $includeHidden  Include hidden members; the caller has checked the user may.
      *
      * @return  array{content: string, name: string, count: int}|null  The PDF,
      *          its file name and how many members it lists; null for the rest.
@@ -288,7 +289,7 @@ class ReportsModel extends ListModel
      * @throws  \Exception
      * @since   2.0.0
      */
-    public function getExport(string $type, string $report): ?array
+    public function getExport(string $type, string $report, bool $includeHidden = false): ?array
     {
         $params = ComponentHelper::getParams('com_cwmconnect');
 
@@ -302,8 +303,6 @@ class ReportsModel extends ListModel
         // the admin ticks "Include hidden" on the print form (PDF only). Read
         // it here so the gate is applied at the query level — keeping the
         // member count accurate — rather than post-filtering the result set.
-        $includeHidden = (bool) Factory::getApplication()->getInput()->getInt('include_hidden', 0);
-
         if (!$includeHidden) {
             $this->setState('filter.display_in_directory', 1);
 
