@@ -209,23 +209,28 @@ class PositionsModel extends ListModel
             if (stripos($search, 'id:') === 0) {
                 $query->where($db->quoteName('a.id') . ' = ' . (int) substr($search, 3));
             } elseif (stripos($search, 'author:') === 0) {
-                $search = $db->quote('%' . $db->escape(substr($search, 7), true) . '%');
+                $authorLike = '%' . addcslashes(substr($search, 7), '%_') . '%';
                 $query->where(
-                    '(' . $db->quoteName('ua.name') . ' LIKE ' . $search
-                    . ' OR ' . $db->quoteName('ua.username') . ' LIKE ' . $search . ')'
-                );
+                    '(' . $db->quoteName('ua.name') . ' LIKE :authorname'
+                    . ' OR ' . $db->quoteName('ua.username') . ' LIKE :authorusername)'
+                )
+                    ->bind(':authorname', $authorLike)
+                    ->bind(':authorusername', $authorLike);
             } else {
-                $search = $db->quote('%' . $db->escape($search, true) . '%');
+                $searchLike = '%' . addcslashes($search, '%_') . '%';
                 $query->where(
-                    '(' . $db->quoteName('a.name') . ' LIKE ' . $search
-                    . ' OR ' . $db->quoteName('a.alias') . ' LIKE ' . $search . ')'
-                );
+                    '(' . $db->quoteName('a.name') . ' LIKE :searchname'
+                    . ' OR ' . $db->quoteName('a.alias') . ' LIKE :searchalias)'
+                )
+                    ->bind(':searchname', $searchLike)
+                    ->bind(':searchalias', $searchLike);
             }
         }
 
         // Filter on the language.
         if ($language = $this->getState('filter.language')) {
-            $query->where($db->quoteName('a.language') . ' = ' . $db->quote($language));
+            $query->where($db->quoteName('a.language') . ' = :language')
+                ->bind(':language', $language);
         }
 
         // Filter on the level.
