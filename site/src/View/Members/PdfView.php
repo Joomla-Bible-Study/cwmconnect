@@ -97,7 +97,7 @@ class PdfView extends BaseHtmlView
 
             $presenter->families = $this->loadFamilies($items, $viewer);
 
-            // A member of a household that is unpublished (or not the viewer's to see) counts as in
+            // A member of a household that is unpublished counts as in
             // none, as on the website, so its name and photo never reach the PDF. A child has
             // no place outside a household.
             $items = array_values(array_filter(
@@ -455,8 +455,9 @@ class PdfView extends BaseHtmlView
             ->select([$db->quoteName('id'), $db->quoteName('name'), $db->quoteName('image')])
             ->from($db->quoteName('#__cwmconnect_familyunit'))
             ->whereIn($db->quoteName('id'), array_values($ids), ParameterType::INTEGER)
-            ->where($db->quoteName('published') . ' = 1')
-            ->whereIn($db->quoteName('access'), $this->viewLevels(), ParameterType::INTEGER);
+            // Only the published ones, as on the website: nothing on the household pages reads a household's
+            // own access level (the column defaults to 0, a level nobody holds), so the PDF doesn't either.
+            ->where($db->quoteName('published') . ' = 1');
 
         $db->setQuery($query);
 
