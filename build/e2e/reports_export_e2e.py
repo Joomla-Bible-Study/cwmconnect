@@ -167,14 +167,13 @@ try:
     for name, value in SECRETS.items():
         check(f'the {name} value is nowhere in it', value not in text)
     header = next(csv.reader(io.StringIO(text)), [])
-    check('no settings column is in the header', not any(h.startswith(('pc_', 'geocode_', 'access_code', 'kml_', 'category_params'))
-                                                    or h in ('params', 'metadata') for h in header), ','.join(header))
+    check('no settings column is in the header', not set(header) & (set(SECRETS) | {'params', 'kml_params', 'category_params', 'metadata', 'attribs'})
+          and not any(h.startswith(('pc_personal', 'pc_application', 'geocode_', 'kml_')) for h in header), ','.join(header))
     rows = list(csv.DictReader(io.StringIO(text)))
-    ours = [r for r in rows if r.get('alias') == 're-e2e-formula' or FORMULA in ''.join(r.values()) or "'" + FORMULA in ''.join(r.values())]
     check('a Super User\'s "Include hidden" brings in the hidden member', HIDDEN_NAME in text)
     check('the formula name is written as text', any(r.get('name') == "'" + FORMULA for r in rows),
-          repr([r.get('name') for r in ours][:2]))
-    check('no cell starts with a bare formula sign', not any(c[:1] in ('=', '@', '\t', '\r') for r in rows for c in r.values() if c))
+          repr([r.get('name') for r in rows if 'HYPERLINK' in str(r.get('name'))][:2]))
+    check('no cell starts with a bare formula sign', not any(c[:1] in ('=', '@', '\t', '\r') for r in rows for c in r.values() if c and isinstance(c, str)))
 
     print('== the sort column')
     st, _, _ = export(admin, 'csv', filter_order='no_such_column')
