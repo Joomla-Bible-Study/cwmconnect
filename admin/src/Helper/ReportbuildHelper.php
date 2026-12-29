@@ -174,8 +174,9 @@ class ReportbuildHelper
         }
 
         // A trigger after a separator or line break starts a formula too: a
-        // program with ';' as its list separator splits "x;=1+1" there.
-        $text = (string) preg_replace('/([;,\t\r\n]\s*)(?=[=+\-@])/', "$1'", $text);
+        // program with ';' as its list separator splits "x;=1+1" there, and
+        // quotes or spaces between the two don't hide it once the CSV is parsed.
+        $text = (string) preg_replace('/([;,\t\r\n][\s"\']*)(?=[=+\-@])/', "$1'", $text);
 
         if (strpbrk($text[0], "=+-@\t\r\n") !== false) {
             return "'" . $text;

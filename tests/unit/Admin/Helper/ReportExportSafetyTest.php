@@ -53,6 +53,46 @@ final class ReportExportSafetyTest extends TestCase
         self::assertSame($expected, ReportbuildHelper::csvCell($value));
     }
 
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function tricky(): array
+    {
+        return [
+            'quoted after semicolon' => ['x;"=1+1;"'],
+            'space and quote'        => ["x; '=1"],
+            'quoted plus'            => ['a,"+b"'],
+            'newline'                => ["line1\n=cmd"],
+            'leading'                => ['=1'],
+            'apostrophe name'        => ["O'Neil"],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('tricky')]
+    public function writtenCsvHasNoFormulaFieldForAnyDelimiter(string $value): void
+    {
+        $stream = fopen('php://memory', 'w+');
+        fputcsv($stream, [ReportbuildHelper::csvCell($value), ReportbuildHelper::csvCell('tail')], ',', '"', '');
+        rewind($stream);
+        $line = (string) stream_get_contents($stream);
+        fclose($stream);
+
+        foreach ([',', ';'] as $delimiter) {
+            foreach (str_getcsv($line, $delimiter, '"', '') as $field) {
+                $field = ltrim((string) $field, ' "');
+
+                self::assertNotSame(1, preg_match('/^[=+\-@\t\r]/', $field), "{$delimiter}: {$field}");
+            }
+        }
+    }
+
+    #[Test]
+    public function anApostropheInANameStaysReadable(): void
+    {
+        self::assertSame("O'Neil", ReportbuildHelper::csvCell("O'Neil"));
+    }
+
     #[Test]
     public function csvRecordNeverCarriesSettings(): void
     {
