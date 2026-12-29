@@ -2,7 +2,9 @@
 """Live check that a My Profile save goes through the form's filters and rules.
 Usage: portal_e2e.py <site-id>
 """
+import hashlib
 import os
+import re
 import sys
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -51,10 +53,15 @@ def translated(msgs):
 USERS = "('pv-manual', 'pv-synced')"
 
 
+def feed_rows(uid, where='1=1'):
+    return int(sql(f"SELECT COUNT(*) FROM {t('cwmconnect_feed_tokens')} WHERE user_id = {uid} AND {where}")[0][0])
+
+
 def cleanup():
     sql(f"UPDATE {t('cwmconnect_details')} d JOIN {t('users')} u ON u.id = d.user_id SET d.user_id = NULL WHERE u.username IN {USERS}; "
         f"DELETE m FROM {t('user_usergroup_map')} m JOIN {t('users')} u ON u.id = m.user_id WHERE u.username IN {USERS}; "
         f"DELETE v FROM {t('cwmconnect_verified_emails')} v JOIN {t('users')} u ON u.id = v.user_id WHERE u.username IN {USERS}; "
+        f"DELETE ft FROM {t('cwmconnect_feed_tokens')} ft JOIN {t('users')} u ON u.id = ft.user_id WHERE u.username IN {USERS}; "
         f"DELETE FROM {t('users')} WHERE username IN {USERS}; "
         f"DELETE FROM {t('cwmconnect_details')} WHERE alias IN {USERS}")
 
@@ -98,6 +105,40 @@ try:
           and column(synced, 'sortname1') == 'Sort S' and column(synced, 'address') == 'Unit <5> & Co', f"HTTP {status} {msgs}")
     status, msgs = portal_save(me, name='Hacked Name')
     check('a changed locked field is still refused', not saved(msgs) and column(synced, 'name') == 'Smith & Jones', str(msgs))
+
+    print('== a post without the CSRF token does nothing')
+    uid = int(user_id('pv-manual'))
+    me = site_login('pv-manual', PW)
+    sql(f"UPDATE {t('cwmconnect_details')} SET sortname1 = 'Sort A', display_in_directory = 1 WHERE id = {manual}")
+    # The form itself, posted with a changed value and no token.
+    f = me.form(SITE + '/index.php?option=com_cwmconnect&view=myprofile', lambda f: 'myprofile.save' in f.action)
+    f.fields = [x for x in f.fields if not re.fullmatch(r'[0-9a-f]{32}', x[0])]
+    f.set('jform[sortname1]', 'Forged')
+    f.set('jform[display_in_directory]', '0')
+    _, status, body = me.submit(f)
+    check('My Profile save without the token changes nothing', column(manual, 'sortname1') == 'Sort A'
+          and column(manual, 'display_in_directory') == '1', f"{column(manual, 'sortname1')!r} {messages(body)}")
+    check('... and the page says the token was invalid', any('token' in m.lower() for m in messages(body)), str(messages(body)))
+    status, msgs = portal_save(me, sortname1='Sort Real')
+    check('... while the real form, with its token, still saves', saved(msgs) and column(manual, 'sortname1') == 'Sort Real', str(msgs))
+
+    digest = hashlib.sha256(b'pv-manual-pv-feed').hexdigest()
+    sql(f"INSERT INTO {t('cwmconnect_feed_tokens')} (user_id, token_hash, label, created_at) VALUES ({uid}, '{digest}', 'pv-feed', UTC_TIMESTAMP())")
+    fid = int(sql(f"SELECT id FROM {t('cwmconnect_feed_tokens')} WHERE token_hash = '{digest}'")[0][0])
+    for task, extra in (('revokeKml', []), ('revokeKmlFeed', [['feed_id', str(fid)]]), ('regenerateKmlFeed', [['feed_id', str(fid)]])):
+        _, status, body = me.post(SITE + f'/index.php?option=com_cwmconnect&task=myprofile.{task}', extra)
+        check(f'myprofile.{task} without the token leaves the feed alone',
+              feed_rows(uid, f'id = {fid} AND revoked_at IS NULL AND token_hash = \'{digest}\'') == 1 and feed_rows(uid) == 1,
+              f'HTTP {status} {messages(body)}')
+    before = feed_rows(uid)
+    _, status, body = me.post(SITE + '/index.php?option=com_cwmconnect&task=myprofile.createKmlFeed', [['feed_label', 'forged']])
+    check('myprofile.createKmlFeed without the token makes no feed', feed_rows(uid) == before, f'HTTP {status}')
+    _, status, body = me.post(SITE + '/index.php?option=com_cwmconnect&task=members.kmlFeed', [['feed_label', 'forged']])
+    check('members.kmlFeed without the token makes no feed and sends no KML',
+          feed_rows(uid) == before and '<kml' not in body, f'HTTP {status}')
+    f = me.form(SITE + '/index.php?option=com_cwmconnect&view=myprofile', lambda f: 'myprofile.revokeKml' in f.action)
+    me.submit(f)
+    check('... while the real revoke form, with its token, still revokes', feed_rows(uid, 'revoked_at IS NOT NULL') == 1, '')
 finally:
     cleanup()
 
