@@ -40,6 +40,9 @@ final readonly class ObsoleteFiles
         // Builds before the first release installed it. The custom-field
         // writer that replaced it writes the values directly.
         '/administrator/components/com_cwmconnect/src/Service/Pc/FieldsHelperWriter.php',
+        // Leaflet.markercluster 2.0 dropped its animation stylesheet; the
+        // animations moved into the script.
+        '/media/com_cwmconnect/vendor/leaflet.markercluster/MarkerCluster.css',
     ];
 
     /**

@@ -51,19 +51,11 @@
             }
         },
         {
-            "name": "com_cwmconnect.markercluster-vendor-css",
-            "type": "style",
-            "uri": "media/com_cwmconnect/vendor/leaflet.markercluster/MarkerCluster.css",
-            "dependencies": [
-                "com_cwmconnect.leaflet-vendor-css"
-            ]
-        },
-        {
             "name": "com_cwmconnect.markercluster-vendor-default-css",
             "type": "style",
             "uri": "media/com_cwmconnect/vendor/leaflet.markercluster/MarkerCluster.Default.css",
             "dependencies": [
-                "com_cwmconnect.markercluster-vendor-css"
+                "com_cwmconnect.leaflet-vendor-css"
             ]
         },
         {
