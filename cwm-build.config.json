@@ -187,12 +187,9 @@
                 "cleanDest": "leaflet.markercluster",
                 "files": [
                     {
-                        "from": "dist/leaflet.markercluster.js",
+                        "_comment": "2.0 ships its ES module as dist/leaflet.markercluster.js; the build for Leaflet's global L is the -global file, and the animation stylesheet MarkerCluster.css is gone (animations moved into the script).",
+                        "from": "dist/leaflet.markercluster-global.js",
                         "to": "leaflet.markercluster/leaflet.markercluster.js"
-                    },
-                    {
-                        "from": "dist/MarkerCluster.css",
-                        "to": "leaflet.markercluster/MarkerCluster.css"
                     },
                     {
                         "from": "dist/MarkerCluster.Default.css",
