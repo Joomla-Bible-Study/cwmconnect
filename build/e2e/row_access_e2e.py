@@ -106,7 +106,9 @@ try:
     admin = admin_login()
     admin_save_user(admin, 0, name='ra-pat', username='ra-pat', email='ra-pat@example.com', password=PW, password2=PW)
     pat = int(user_id('ra-pat'))
-    member_level = int(sql(f"SELECT JSON_UNQUOTE(JSON_EXTRACT(params, '$.member_access')) FROM {t('extensions')} WHERE element = 'com_cwmconnect' AND type = 'component'")[0][0] or 2)
+    # Options never saved leaves member_access unset (the mysql client prints NULL); the component then uses Registered (2).
+    member_level_raw = sql(f"SELECT JSON_UNQUOTE(JSON_EXTRACT(params, '$.member_access')) FROM {t('extensions')} WHERE element = 'com_cwmconnect' AND type = 'component'")[0][0]
+    member_level = int(member_level_raw) if member_level_raw and member_level_raw != 'NULL' else 2
     sql(f"INSERT INTO {t('viewlevels')} (title, ordering, rules) VALUES ({q(LEVEL)}, 99, '[8]')")
     private = int(sql(f"SELECT id FROM {t('viewlevels')} WHERE title = {q(LEVEL)}")[0][0])
     sql(f"UPDATE {t('assets')} SET rules = JSON_SET(rules, '$.\"cwmconnect.directory.map\"', JSON_OBJECT('{REGISTERED}', 1)) WHERE name = 'com_cwmconnect'")
