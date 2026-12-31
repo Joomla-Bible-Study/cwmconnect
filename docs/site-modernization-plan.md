@@ -30,8 +30,8 @@ the same building blocks:
 - `photo.php` — responsive member/household `<img>` (thumb/medium srcset, WebP via
   proxy, lazy, click-to-full). Replaces the inline `<img>` repeated in 6 templates.
 - `membercard.php` — directory card (photo + name + position + household chip).
-- `pageheader.php` — page title + breadcrumb/back link + optional search slot.
-- `sectioncard.php` — BS5 card with header (icon + title) + body slot.
+- `pageheader.php` and `sectioncard.php` (page title; card with header) were built
+  but no template ever used them, so the release after 2.2.1 removes them.
 - `emptystate.php` — consistent "nothing here" / CTA block.
 
 Plus a small **`media/com_cwmconnect/css/cwmconnect.es6`** (built via the rollup
@@ -60,7 +60,7 @@ search, and (when present) a featured-members grid using `membercard`. Fixes the
 ## Phase 3 — Consistency polish (already-BS5 views)
 
 members, households, categories, category, featured, directory, myprofile:
-swap bespoke card markup for the shared `membercard`/`sectioncard`/`photo`
+swap bespoke card markup for the shared `membercard`/`photo`
 partials, align spacing/typography, unify empty states and the photo `srcset`.
 Mostly mechanical; big consistency payoff.
 
