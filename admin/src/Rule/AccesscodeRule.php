@@ -28,7 +28,7 @@ use Joomla\Registry\Registry;
  * off: those cannot be redeemed. The check is on the stored form, so it holds
  * however the options are posted, not only through the Generate button.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.1
  */
 final class AccesscodeRule extends FormRule
 {
@@ -43,7 +43,7 @@ final class AccesscodeRule extends FormRule
      *
      * @throws  \UnexpectedValueException  With the message to show, when the code is too short.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public function test(\SimpleXMLElement $element, $value, $group = null, ?Registry $input = null, ?Form $form = null)
     {

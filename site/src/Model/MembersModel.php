@@ -138,7 +138,7 @@ class MembersModel extends ListModel
      *
      * @return  list<int>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public function getViewLevels(): array
     {

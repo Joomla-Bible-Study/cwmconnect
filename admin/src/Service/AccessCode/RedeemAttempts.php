@@ -26,14 +26,14 @@ use Joomla\Database\ParameterType;
  * for the account however it signs in, and a looser limit on the address
  * slows a script that tries many accounts.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.1
  */
 final readonly class RedeemAttempts
 {
     /**
      * Wrong codes one account may enter in the window.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const ACCOUNT_LIMIT = 5;
 
@@ -41,28 +41,28 @@ final readonly class RedeemAttempts
      * Wrong codes one address may enter in the window, whoever it signs in as.
      * Higher, so a church behind one address is not locked out together.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const ADDRESS_LIMIT = 20;
 
     /**
      * How long a wrong code counts, in seconds.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const WINDOW_SECONDS = 900;
 
     /**
      * How long a row is kept before it is pruned, in seconds.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     private const KEEP_SECONDS = 86400;
 
     /**
      * @param   DatabaseInterface  $db  Database.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public function __construct(private DatabaseInterface $db) {}
 
@@ -74,7 +74,7 @@ final readonly class RedeemAttempts
      *
      * @return  string|null  `account`, `address`, or null when it may try.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public function lockedBy(int $userId, string $ip): ?string
     {
@@ -97,7 +97,7 @@ final readonly class RedeemAttempts
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public function recordFailure(int $userId, string $ip): void
     {
@@ -128,7 +128,7 @@ final readonly class RedeemAttempts
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public function clear(int $userId): void
     {
@@ -148,7 +148,7 @@ final readonly class RedeemAttempts
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private function count(string $column, int|string $value, string $type): int
     {
@@ -171,7 +171,7 @@ final readonly class RedeemAttempts
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private static function at(int $secondsAgo): string
     {

@@ -73,7 +73,7 @@ class HtmlView extends BaseHtmlView
      * Whether the viewer may use the map and its live feeds.
      *
      * @var    bool
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     protected bool $canUseMap = false;
 

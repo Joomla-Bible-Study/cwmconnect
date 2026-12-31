@@ -56,7 +56,7 @@ class Client
      * a mirror or test double. Deliberately not a component Option: anyone who
      * could set it from the browser could collect the access token.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const BASE_URL_CONFIG_KEY = 'cwmconnect_pc_base_url';
 
@@ -81,7 +81,7 @@ class Client
      *
      * @return  Http
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function createHttp(): Http
     {
@@ -94,7 +94,7 @@ class Client
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function configuredBaseUrl(): string
     {
@@ -399,7 +399,7 @@ class Client
      *
      * @return  string|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private static function origin(string $url): ?string
     {

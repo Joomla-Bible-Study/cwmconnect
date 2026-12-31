@@ -63,7 +63,7 @@ class ReportbuildHelper
      * access code, geocoder key), which must never leave the site.
      *
      * @var    array<string, string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const array CSV_COLUMNS = [
         'id'               => 'id',
@@ -106,7 +106,7 @@ class ReportbuildHelper
      * The columns an export may sort on.
      *
      * @var    array<int, string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const array SORT_COLUMNS = [
         'a.id', 'a.name', 'a.lname', 'a.ordering',
@@ -122,7 +122,7 @@ class ReportbuildHelper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function sortColumn(string $column): string
     {
@@ -147,7 +147,7 @@ class ReportbuildHelper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function csvCell(mixed $value): string
     {
@@ -195,7 +195,7 @@ class ReportbuildHelper
      *
      * @return  array<int, mixed>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function csvRecord(object $item, string $positionNames, string $imageRoot): array
     {
@@ -223,7 +223,7 @@ class ReportbuildHelper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function cdata(string $text): string
     {
@@ -237,7 +237,7 @@ class ReportbuildHelper
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private static function cdataHtml(mixed $text): string
     {

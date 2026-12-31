@@ -112,7 +112,7 @@ final class PhotoAccess
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private static function levelAllows(?array $viewLevels, int $access, ?DirectoryViewer $viewer, object $member): bool
     {
@@ -143,7 +143,7 @@ final class PhotoAccess
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function canViewHousehold(bool $isManager, ?object $household, DirectoryViewer $viewer, array $viewLevels, bool $hasListedAdult): bool
     {
@@ -169,7 +169,7 @@ final class PhotoAccess
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function hasListedAdult(DatabaseInterface $db, int $householdId, array $viewLevels): bool
     {

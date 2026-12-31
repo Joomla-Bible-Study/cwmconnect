@@ -138,7 +138,7 @@ class ReportsController extends BaseController
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private function mayIncludeHidden(): bool
     {

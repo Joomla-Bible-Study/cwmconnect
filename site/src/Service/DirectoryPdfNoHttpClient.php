@@ -23,7 +23,7 @@ namespace CWM\Component\Cwmconnect\Site\Service;
  * nothing there may reach out. mPDF treats the refusal as a failed fetch, logs
  * it, and renders without the resource.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.1
  */
 final class DirectoryPdfNoHttpClient implements \Mpdf\Http\ClientInterface
 {
@@ -34,7 +34,7 @@ final class DirectoryPdfNoHttpClient implements \Mpdf\Http\ClientInterface
      *
      * @throws  \InvalidArgumentException  Always.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public function sendRequest(\Psr\Http\Message\RequestInterface $request)
     {

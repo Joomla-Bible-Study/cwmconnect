@@ -21,7 +21,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Controller;
  * The owner always comes from the stored record, never from the posted form, so a
  * user with only "Edit own" cannot claim someone else's record by posting their own id.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.1
  */
 trait OwnedRecordTrait
 {
@@ -33,7 +33,7 @@ trait OwnedRecordTrait
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     protected function allowEdit($data = [], $key = 'id'): bool
     {
@@ -74,7 +74,7 @@ trait OwnedRecordTrait
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public function save($key = null, $urlVar = null)
     {

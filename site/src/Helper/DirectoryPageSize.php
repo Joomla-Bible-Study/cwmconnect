@@ -23,7 +23,7 @@ namespace CWM\Component\Cwmconnect\Site\Helper;
  * Joomla's site-wide list limit, so a page size picked elsewhere on the site
  * doesn't change it, and it never shows everyone unless the visitor asks.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.1
  */
 final class DirectoryPageSize
 {
@@ -32,7 +32,7 @@ final class DirectoryPageSize
      * of 12 fill the grid's rows at two, three, four or six cards across.
      *
      * @var    list<int>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const CHOICES = [12, 24, 48, 96, 0];
 
@@ -40,7 +40,7 @@ final class DirectoryPageSize
      * The size a visitor starts with when the Options name none.
      *
      * @var    int
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const DEFAULT = 24;
 
@@ -53,7 +53,7 @@ final class DirectoryPageSize
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function resolve(mixed $requested, mixed $configured): int
     {
@@ -69,7 +69,7 @@ final class DirectoryPageSize
      *
      * @return  int|null
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private static function choice(mixed $value): ?int
     {

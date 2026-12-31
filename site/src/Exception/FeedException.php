@@ -20,6 +20,6 @@ namespace CWM\Component\Cwmconnect\Site\Exception;
  * written for them. Anything else that goes wrong (a database error, say) is
  * not this class and is never shown to the member.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.1
  */
 final class FeedException extends \RuntimeException {}

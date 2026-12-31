@@ -26,7 +26,7 @@ use Joomla\CMS\Language\Text;
  * Leaving it empty keeps the stored value (the content plugin restores it when
  * the Options are saved); typing a new one replaces it.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.1
  */
 class StoredsecretField extends TextField
 {
@@ -34,7 +34,7 @@ class StoredsecretField extends TextField
      * The form field type.
      *
      * @var    string
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     protected $type = 'Storedsecret';
 
@@ -43,7 +43,7 @@ class StoredsecretField extends TextField
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     protected function getInput(): string
     {

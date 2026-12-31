@@ -19,7 +19,7 @@ namespace CWM\Component\Cwmconnect\Site\Service;
  * The enquiry form's banned lists: a semicolon-separated list of words, where
  * a value is refused when it contains any of them, in any case.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.1
  */
 final class BannedList
 {
@@ -35,7 +35,7 @@ final class BannedList
      *
      * @return  boolean
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function matches(string $value, string $list): bool
     {
