@@ -312,38 +312,98 @@ $renderRoster = function (array $items, bool $dividers) use (&$currentLetter, $e
         <?php
     endforeach;
 };
+/**
+ * A section heading, listed on the contents page when there is one.
+ */
+$sectionHeading = function (string $text): void {
+    if ($this->showContents) {
+        echo '<tocentry content="' . $this->escape($text) . '" />';
+    }
+
+    echo '<h2 class="section-heading">' . $this->escape($text) . '</h2>';
+};
+
+$accent   = $this->accent;
+$margins  = $this->margins;
+$pageMm   = $this->pageSize;
+$furnish  = $this->furniture !== [];
+$cover    = $this->cover;
+$hasCover = !empty($cover['enabled']);
+$verse    = trim((string) ($cover['verse'] ?? ''));
+$services = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $this->serviceTimes) ?: [])));
+$hasInside = trim((string) $this->welcome) !== '' || $verse !== '' || $services !== [];
+$hasFront  = $hasCover || $hasInside;
+// The cover frame fills the page inside the margins.
+$frameHeight = max(120, (int) floor($pageMm[1] - $margins['top'] - $margins['bottom'] - 4));
+$pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['bottom'] . 'mm ' . $margins['left'] . 'mm';
 ?>
 <style>
     body { font-family: DejaVu Sans, sans-serif; font-size: <?php echo $fontBase; ?>pt; color: #2b2b2b; }
+<?php if ($furnish) : ?>
+    /* Front pages (cover, welcome) carry no header or footer; the contents page
+       has the footer; the directory pages have both. */
+    @page front { margin: <?php echo $pageMargins; ?>; }
+    @page contents { margin: <?php echo $pageMargins; ?>; margin-footer: <?php echo $margins['footer']; ?>mm;
+        odd-footer-name: html_cwmFooter; even-footer-name: html_cwmFooter; }
+    @page main { margin: <?php echo $pageMargins; ?>; margin-header: <?php echo $margins['header']; ?>mm; margin-footer: <?php echo $margins['footer']; ?>mm;
+        odd-header-name: html_cwmHeader; even-header-name: html_cwmHeader;
+        odd-footer-name: html_cwmFooter; even-footer-name: html_cwmFooter; }
+<?php endif; ?>
     h1 { font-size: 1.8em; margin: 0 0 2mm; color: #1a1a1a; }
     .meta { font-size: 0.8em; color: #888; margin-bottom: 6mm; }
 
-    /* Cover page. */
-    .cover { text-align: center; padding-top: 12mm; }
-    .cover img.cover-img { margin-bottom: 8mm; border: 0.5pt solid #ccc; }
-    .cover .cover-name { font-size: 2.6em; font-weight: bold; color: #1a1a1a; margin-bottom: 4mm; }
-    .cover .cover-line { font-size: 1.05em; color: #555; line-height: 1.55; }
+    /* Running header and footer. */
+    .furniture { font-size: 0.7em; color: #777; }
+    .furniture-church { letter-spacing: 1pt; text-transform: uppercase; }
 
-    /* Welcome letter: a letterhead (church name + contact) over the body. */
-    .welcome { padding-top: 4mm; }
-    .welcome-head { margin-bottom: 8mm; }
-    .welcome-church { font-size: 1.9em; font-weight: bold; color: #1a1a1a; margin-bottom: 2mm; }
-    .welcome-line { font-size: 0.9em; color: #555; line-height: 1.5; }
+    /* Cover: a framed page — "CHURCH DIRECTORY" between rules, the church's
+       name, a tagline, the photo, the edition and the address. */
+    .cover { border: 0.75pt solid #c9ced6; height: <?php echo $frameHeight; ?>mm; padding: 9mm 9mm 0; text-align: center; }
+    .cover-eyebrow { width: 100%; margin: 0 0 4mm; }
+    .cover-eyebrow td { font-size: 0.72em; letter-spacing: 2pt; color: #555; text-transform: uppercase; white-space: nowrap; padding: 0 3mm; }
+    .cover-eyebrow td.rule { width: 30%; border-bottom: 0.75pt solid <?php echo $accent; ?>; padding: 0; }
+    .cover-name { font-size: 2.7em; font-weight: bold; color: #1a1a1a; line-height: 1.15; }
+    .cover-tagline { font-size: 1em; font-style: italic; color: #444; margin-top: 2mm; }
+    .cover-photo { margin-top: 7mm; }
+    .cover-nophoto { margin: 18mm auto 0; border-top: 1.5pt solid <?php echo $accent; ?>; width: 40%; }
+    .cover-edition { font-size: 1.05em; font-weight: bold; color: #1a1a1a; margin-top: 7mm; }
+    .cover-line { font-size: 0.85em; color: #444; line-height: 1.6; }
+
+    /* Welcome page. */
+    .welcome-title { width: 100%; border-bottom: 1pt solid <?php echo $accent; ?>; margin-bottom: 6mm; }
+    .welcome-title td { padding: 0 0 1.5mm; vertical-align: bottom; }
+    .welcome-heading { font-size: 1.9em; font-weight: bold; color: #1a1a1a; }
+    .welcome-church { font-size: 0.7em; letter-spacing: 1.5pt; text-transform: uppercase; color: <?php echo $accent; ?>; text-align: right; }
     .welcome-body { font-size: 1em; line-height: 1.55; color: #2b2b2b; }
     .welcome-body p { margin: 0 0 3mm; }
+    .verse { margin: 10mm 0 0; padding: 4mm 5mm; background: #f2f4f7; border-left: 2pt solid <?php echo $accent; ?>; }
+    .verse-text { font-style: italic; font-size: 1.05em; line-height: 1.5; color: #222; }
+    .verse-ref { font-size: 0.8em; color: #555; margin-top: 2mm; }
+    .gather { width: 100%; margin-top: 14mm; }
+    .gather td { vertical-align: top; width: 50%; padding-right: 6mm; }
+    .gather-head { font-size: 0.78em; letter-spacing: 1.5pt; text-transform: uppercase; color: <?php echo $accent; ?>; margin-bottom: 2mm; }
+    .gather-line { font-size: 0.92em; line-height: 1.5; }
 
-    /* Section heading (e.g. "Our Staff", "Member Roster"). */
+    /* Contents page (mPDF's own table of contents). */
+    .contents-heading { font-size: 1.9em; font-weight: bold; color: #1a1a1a; border-bottom: 1pt solid <?php echo $accent; ?>; padding-bottom: 1.5mm; margin-bottom: 6mm; }
+    div.mpdf_toc { font-family: DejaVu Sans, sans-serif; }
+    div.mpdf_toc_level_0 { line-height: 1.9; margin: 0; }
+    span.mpdf_toc_t_level_0 { font-size: 1.05em; font-weight: normal; color: #1a1a1a; }
+    span.mpdf_toc_p_level_0 { font-size: 1.05em; color: <?php echo $accent; ?>; }
+
+    /* Section heading (e.g. "Church Board", "Church Families"). */
     .section-heading {
-        font-size: 1.6em; font-weight: bold; color: #444;
-        border-bottom: 1.5pt solid #888;
+        font-size: 1.6em; font-weight: bold; color: #1a1a1a;
+        border-bottom: 1pt solid <?php echo $accent; ?>;
         margin: 0 0 4mm; padding-bottom: 1mm;
     }
 
     /* Alphabetical section divider. */
     .letter {
-        font-size: 1.5em; font-weight: bold; color: #555;
-        border-bottom: 1pt solid #999;
+        font-size: 1.4em; font-weight: bold; color: <?php echo $accent; ?>;
+        border-bottom: 0.5pt solid #c9ced6;
         margin: 4mm 0 2mm; padding-bottom: 1mm;
+        page-break-after: avoid;
     }
 
     /* Photo-detail entry — a 2-cell table so the photo and details sit side by
@@ -416,51 +476,123 @@ $renderRoster = function (array $items, bool $dividers) use (&$currentLetter, $e
     .pagebreak { page-break-after: always; }
 </style>
 
+<?php // ── Running header and footer (mPDF named blocks, used by the page rules) ─?>
+<?php if ($furnish) : ?>
+    <htmlpageheader name="cwmHeader">
+        <?php if (($this->furniture['header'] ?? '') !== '') : ?>
+            <div class="furniture" style="text-align: center; font-weight: bold;"><?php echo $this->escape($this->furniture['header']); ?></div>
+        <?php endif; ?>
+    </htmlpageheader>
+    <htmlpagefooter name="cwmFooter">
+        <table width="100%" class="furniture" style="border-top: 0.5pt solid #c9ced6;">
+            <tr>
+                <td width="40%" class="furniture-church" style="padding-top: 1.5mm;"><?php echo $this->escape((string) ($cover['name'] ?? '')); ?></td>
+                <td width="35%" align="center" style="padding-top: 1.5mm;"><?php echo $this->escape($this->furniture['footerCentre'] ?? ''); ?></td>
+                <td width="25%" align="right" style="padding-top: 1.5mm;"><?php echo $this->escape($this->furniture['footerRight'] ?? '{PAGENO}'); ?></td>
+            </tr>
+        </table>
+    </htmlpagefooter>
+<?php endif; ?>
+
 <?php // ── Cover page ────────────────────────────────────────────────?>
-<?php if (!empty($this->cover['enabled'])) : ?>
-    <div class="cover">
-        <?php if (!empty($this->cover['image'])) : ?>
-            <img class="cover-img" src="<?php echo $this->escape((string) $this->cover['image']); ?>" width="620" alt="" />
+<?php if ($hasCover) : ?>
+    <div class="cover"<?php echo $furnish ? ' style="page: front;"' : ''; ?>>
+        <table class="cover-eyebrow">
+            <tr>
+                <td class="rule">&nbsp;</td>
+                <td><?php echo $this->escape((string) ($cover['title'] ?? '')); ?></td>
+                <td class="rule">&nbsp;</td>
+            </tr>
+        </table>
+        <div class="cover-name"><?php echo $this->escape((string) ($cover['name'] ?? '')); ?></div>
+        <?php if (trim((string) ($cover['tagline'] ?? '')) !== '') : ?>
+            <div class="cover-tagline"><?php echo $this->escape(trim((string) $cover['tagline'])); ?></div>
         <?php endif; ?>
-        <div class="cover-name"><?php echo $this->escape((string) $this->cover['name']); ?></div>
-        <?php foreach (preg_split('/\r\n|\r|\n/', (string) $this->cover['address']) as $addressLine) : ?>
-            <?php if (trim($addressLine) !== '') : ?>
-                <div class="cover-line"><?php echo $this->escape(trim($addressLine)); ?></div>
-            <?php endif; ?>
-        <?php endforeach; ?>
-        <?php $coverContact = array_filter([(string) $this->cover['phone'], (string) $this->cover['email']]); ?>
-        <?php if ($coverContact !== []) : ?>
-            <div class="cover-line"><?php echo $this->escape(implode('  |  ', $coverContact)); ?></div>
-        <?php endif; ?>
-        <?php if (!empty($this->cover['website'])) : ?>
-            <div class="cover-line"><?php echo $this->escape((string) $this->cover['website']); ?></div>
-        <?php endif; ?>
-    </div>
-    <div class="pagebreak"></div>
-<?php endif; ?>
-
-<?php // ── Welcome letter (trusted admin rich text on its own page) ────────?>
-<?php if (trim((string) $this->welcome) !== '') : ?>
-    <div class="welcome">
-        <?php if (!empty($this->cover['name'])) : ?>
-            <div class="welcome-head">
-                <div class="welcome-church"><?php echo $this->escape((string) $this->cover['name']); ?></div>
-                <?php foreach (preg_split('/\r\n|\r|\n/', (string) ($this->cover['address'] ?? '')) as $headLine) : ?>
-                    <?php if (trim($headLine) !== '') : ?>
-                        <div class="welcome-line"><?php echo $this->escape(trim($headLine)); ?></div>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-                <?php $welcomeContact = array_filter([(string) ($this->cover['phone'] ?? ''), (string) ($this->cover['email'] ?? ''), (string) ($this->cover['website'] ?? '')]); ?>
-                <?php if ($welcomeContact !== []) : ?>
-                    <div class="welcome-line"><?php echo $this->escape(implode('  |  ', $welcomeContact)); ?></div>
-                <?php endif; ?>
+        <?php if (!empty($cover['image'])) : ?>
+            <div class="cover-photo">
+                <img src="<?php echo $this->escape((string) $cover['image']); ?>" style="width: 100%;" alt="" />
             </div>
+        <?php else : ?>
+            <div class="cover-nophoto"></div>
         <?php endif; ?>
-        <div class="welcome-body"><?php echo $this->welcome; ?></div>
+        <?php if (trim((string) ($cover['edition'] ?? '')) !== '') : ?>
+            <div class="cover-edition"><?php echo $this->escape(trim((string) $cover['edition'])); ?></div>
+        <?php endif; ?>
+        <?php $addressLines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($cover['address'] ?? '')) ?: []))); ?>
+        <?php if ($addressLines !== []) : ?>
+            <div class="cover-line"><?php echo $this->escape(implode(' · ', $addressLines)); ?></div>
+        <?php endif; ?>
+        <?php $coverContact = array_values(array_filter([trim((string) ($cover['phone'] ?? '')), trim((string) ($cover['website'] ?? ''))])); ?>
+        <?php if ($coverContact !== []) : ?>
+            <div class="cover-line"><?php echo $this->escape(implode(' · ', $coverContact)); ?></div>
+        <?php endif; ?>
     </div>
-    <div class="pagebreak"></div>
 <?php endif; ?>
 
+<?php // ── Welcome page: the letter, a verse, service times and where to find us ─?>
+<?php if ($hasInside) : ?>
+    <?php if ($hasCover) : ?>
+        <?php echo $furnish ? '<pagebreak page-selector="front" />' : '<div class="pagebreak"></div>'; ?>
+    <?php endif; ?>
+    <table class="welcome-title">
+        <tr>
+            <td class="welcome-heading"><?php echo Text::_('COM_CWMCONNECT_PDF_WELCOME_HEADING'); ?></td>
+            <td class="welcome-church"><?php echo $this->escape((string) ($cover['name'] ?? '')); ?></td>
+        </tr>
+    </table>
+    <?php if (trim((string) $this->welcome) !== '') : ?>
+        <div class="welcome-body"><?php echo $this->welcome; ?></div>
+    <?php endif; ?>
+    <?php if ($verse !== '') : ?>
+        <div class="verse">
+            <div class="verse-text"><?php echo nl2br($this->escape($verse)); ?></div>
+            <?php if (trim((string) ($cover['verseRef'] ?? '')) !== '') : ?>
+                <div class="verse-ref"><?php echo $this->escape(trim((string) $cover['verseRef'])); ?></div>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <?php
+    $findUs = array_values(array_filter(array_merge(
+        array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($cover['address'] ?? '')) ?: []),
+        [trim((string) ($cover['phone'] ?? '')), trim((string) ($cover['email'] ?? '')), trim((string) ($cover['website'] ?? ''))],
+    )));
+    ?>
+    <?php if ($services !== [] || $findUs !== []) : ?>
+        <table class="gather">
+            <tr>
+                <?php if ($services !== []) : ?>
+                    <td>
+                        <div class="gather-head"><?php echo Text::_('COM_CWMCONNECT_PDF_WHEN_WE_GATHER'); ?></div>
+                        <?php foreach ($services as $serviceLine) : ?>
+                            <div class="gather-line"><?php echo $this->escape($serviceLine); ?></div>
+                        <?php endforeach; ?>
+                    </td>
+                <?php endif; ?>
+                <?php if ($findUs !== []) : ?>
+                    <td>
+                        <div class="gather-head"><?php echo Text::_('COM_CWMCONNECT_PDF_WHERE_TO_FIND_US'); ?></div>
+                        <?php foreach ($findUs as $findLine) : ?>
+                            <div class="gather-line"><?php echo $this->escape($findLine); ?></div>
+                        <?php endforeach; ?>
+                    </td>
+                <?php endif; ?>
+            </tr>
+        </table>
+    <?php endif; ?>
+<?php endif; ?>
+
+<?php // ── Contents, then the directory pages with their header and footer ────?>
+<?php if ($this->showContents && $furnish) : ?>
+    <tocpagebreak links="off" toc-page-selector="contents" page-selector="main"
+        toc-preHTML="<?php echo $this->escape('<div class="contents-heading">' . $this->escape(Text::_('COM_CWMCONNECT_PDF_CONTENTS_HEADING')) . '</div>'); ?>" />
+<?php elseif ($furnish && $hasFront) : ?>
+    <pagebreak page-selector="main" />
+<?php elseif ($furnish) : ?>
+    <sethtmlpageheader name="cwmHeader" value="on" show-this-page="1" />
+    <sethtmlpagefooter name="cwmFooter" value="on" show-this-page="1" />
+<?php elseif ($hasFront) : ?>
+    <div class="pagebreak"></div>
+<?php endif; ?>
 <?php // ── Front-matter sections: Church Board, Officers, Staff ───────────?>
 <?php
 $frontSections = [
@@ -478,7 +610,7 @@ foreach ($frontSections as $section) {
 
     $renderedSection = true;
 
-    echo '<h2 class="section-heading">' . $this->escape($section['heading']) . '</h2>';
+    $sectionHeading($section['heading']);
 
     foreach ($section['members'] as $sectionMember) {
         $renderEntry($sectionMember, $this->memberRole($sectionMember));
@@ -492,7 +624,7 @@ if ($renderedSection) {
 
 <?php // ── Member listing ───────────────────────────────────────────────?>
 <?php if ($this->showTitleBlock) : ?>
-    <h1><?php echo Text::_('COM_CWMCONNECT_PDF_TITLE'); ?></h1>
+    <?php $sectionHeading(Text::_('COM_CWMCONNECT_PDF_TITLE')); ?>
     <div class="meta">
         <?php echo Text::sprintf('COM_CWMCONNECT_PDF_GENERATED', date('F j, Y'), \count($this->items)); ?>
     </div>
@@ -513,7 +645,7 @@ if ($this->pdfLayout === 'photo_grid') {
     $familyGrid($households);
 
     echo '<div class="pagebreak"></div>';
-    echo '<h2 class="section-heading">' . Text::_('COM_CWMCONNECT_PDF_FAMILIES_HEADING') . '</h2>';
+    $sectionHeading(Text::_('COM_CWMCONNECT_PDF_FAMILIES_HEADING'));
 
     if ($this->showSectionHeaders) {
         $groupedFamilies = [];
@@ -557,6 +689,6 @@ if ($this->pdfLayout === 'photo_grid') {
 // Photos-front / roster-back: append a text roster after the photo pages.
 if ($this->appendRoster && $this->pdfLayout !== 'roster') {
     echo '<div class="pagebreak"></div>';
-    echo '<h2 class="section-heading">' . Text::_('COM_CWMCONNECT_PDF_ROSTER_HEADING') . '</h2>';
+    $sectionHeading(Text::_('COM_CWMCONNECT_PDF_ROSTER_HEADING'));
     $renderRoster($this->items, $this->showSectionHeaders);
 }

@@ -19,13 +19,15 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseCampusRepository;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Model\MembersModel;
-use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfFonts;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoThumbnailer;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfDocument;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfNoHttpClient;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
 use Joomla\CMS\Application\CMSApplicationInterface;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Helper\MediaHelper;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
@@ -129,13 +131,28 @@ class PdfView extends BaseHtmlView
             },
         ];
 
-        if ((bool) $params->get('pdf_cover', 1)) {
-            $presenter->cover = $this->resolveCover($params, $app);
-        }
+        $tempDir = (string) $app->get('tmp_path', sys_get_temp_dir());
+
+        // The church's details name the footer, the welcome page and the back of
+        // the book, so they are resolved whether or not the cover is printed.
+        $presenter->cover            = $this->resolveCover($params, $app, $tempDir);
+        $presenter->cover['enabled'] = (bool) $params->get('pdf_cover', 1);
+        $presenter->accent           = DirectoryPdfDocument::accent($params);
+        $presenter->pageSize         = DirectoryPdfDocument::pageSize($params);
+        $presenter->showContents     = (bool) $params->get('pdf_contents', 1);
+        $presenter->serviceTimes     = trim((string) $params->get('pdf_service_times', ''));
 
         if ((bool) $params->get('pdf_welcome', 0)) {
             $presenter->welcome = $this->sanitiseWelcome((string) $params->get('pdf_welcome_text', ''));
         }
+
+        // Every directory page says who the copy is for, and the staff copy says
+        // so at the top as well, as a printed directory does.
+        $presenter->furniture = [
+            'header'       => $viewer->seesAll ? Text::_('COM_CWMCONNECT_PDF_STAFF_COPY') : '',
+            'footerCentre' => Text::_($viewer->seesAll ? 'COM_CWMCONNECT_PDF_STAFF_ONLY' : 'COM_CWMCONNECT_PDF_MEMBERS_ONLY'),
+            'footerRight'  => Text::sprintf('COM_CWMCONNECT_PDF_PAGE', '{PAGENO}'),
+        ];
 
         // Front-matter sections, most-senior first; each member appears in only
         // one (Board → Officers → Staff) so nobody is listed two or three times.
@@ -195,44 +212,17 @@ class PdfView extends BaseHtmlView
 
         require_once $autoload;
 
-        // Booklet = US half-letter (5.5 × 8.5 in) in mm; otherwise US Letter.
-        $config = [
-            'mode'          => 'utf-8',
-            'format'        => $params->get('pdf_page_size', 'letter') === 'booklet' ? [139.7, 215.9] : 'Letter',
-            'margin_left'   => 15,
-            'margin_right'  => 15,
-            'margin_top'    => 16,
-            'margin_bottom' => 16,
-            'tempDir'       => $app->get('tmp_path', sys_get_temp_dir()),
-            // Local files only: no http(s) fetch for an image or stylesheet named in the
-            // rendered HTML, such as an <img src="http..."> in the welcome text.
-            'whitelistStreamWrappers' => ['file'],
-        ];
-
-        // Black & white: restrict the output colour space to grayscale (1).
-        if ($params->get('pdf_color', 'color') === 'bw') {
-            $config['restrictColorSpace'] = 1;
-        }
+        $config = DirectoryPdfDocument::config($params, $tempDir);
 
         try {
             // A client that refuses every request is a third layer: nothing is fetched over the network.
             $mpdf = new \Mpdf\Mpdf(
-                DirectoryPdfFonts::config($config),
+                $config,
                 new \Mpdf\Container\SimpleContainer(['httpClient' => new DirectoryPdfNoHttpClient()]),
             );
 
             $mpdf->SetTitle(Text::_('COM_CWMCONNECT_PDF_TITLE'));
             $mpdf->SetAuthor(Text::_('COM_CWMCONNECT'));
-
-            if ($viewer->seesAll) {
-                $mpdf->SetHeader('|' . Text::_('COM_CWMCONNECT_PDF_STAFF_COPY') . '|');
-            }
-
-            // Every page says who it is for, as a printed directory does.
-            $mpdf->SetFooter(
-                '|' . Text::_($viewer->seesAll ? 'COM_CWMCONNECT_PDF_STAFF_ONLY' : 'COM_CWMCONNECT_PDF_MEMBERS_ONLY')
-                . '|' . Text::sprintf('COM_CWMCONNECT_PDF_PAGE', '{PAGENO}'),
-            );
 
             $mpdf->WriteHTML($html);
         } catch (\Mpdf\MpdfException $e) {
@@ -483,12 +473,13 @@ class PdfView extends BaseHtmlView
      *
      * @param   Registry                  $params
      * @param   CMSApplicationInterface   $app
+     * @param   string                    $tempDir  mPDF's working folder, for the cropped cover photo.
      *
      * @return  array<string, mixed>
      *
      * @since   2.0.0
      */
-    private function resolveCover(Registry $params, CMSApplicationInterface $app): array
+    private function resolveCover(Registry $params, CMSApplicationInterface $app, string $tempDir): array
     {
         $usePc  = (bool) $params->get('pc_enabled', 0) && (bool) $params->get('pdf_cover_use_pc', 1);
         $campus = $usePc ? $this->getCoverCampus() : null;
@@ -501,7 +492,13 @@ class PdfView extends BaseHtmlView
 
         return [
             'enabled' => true,
-            'image'   => $this->resolvePdfImage((string) $params->get('pdf_cover_image', '')),
+            'image'   => $this->coverPhoto($this->resolvePdfImage((string) $params->get('pdf_cover_image', '')), $tempDir),
+            'title'   => trim((string) $params->get('pdf_title', '')) ?: Text::_('COM_CWMCONNECT_PDF_COVER_TITLE_DEFAULT'),
+            'tagline' => trim((string) $params->get('pdf_tagline', '')),
+            'edition' => trim((string) $params->get('pdf_edition', ''))
+                ?: Text::sprintf('COM_CWMCONNECT_PDF_EDITION_DEFAULT', HTMLHelper::date('now', 'F Y')),
+            'verse'    => trim((string) $params->get('pdf_verse', '')),
+            'verseRef' => trim((string) $params->get('pdf_verse_ref', '')),
             'name'    => $pick(trim((string) $params->get('pdf_church_name', '')), $campus->name ?? null)
                 ?: (string) $app->get('sitename'),
             'address' => $manualAddress !== '' ? $manualAddress : $this->campusAddress($campus),
@@ -509,6 +506,34 @@ class PdfView extends BaseHtmlView
             'email'   => $pick(trim((string) $params->get('pdf_church_email', '')), $campus->pc_email ?? null),
             'website' => $pick(trim((string) $params->get('pdf_church_website', '')), $campus->pc_website ?? null),
         ];
+    }
+
+    /**
+     * Crop the cover photo to the shape the cover frame shows, in mPDF's working
+     * folder, so a tall or very wide picture fills the frame evenly.
+     *
+     * The original is used when the crop can't be made.
+     *
+     * @param   string|null  $source   Absolute path of the chosen image, or null.
+     * @param   string       $tempDir  mPDF's working folder.
+     *
+     * @return  string|null
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function coverPhoto(?string $source, string $tempDir): ?string
+    {
+        if ($source === null) {
+            return null;
+        }
+
+        $crop = rtrim($tempDir, '/\\') . '/cwmconnect-cover-' . sha1($source . '|' . (string) @filemtime($source)) . '.jpg';
+
+        if (is_file($crop) || new PhotoThumbnailer(1500, 1300, 85)->generate($source, $crop)) {
+            return $crop;
+        }
+
+        return $source;
     }
 
     /**

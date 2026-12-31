@@ -449,7 +449,8 @@ try:
     name, text = pdf_of(who['vz-cal'])
     check("Cal's PDF is an ordinary copy, without anyone's hidden details", 'staff' not in name and 'STAFF COPY' not in text
           and not any(x in text for x in (ANN_EMAIL, ANN_PHONE, ANN_STREET)), name)
-    check('... and its pages say it is for member use only, and number themselves', 'For member use only' in text and 'Page 1' in text)
+    # The cover carries no footer, so numbering shows from the first page after it.
+    check('... and its pages say it is for member use only, and number themselves', 'For member use only' in text and re.search(r'Page \d', text) is not None)
     check('... nor the adult who hid herself, nor the Viziers\' children', not any(x in text for x in ('Kitzia', 'Deirdra Hidden', 'Louvain')),
           str([x for x in ('Kitzia', 'Deirdra Hidden', 'Louvain') if x in text]))
     name, text = pdf_of(who['vz-bob'])
