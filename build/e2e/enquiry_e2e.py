@@ -9,7 +9,7 @@ sending step directly, with what a submitted form passes it.
 Then, through the site's pages with a signed-in member: the address typed in
 the form is ignored (a copy goes to the member's own account address and
 nothing goes to a stranger's), the banned-email list blocks an address at a
-banned domain, one session's enquiries are limited to five an hour, and a
+banned domain, an account's enquiries are limited to five an hour (signing in again does not reset it), and a
 vCard for a member whose address holds a line break gains no property.
 Usage: enquiry_e2e.py <site-id>
 """
@@ -159,7 +159,8 @@ def enquire(c, mid, email, copy=True, subject='Hello'):
 def cleanup():
     names = f"({q(SENDER)})"
     aliases = '(' + ', '.join(q(a) for a in ALIASES) + ')'
-    sql(f"DELETE m FROM {t('user_usergroup_map')} m JOIN {t('users')} u ON u.id = m.user_id WHERE u.username IN {names}; "
+    sql(f"DELETE l FROM {t('cwmconnect_enquiry_log')} l JOIN {t('users')} u ON u.id = l.user_id WHERE u.username IN {names}; "
+        f"DELETE m FROM {t('user_usergroup_map')} m JOIN {t('users')} u ON u.id = m.user_id WHERE u.username IN {names}; "
         f"DELETE v FROM {t('cwmconnect_verified_emails')} v JOIN {t('users')} u ON u.id = v.user_id WHERE u.username IN {names}; "
         f"DELETE FROM {t('users')} WHERE username IN {names}; "
         f"DELETE FROM {t('cwmconnect_details')} WHERE alias IN {aliases}")
@@ -202,6 +203,11 @@ try:
         if 'hour' in last:
             break
     check('the sixth enquiry in an hour is refused', n == 6 and 'hour' in last, f'stopped at {n}: {last}')
+    again = site_login(SENDER, PW)
+    said = enquire(again, target, SENDER_MAIL, copy=False, subject='New session')
+    check('signing in again does not reset the limit', 'hour' in said, said)
+    sent = int(sql(f"SELECT COUNT(*) FROM {t('cwmconnect_enquiry_log')} l JOIN {t('users')} u ON u.id = l.user_id WHERE u.username = {q(SENDER)}")[0][0])
+    check('the account has five enquiries counted', sent == 5, str(sent))
 
     print('== the vCard')
     path = f'/index.php?option=com_cwmconnect&view=profile&format=vcf&id={vcard}'
