@@ -44,8 +44,8 @@ $wa->useScript('form.validate');
 	<?php endif; ?>
 
 	<div class="row g-4">
-		<?php // ── Left column: profile form ──?>
-		<div class="col-lg-8">
+		<?php // ── Profile form ──?>
+		<div class="col-12">
 			<?php if ($this->form !== null) : ?>
 				<form action="<?php echo $saveAction; ?>" method="post" class="form-validate">
 
@@ -158,8 +158,8 @@ $wa->useScript('form.validate');
 			<?php endif; ?>
 		</div>
 
-		<?php // ── Right column: settings sidebar ──?>
-		<div class="col-lg-4">
+		<?php // ── Live map feeds: full width below the form; a side column was too narrow for the table and form ──?>
+		<div class="col-12">
 			<?php // My live map feeds?>
 			<?php if ($this->canUseMap) : ?>
 			<div class="card mb-3">
@@ -247,7 +247,7 @@ $wa->useScript('form.validate');
 						<hr>
 						<h4 class="h6"><?php echo Text::_('COM_CWMCONNECT_MYPROFILE_FEED_CREATE_HEADING'); ?></h4>
 						<form action="<?php echo Route::_('index.php?option=com_cwmconnect&task=myprofile.createKmlFeed'); ?>" method="post" class="row g-2 align-items-end">
-							<div class="col-sm-6">
+							<div class="col-sm">
 								<label class="form-label small" for="cwm-feed-label"><?php echo Text::_('COM_CWMCONNECT_MYPROFILE_FEED_NAME_LABEL'); ?></label>
 								<input type="text" name="feed_label" id="cwm-feed-label" class="form-control form-control-sm" maxlength="120"
 								       placeholder="<?php echo $this->escape(Text::_('COM_CWMCONNECT_MYPROFILE_FEED_NAME_PLACEHOLDER')); ?>">
@@ -256,8 +256,8 @@ $wa->useScript('form.validate');
 								<label class="form-label small" for="cwm-feed-expires"><?php echo Text::_('COM_CWMCONNECT_MYPROFILE_FEED_EXPIRES_LABEL'); ?></label>
 								<input type="date" name="feed_expires" id="cwm-feed-expires" class="form-control form-control-sm">
 							</div>
-							<div class="col-sm-2">
-								<button type="submit" class="btn btn-primary btn-sm w-100"><?php echo Text::_('COM_CWMCONNECT_MYPROFILE_FEED_CREATE_BTN'); ?></button>
+							<div class="col-12 col-sm-auto">
+								<button type="submit" class="btn btn-primary btn-sm w-100 text-nowrap"><?php echo Text::_('COM_CWMCONNECT_MYPROFILE_FEED_CREATE_BTN'); ?></button>
 							</div>
 							<?php echo HTMLHelper::_('form.token'); ?>
 						</form>
