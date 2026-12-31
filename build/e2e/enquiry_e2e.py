@@ -13,6 +13,7 @@ banned domain, an account's enquiries are limited to five an hour (signing in ag
 vCard for a member whose address holds a line break gains no property.
 Usage: enquiry_e2e.py <site-id>
 """
+import concurrent.futures
 import json
 import os
 import subprocess
@@ -208,6 +209,12 @@ try:
     check('signing in again does not reset the limit', 'hour' in said, said)
     sent = int(sql(f"SELECT COUNT(*) FROM {t('cwmconnect_enquiry_log')} l JOIN {t('users')} u ON u.id = l.user_id WHERE u.username = {q(SENDER)}")[0][0])
     check('the account has five enquiries counted', sent == 5, str(sent))
+    sql(f"DELETE l FROM {t('cwmconnect_enquiry_log')} l JOIN {t('users')} u ON u.id = l.user_id WHERE u.username = {q(SENDER)}")
+    sessions = [site_login(SENDER, PW) for _ in range(4)]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda i: enquire(sessions[i % 4], target, SENDER_MAIL, copy=False, subject=f'Burst {i}'), range(8)))
+    sent = int(sql(f"SELECT COUNT(*) FROM {t('cwmconnect_enquiry_log')} l JOIN {t('users')} u ON u.id = l.user_id WHERE u.username = {q(SENDER)}")[0][0])
+    check('eight enquiries sent at once count no more than five', 1 <= sent <= 5, str(sent))
 
     print('== the vCard')
     path = f'/index.php?option=com_cwmconnect&view=profile&format=vcf&id={vcard}'

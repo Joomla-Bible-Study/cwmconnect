@@ -71,10 +71,8 @@ final readonly class EnquiryLimit
             return true;
         }
 
-        if ($this->sentInWindow($userId) >= self::LIMIT) {
-            return false;
-        }
-
+        // Record first, then count: two enquiries sent at once both see each
+        // other's row, so they can only be refused, never slip past the limit.
         $now   = self::at(0);
         $query = $this->db->createQuery()
             ->insert($this->db->quoteName('#__cwmconnect_enquiry_log'))
@@ -83,6 +81,17 @@ final readonly class EnquiryLimit
             ->bind(':user', $userId, ParameterType::INTEGER)
             ->bind(':at', $now);
         $this->db->setQuery($query)->execute();
+        $rowId = (int) $this->db->insertid();
+
+        if ($this->sentInWindow($userId) > self::LIMIT) {
+            $undo = $this->db->createQuery()
+                ->delete($this->db->quoteName('#__cwmconnect_enquiry_log'))
+                ->where($this->db->quoteName('id') . ' = :id')
+                ->bind(':id', $rowId, ParameterType::INTEGER);
+            $this->db->setQuery($undo)->execute();
+
+            return false;
+        }
 
         $old   = self::at(self::KEEP_SECONDS);
         $prune = $this->db->createQuery()
