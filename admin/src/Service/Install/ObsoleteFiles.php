@@ -43,6 +43,9 @@ final readonly class ObsoleteFiles
         // Leaflet.markercluster 2.0 dropped its animation stylesheet; the
         // animations moved into the script.
         '/media/com_cwmconnect/vendor/leaflet.markercluster/MarkerCluster.css',
+        // Layouts no template ever rendered.
+        '/components/com_cwmconnect/layouts/cwmconnect/pageheader.php',
+        '/components/com_cwmconnect/layouts/cwmconnect/sectioncard.php',
     ];
 
     /**
