@@ -2,7 +2,7 @@
 <extension type="library" method="upgrade">
     <name>lib_mpdf</name>
     <libraryname>mpdf</libraryname>
-    <version>2.2.2</version>
+    <version>2.2.3</version>
     <creationDate>2026-12-31</creationDate>
     <author>CWM Team</author>
     <authorEmail>info@christianwebministries.org</authorEmail>
