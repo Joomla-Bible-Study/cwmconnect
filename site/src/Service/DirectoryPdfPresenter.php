@@ -153,6 +153,58 @@ final class DirectoryPdfPresenter
     public bool $showTitleBlock = true;
 
     /**
+     * Running header and footer, drawn on every page after the cover and the
+     * front pages. Keys: `header`, `footerCentre`, `footerRight` (text; the
+     * footer's right side may hold `{PAGENO}`). Empty leaves the caller's own
+     * mPDF header and footer in charge, as the administrator's print does.
+     *
+     * @var    array<string, string>
+     * @since  __DEPLOY_VERSION__
+     */
+    public array $furniture = [];
+
+    /**
+     * Whether to add a contents page after the cover and inside cover.
+     *
+     * @var    bool
+     * @since  __DEPLOY_VERSION__
+     */
+    public bool $showContents = false;
+
+    /**
+     * Service times for the inside cover, one per line. Plain text.
+     *
+     * @var    string
+     * @since  __DEPLOY_VERSION__
+     */
+    public string $serviceTimes = '';
+
+    /**
+     * Accent colour (`#rrggbb`) for the cover band, headings and dividers.
+     *
+     * @var    string
+     * @since  __DEPLOY_VERSION__
+     */
+    public string $accent = '#1f4e79';
+
+    /**
+     * Page margins in millimetres, as {@see DirectoryPdfDocument::MARGINS}.
+     * The template repeats them in its page rules.
+     *
+     * @var    array<string, int>
+     * @since  __DEPLOY_VERSION__
+     */
+    public array $margins = DirectoryPdfDocument::MARGINS;
+
+    /**
+     * Page size in millimetres (width, height), for the full-bleed cover.
+     *
+     * @var    array{0: float, 1: float}
+     * @since  __DEPLOY_VERSION__
+     */
+    public array $pageSize = DirectoryPdfDocument::PAGE_SIZES['letter'];
+
+    /**
      * Escape a value for HTML output.
      *
      * @param   mixed  $value

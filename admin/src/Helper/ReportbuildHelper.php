@@ -19,7 +19,7 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoThumbnailer;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Helper\PhotoAccess;
-use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfFonts;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfDocument;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Date\Date;
@@ -616,26 +616,13 @@ class ReportbuildHelper
             },
         ];
 
-        $config = [
-            'mode'          => 'utf-8',
-            'format'        => $params->get('pdf_page_size', 'letter') === 'booklet' ? [139.7, 215.9] : 'Letter',
-            'margin_left'   => 12,
-            'margin_right'  => 12,
-            'margin_top'    => 16,
-            'margin_bottom' => 14,
-            'margin_header' => 6,
-            'margin_footer' => 6,
-            'tempDir'       => $app->get('tmp_path', sys_get_temp_dir()),
-            // Local files only: no http(s) fetch for an image or stylesheet named in the rendered HTML.
-            'whitelistStreamWrappers' => ['file'],
-        ];
+        $presenter->accent   = DirectoryPdfDocument::accent($params);
+        $presenter->pageSize = DirectoryPdfDocument::pageSize($params);
 
-        if ($params->get('pdf_color', 'color') === 'bw') {
-            $config['restrictColorSpace'] = 1;
-        }
+        $config = DirectoryPdfDocument::config($params, (string) $app->get('tmp_path', sys_get_temp_dir()));
 
         try {
-            $mpdf = new \Mpdf\Mpdf(DirectoryPdfFonts::config($config));
+            $mpdf = new \Mpdf\Mpdf($config);
 
             $title = Text::_('COM_CWMCONNECT_PDF_TITLE');
             $mpdf->SetTitle($title);

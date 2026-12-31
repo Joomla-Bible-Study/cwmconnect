@@ -201,6 +201,114 @@ final class DirectoryPdfPresenterTest extends TestCase
     }
 
     #[Test]
+    public function coverCarriesTitleTaglineEditionAndAddress(): void
+    {
+        $this->presenter->items     = [self::member(['surname' => 'Test', 'fname' => 'Ada'])];
+        $this->presenter->pdfLayout = 'roster';
+        $this->presenter->cover     = [
+            'enabled' => true, 'image' => null, 'name' => 'Grace Church', 'title' => 'Church Directory',
+            'tagline' => 'Our church family', 'edition' => '2027 Edition',
+            'address' => "1 Main St\nTown, ST 00000", 'phone' => '555-0100', 'email' => '', 'website' => 'grace.example',
+        ];
+
+        $html = $this->presenter->renderHtml();
+
+        self::assertStringContainsString('class="cover"', $html);
+        self::assertStringContainsString('Church Directory', $html);
+        self::assertStringContainsString('Our church family', $html);
+        self::assertStringContainsString('2027 Edition', $html);
+        self::assertStringContainsString('1 Main St · Town, ST 00000', $html, 'address on one line');
+        self::assertStringContainsString('555-0100 · grace.example', $html);
+    }
+
+    #[Test]
+    public function welcomePageShowsVerseServiceTimesAndWhereToFindUs(): void
+    {
+        $this->presenter->items        = [self::member(['surname' => 'Test', 'fname' => 'Ada'])];
+        $this->presenter->pdfLayout    = 'roster';
+        $this->presenter->cover        = [
+            'enabled' => false, 'image' => null, 'name' => 'Grace Church', 'address' => '1 Main St',
+            'phone' => '', 'email' => 'office@grace.example', 'website' => '', 'verse' => 'Behold, how good', 'verseRef' => 'Psalm 133:1',
+        ];
+        $this->presenter->serviceTimes = "Sabbath School — 9:30 a.m.\n\nWorship — 11:00 a.m.";
+
+        $html = $this->presenter->renderHtml();
+
+        self::assertStringNotContainsString('class="cover"', $html, 'cover off: no cover page');
+        self::assertStringContainsString('COM_CWMCONNECT_PDF_WELCOME_HEADING', $html);
+        self::assertStringContainsString('Behold, how good', $html);
+        self::assertStringContainsString('Psalm 133:1', $html);
+        self::assertStringContainsString('COM_CWMCONNECT_PDF_WHEN_WE_GATHER', $html);
+        self::assertSame(2, substr_count($html, 'class="gather-line">Sabbath School') + substr_count($html, 'class="gather-line">Worship'), 'one line per service, blank lines dropped');
+        self::assertStringContainsString('office@grace.example', $html);
+    }
+
+    #[Test]
+    public function contentsPageAndRunningFurnitureStartAfterTheFrontPages(): void
+    {
+        $this->presenter->items        = [self::member(['surname' => 'Test', 'fname' => 'Ada'])];
+        $this->presenter->pdfLayout    = 'roster';
+        $this->presenter->cover        = ['enabled' => true, 'image' => null, 'name' => 'Grace Church', 'title' => 'Church Directory', 'address' => '', 'phone' => '', 'email' => '', 'website' => ''];
+        $this->presenter->board        = [self::member(['surname' => 'Smith', 'fname' => 'John', 'is_board' => 1])];
+        $this->presenter->showContents = true;
+        $this->presenter->furniture    = ['header' => 'STAFF COPY', 'footerCentre' => 'For members only'];
+
+        $html = $this->presenter->renderHtml();
+
+        self::assertStringContainsString('<htmlpageheader name="cwmHeader">', $html);
+        self::assertStringContainsString('STAFF COPY', $html);
+        self::assertStringContainsString('{PAGENO}', $html);
+        self::assertStringContainsString('page: front;', $html, 'the cover is a front page, without header or footer');
+        self::assertStringContainsString('<tocpagebreak', $html);
+        self::assertStringContainsString('<tocentry content="COM_CWMCONNECT_PDF_BOARD_HEADING" />', $html);
+        self::assertLessThan(strpos($html, '<tocentry'), strpos($html, '<tocpagebreak'), 'contents come before the sections they list');
+    }
+
+    #[Test]
+    public function withoutFurnitureTheCallersHeaderAndFooterStay(): void
+    {
+        $this->presenter->items        = [self::member(['surname' => 'Test', 'fname' => 'Ada'])];
+        $this->presenter->pdfLayout    = 'roster';
+        $this->presenter->showContents = true;
+
+        $html = $this->presenter->renderHtml();
+
+        self::assertStringNotContainsString('htmlpageheader', $html);
+        self::assertStringNotContainsString('<tocpagebreak', $html, 'no contents page without the page rules that place it');
+        self::assertStringNotContainsString('@page main', $html);
+    }
+
+    #[Test]
+    public function frontPagesRenderThroughMpdfWithoutFurnitureOnTheCover(): void
+    {
+        if (!is_file(JPATH_LIBRARIES . '/mpdf/vendor/autoload.php')) {
+            self::markTestSkipped('mpdf library not present.');
+        }
+
+        require_once JPATH_LIBRARIES . '/mpdf/vendor/autoload.php';
+        @mkdir(JPATH_ROOT . '/media/com_cwmconnect/photos/thumb', 0o755, true);
+
+        $this->presenter->items        = [self::member(['surname' => 'Abbott', 'name' => 'Marie'])];
+        $this->presenter->pdfLayout    = 'roster';
+        $this->presenter->cover        = [
+            'enabled' => true, 'image' => null, 'name' => 'Grace Church', 'title' => 'Church Directory', 'edition' => '2027 Edition',
+            'address' => '1 Main St', 'phone' => '', 'email' => '', 'website' => '', 'verse' => 'Behold', 'verseRef' => 'Psalm 133:1',
+        ];
+        $this->presenter->board        = [self::member(['surname' => 'Smith', 'fname' => 'John', 'is_board' => 1])];
+        $this->presenter->showContents = true;
+        $this->presenter->furniture    = ['header' => '', 'footerCentre' => 'For members only'];
+
+        $mpdf = new \Mpdf\Mpdf(DirectoryPdfFonts::config(['mode' => 'utf-8', 'format' => 'Letter', 'tempDir' => sys_get_temp_dir(),
+            'margin_top' => 18, 'margin_bottom' => 18, 'margin_header' => 7, 'margin_footer' => 7]));
+        $mpdf->WriteHTML($this->presenter->renderHtml());
+        $pdf = $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
+
+        self::assertStringStartsWith('%PDF-', $pdf);
+        // Cover, welcome, contents, board, listing: at least five pages.
+        self::assertGreaterThanOrEqual(5, $mpdf->page);
+    }
+
+    #[Test]
     public function householdDisplayNameListsEveryMemberIncludingChildren(): void
     {
         $family = ['surname' => 'Cordis', 'members' => [
@@ -260,7 +368,7 @@ final class DirectoryPdfPresenterTest extends TestCase
 
         $html = $this->presenter->renderHtml();
         self::assertStringContainsString('Test Church', $html);
-        self::assertStringContainsString('Our Staff', $html);
+        self::assertStringContainsString('COM_CWMCONNECT_PDF_STAFF_HEADING', $html);
 
         if ($layout === 'photo_detail') {
             self::assertStringContainsString('entry-grid', $html, 'photo_detail must use the two-column grid');
