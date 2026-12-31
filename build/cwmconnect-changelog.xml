@@ -22,6 +22,19 @@
 <changelogs>
 
     <!-- ============================================================ -->
+    <!-- 2.2.3                                                        -->
+    <!-- ============================================================ -->
+    <changelog>
+        <element>pkg_cwmconnect</element>
+        <type>package</type>
+        <version>2.2.3</version>
+        <date>2026-12-31</date>
+        <fix>
+            <item>On IIS servers the member photo folder is now blocked with Request Filtering, so direct requests get "not found". Its web.config used a setting IIS doesn't recognise there. Apache and nginx sites are unchanged.</item>
+        </fix>
+    </changelog>
+
+    <!-- ============================================================ -->
     <!-- 2.2.2                                                        -->
     <!-- ============================================================ -->
     <changelog>
