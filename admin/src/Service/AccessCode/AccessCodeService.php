@@ -68,7 +68,7 @@ final readonly class AccessCodeService
      * shorter code can be guessed by any registered user within the attempt
      * limit, so Options refuses to save one and a stored one is not accepted.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const MIN_LENGTH = 8;
 
@@ -121,7 +121,7 @@ final readonly class AccessCodeService
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function isStrongEnough(string $code): bool
     {

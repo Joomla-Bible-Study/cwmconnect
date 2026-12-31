@@ -41,7 +41,7 @@ class ProfileController extends BaseController
      * account limit, because the count lives in the session and a new login
      * starts it again.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     private const int RATE_LIMIT = 5;
 
@@ -156,7 +156,7 @@ class ProfileController extends BaseController
      *
      * @return  boolean  False when the limit is reached.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private function withinRateLimit(int $userId): bool
     {

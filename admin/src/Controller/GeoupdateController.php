@@ -93,7 +93,7 @@ class GeoupdateController extends BaseController
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private function assertCanEdit(): void
     {

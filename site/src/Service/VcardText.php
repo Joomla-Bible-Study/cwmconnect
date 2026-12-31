@@ -18,7 +18,7 @@ namespace CWM\Component\Cwmconnect\Site\Service;
 /**
  * vCard text values.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.1
  */
 final class VcardText
 {
@@ -31,7 +31,7 @@ final class VcardText
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function escape(string $value): string
     {

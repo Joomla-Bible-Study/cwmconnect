@@ -356,7 +356,7 @@ class RenderHelper
      *
      * @return  list<int>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function viewLevels(?User $user): array
     {
@@ -373,7 +373,7 @@ class RenderHelper
      *
      * @return  list<int>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function viewLevelsForId(int $userId): array
     {
@@ -401,7 +401,7 @@ class RenderHelper
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function restrictToLevels(QueryInterface $query, array $levels, bool $allowUnset = false): void
     {

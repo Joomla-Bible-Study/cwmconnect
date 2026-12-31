@@ -48,7 +48,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      * The member custom fields' types, by id. Loaded with {@see self::$fields}.
      *
      * @var    array<int, string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     private array $types = [];
 
@@ -59,7 +59,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      * filter: a type that isn't known to escape is treated as one that doesn't.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     private const array ESCAPED_TYPES = [
         'calendar', 'checkboxes', 'color', 'imagelist', 'integer', 'list',
@@ -71,7 +71,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      * fields; filtering the string can't make the values inside it safe.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     private const array REFUSED_TYPES = ['subform'];
 
@@ -80,7 +80,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      * them, is stored empty. A link with no scheme is relative and is kept.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     private const array URL_SCHEMES = ['http', 'https', 'mailto', 'tel'];
 
@@ -89,7 +89,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      * is held to the same rules. Built on first use.
      *
      * @var    InputFilter|null
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     private ?InputFilter $filter = null;
 
@@ -197,7 +197,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private function clean(string $type, string $value): string
     {
@@ -228,7 +228,7 @@ final class DatabaseCustomFieldWriter implements CustomFieldWriterInterface
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private static function safeUrl(string $value): string
     {

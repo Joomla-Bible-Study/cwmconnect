@@ -63,7 +63,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      * and any subdomain of it. A look-alike such as
      * `evil-planningcenteronline.com` does not match.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const ALLOWED_HOST_SUFFIXES = [
         'planningcenteronline.com',
@@ -75,7 +75,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      * Largest accepted picture, in pixels, so a small file that decodes to a
      * huge canvas can't exhaust memory when thumbnails are made.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     private const MAX_PIXELS = 40_000_000;
 
@@ -85,7 +85,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      *
      * @return  array<string, mixed>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function httpOptions(): array
     {
@@ -107,7 +107,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function isAllowedUrl(string $url): bool
     {
@@ -143,7 +143,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function isImage(string $bytes): bool
     {

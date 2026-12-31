@@ -336,7 +336,7 @@ class PdfView extends BaseHtmlView
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private function sanitiseWelcome(string $html): string
     {
@@ -414,7 +414,7 @@ class PdfView extends BaseHtmlView
      *
      * @return  list<int>
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private function viewLevels(): array
     {

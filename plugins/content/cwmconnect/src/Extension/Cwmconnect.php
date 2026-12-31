@@ -213,7 +213,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      * `<name>_clear` checkbox beside it.
      *
      * @var    list<string>
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     private const SECRET_OPTIONS = ['pc_personal_access_token', 'geocode_api_key'];
 
@@ -226,7 +226,7 @@ final class Cwmconnect extends CMSPlugin implements SubscriberInterface
      *
      * @return  void
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     private function keepStoredSecrets(object $extension): void
     {

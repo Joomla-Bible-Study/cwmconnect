@@ -94,7 +94,7 @@ final class MemberAccess
     /**
      * The permission that gates the website map and every live map feed.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.1
      */
     public const MAP_PERMISSION = 'cwmconnect.directory.map';
 
@@ -106,7 +106,7 @@ final class MemberAccess
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function canUseMap(?User $user): bool
     {
@@ -124,7 +124,7 @@ final class MemberAccess
      *
      * @return  bool
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.1
      */
     public static function userIdCanUseMap(int $userId): bool
     {
