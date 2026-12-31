@@ -22,6 +22,22 @@
 <changelogs>
 
     <!-- ============================================================ -->
+    <!-- 2.2.2                                                        -->
+    <!-- ============================================================ -->
+    <changelog>
+        <element>pkg_cwmconnect</element>
+        <type>package</type>
+        <version>2.2.2</version>
+        <date>2026-12-31</date>
+        <fix>
+            <item>The enquiry form's limit of five an hour is kept per account by the site, so signing in again or using another browser no longer resets it, and enquiries sent at the same moment can't get past it.</item>
+        </fix>
+        <remove>
+            <item>The unused pageheader and sectioncard layouts. No page showed them; the update deletes them.</item>
+        </remove>
+    </changelog>
+
+    <!-- ============================================================ -->
     <!-- 2.2.1                                                        -->
     <!-- ============================================================ -->
     <changelog>
