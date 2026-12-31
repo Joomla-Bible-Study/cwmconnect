@@ -18,22 +18,22 @@ use Joomla\CMS\Router\Route;
 <form action="<?php echo Route::_('index.php?option=com_cwmconnect&view=info'); ?>"
       method="post" name="adminForm" id="adminForm">
     <div id="j-main-container">
-        <p>A Church Directory manager component. Displays a list of members and member details pages with various
+        <p>CWM Connect, a church directory component. Displays a list of members and member details pages with various
             information and a mail-to form.</p>
 
         <h2>Online Documentation</h2>
         <p><a href="https://www.christianwebministries.org">English</a></p>
 
-        <h2>Support ChurchDirectory</h2>
+        <h2>Support CWM Connect</h2>
         <p>If you like this component please rate it at the Joomla Extensions Directory.</p>
 
         <h2>Need help?</h2>
         <p>Feel free to ask a question in our support forum.</p>
 
         <h2>Copyright</h2>
-        <p>ChurchDirectory is free software released under the
+        <p>CWM Connect is free software released under the
             <a href="http://www.gnu.org/copyleft/gpl.html">GNU/GPL License v3</a>.</p>
-        <p>Some parts of ChurchDirectory are derived from Joomla! contact component (com_contact). Copyright
+        <p>Some parts of CWM Connect are derived from Joomla! contact component (com_contact). Copyright
             (C) 2005 - 2013 Open Source Matters, Inc. All rights reserved.</p>
     </div>
 </form>
