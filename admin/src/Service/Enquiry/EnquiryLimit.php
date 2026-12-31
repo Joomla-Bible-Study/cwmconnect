@@ -24,35 +24,35 @@ use Joomla\Database\ParameterType;
  * The count is kept in the database, so it holds for the account however it
  * signs in: a new session, or several at once, share the same count.
  *
- * @since  __DEPLOY_VERSION__
+ * @since  2.2.2
  */
 final readonly class EnquiryLimit
 {
     /**
      * Enquiries one account may send in the window.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.2
      */
     public const LIMIT = 5;
 
     /**
      * How long an enquiry counts, in seconds.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.2
      */
     public const WINDOW_SECONDS = 3600;
 
     /**
      * How long a row is kept before it is pruned, in seconds.
      *
-     * @since  __DEPLOY_VERSION__
+     * @since  2.2.2
      */
     private const KEEP_SECONDS = 86400;
 
     /**
      * @param   DatabaseInterface  $db  Database.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.2
      */
     public function __construct(private DatabaseInterface $db) {}
 
@@ -63,7 +63,7 @@ final readonly class EnquiryLimit
      *
      * @return  bool  False when the account has reached the limit.
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.2
      */
     public function take(int $userId): bool
     {
@@ -110,7 +110,7 @@ final readonly class EnquiryLimit
      *
      * @return  int
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.2
      */
     private function sentInWindow(int $userId): int
     {
@@ -133,7 +133,7 @@ final readonly class EnquiryLimit
      *
      * @return  string
      *
-     * @since   __DEPLOY_VERSION__
+     * @since   2.2.2
      */
     private static function at(int $secondsAgo): string
     {
