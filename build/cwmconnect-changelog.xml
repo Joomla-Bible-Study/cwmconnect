@@ -22,6 +22,36 @@
 <changelogs>
 
     <!-- ============================================================ -->
+    <!-- 2.2.1                                                        -->
+    <!-- ============================================================ -->
+    <changelog>
+        <element>pkg_cwmconnect</element>
+        <type>package</type>
+        <version>2.2.1</version>
+        <date>2026-12-31</date>
+        <security>
+            <item>The admin CSV export no longer carries the component's settings (Planning Center token, access code, geocoder key), and cells that start like a formula are made plain text. If a CSV report was ever downloaded, change those secrets.</item>
+            <item>Synced custom-field values are cleaned for their field type, so a Planning Center value can't put a script or a javascript: link on a profile.</item>
+            <item>My Profile and feed actions need the form's security token.</item>
+            <item>Live map feeds stop for blocked accounts and need the map permission. Grant "View the member map" to every group that should keep its feeds.</item>
+            <item>Each member's access level is honoured wherever the site lists members, and the login wall holds for addresses that name a controller.</item>
+            <item>Wrong access codes are limited per account and per address, and access codes need at least 8 letters or digits.</item>
+            <item>The Planning Center token goes only to Planning Center, and saved secrets are no longer shown back in Options.</item>
+            <item>Member photos are downloaded only from Planning Center and only when they are images.</item>
+            <item>The enquiry form's copy goes only to the sender's own account; banned lists work.</item>
+            <item>Administrator actions check the right permission and the stored record owner.</item>
+        </security>
+        <addition>
+            <item>The directory has a page-size choice (12, 24, 48, 96 or all; 24 to start) and one search bar with one tool row.</item>
+        </addition>
+        <fix>
+            <item>The Geostatus geocode button appears again for users with Edit.</item>
+            <item>My Profile's name fields say what they hold, and the live map feeds card spans the page.</item>
+            <item>Map pop-ups show each name once.</item>
+        </fix>
+    </changelog>
+
+    <!-- ============================================================ -->
     <!-- 2.2.0                                                        -->
     <!-- ============================================================ -->
     <changelog>
