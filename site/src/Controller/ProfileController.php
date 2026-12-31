@@ -11,7 +11,9 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Site\Controller;
 
+use CWM\Component\Cwmconnect\Administrator\Service\Enquiry\EnquiryLimit;
 use CWM\Component\Cwmconnect\Site\Model\ProfileModel;
+use Joomla\Database\DatabaseInterface;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
@@ -36,15 +38,6 @@ use Joomla\CMS\Uri\Uri;
  */
 class ProfileController extends BaseController
 {
-    /**
-     * Enquiries one session may send in an hour: a speed bump, not an
-     * account limit, because the count lives in the session and a new login
-     * starts it again.
-     *
-     * @since  2.2.1
-     */
-    private const int RATE_LIMIT = 5;
-
     /**
      * Send an enquiry email to the member: token check → optional session gate
      * → form validation (anti-spam rules) → delivery → redirect to the profile.
@@ -127,7 +120,7 @@ class ProfileController extends BaseController
         $sent = true;
 
         if (!$params->get('custom_reply')) {
-            if (!$this->withinRateLimit((int) $sender->id)) {
+            if (!new EnquiryLimit(Factory::getContainer()->get(DatabaseInterface::class))->take((int) $sender->id)) {
                 $app->enqueueMessage(Text::_('COM_CWMCONNECT_ENQUIRY_RATE_LIMITED'), 'warning');
                 $app->setUserState('com_cwmconnect.profile.data', $data);
                 $this->setRedirect($back);
@@ -141,44 +134,6 @@ class ProfileController extends BaseController
         $app->setUserState('com_cwmconnect.profile.data', null);
 
         $this->setRedirect($back, $sent instanceof \Throwable ? '' : Text::_('COM_CWMCONNECT_EMAIL_THANKS'));
-
-        return true;
-    }
-
-    /**
-     * Allow at most {@see self::RATE_LIMIT} enquiries an hour from one session,
-     * and count this one. The count is kept in the session itself (no table),
-     * so it is a speed bump, not a limit on the account: signing in again
-     * resets it.
-     * Guests never get here: {@see self::submit()} turns them away.
-     *
-     * @param   integer  $userId  The sender's account id (a guest is never limited).
-     *
-     * @return  boolean  False when the limit is reached.
-     *
-     * @since   2.2.1
-     */
-    private function withinRateLimit(int $userId): bool
-    {
-        if ($userId <= 0) {
-            return true;
-        }
-
-        $session = Factory::getApplication()->getSession();
-        $now     = time();
-        $times   = array_values(array_filter(
-            (array) $session->get('com_cwmconnect.enquiry.times', []),
-            static fn($t): bool => \is_int($t) && $t > $now - 3600,
-        ));
-
-        if (\count($times) >= self::RATE_LIMIT) {
-            $session->set('com_cwmconnect.enquiry.times', $times);
-
-            return false;
-        }
-
-        $times[] = $now;
-        $session->set('com_cwmconnect.enquiry.times', $times);
 
         return true;
     }
