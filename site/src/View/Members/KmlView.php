@@ -17,6 +17,7 @@ namespace CWM\Component\Cwmconnect\Site\View\Members;
 
 use CWM\Component\Cwmconnect\Administrator\Helper\DbHelper;
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
+use CWM\Component\Cwmconnect\Site\Helper\DirectoryCards;
 use CWM\Component\Cwmconnect\Site\Helper\MemberAccess;
 use CWM\Component\Cwmconnect\Site\Model\MembersModel;
 use Joomla\CMS\Component\ComponentHelper;
@@ -425,7 +426,10 @@ class KmlView extends BaseHtmlView
             return '';
         }
 
-        $fullName = trim(($item->name ?? '') . ' ' . ($item->lname ?? ''));
+        // `name` already holds the whole name (the sync writes it that way, and
+        // the directory's cards show it alone); appending `lname` doubled the
+        // surname in every balloon.
+        $fullName = DirectoryCards::name($item);
 
         // Photos are served through the gated proxy (direct access is blocked),
         // so an external client must carry the feed token to fetch them.

@@ -12,16 +12,18 @@
 			required="true"
 		/>
 
-		<field name="surname"
+		<field name="lname"
 			type="text"
-			label="COM_CWMCONNECT_FIELD_SURNAME_LABEL"
+			label="COM_CWMCONNECT_FIELD_LNAME_LABEL"
+			description="COM_CWMCONNECT_FIELD_LNAME_DESC"
 			size="40"
 			filter="string"
 		/>
 
-		<field name="lname"
+		<field name="surname"
 			type="text"
-			label="COM_CWMCONNECT_FIELD_LNAME_LABEL"
+			label="COM_CWMCONNECT_FIELD_SURNAME_LABEL"
+			description="COM_CWMCONNECT_FIELD_SURNAME_DESC"
 			size="40"
 			filter="string"
 		/>

@@ -77,6 +77,10 @@ try:
     print(f'== {SITE_ID}: a member entered by hand')
     manual = member('pv-manual', 'Manual Zanzibar', '9 Elm St', user_id('pv-manual'))
     me = site_login('pv-manual', PW)
+    _, _, page = me.get(SITE + '/index.php?option=com_cwmconnect&view=myprofile')
+    check('the name fields say what they hold: full name, last name, family name',
+          all(re.search(r'<label[^>]*>\s*' + label + r'\s*<', page) for label in ('Full name', 'Last name', 'Family name'))
+          and 'First name' not in page and 'Display name' not in page)
     status, msgs = portal_save(me, sortname1='Sort A')
     check('an ordinary save works', saved(msgs) and column(manual, 'sortname1') == 'Sort A', f'HTTP {status} {msgs}')
     status, msgs = portal_save(me, address='<b>12</b> Elm <i>Street</i>')

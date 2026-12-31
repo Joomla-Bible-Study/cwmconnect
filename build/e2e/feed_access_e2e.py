@@ -102,6 +102,7 @@ try:
     status, headers, body = fetch(f"{KML}&token={TOKENS['fa-viv']}")
     check('the KML is served', status == 200 and '<kml' in body, f'HTTP {status}')
     check('it lists the test members', 'Kid Feeder' in body)
+    check('a balloon names the member once, without the surname doubled', '<name>Kid Feeder</name>' in body and 'Feeder Feeder' not in body)
     check('the free-text children column is not in it', 'Zebediah-and-Zorbulon' not in body)
     check('the reply is never cached', 'no-store' in (headers.get('Cache-Control') or ''), str(headers.get('Cache-Control')))
     status, headers, body = fetch(f"{KML}&networklink=1&token={TOKENS['fa-viv']}")
@@ -127,6 +128,7 @@ try:
     _, _, viv_portal = who['fa-viv'].get(SITE + PORTAL)
     check('My Profile has no feeds card without the permission', 'createKmlFeed' not in pat_portal)
     check('My Profile has it with the permission', 'createKmlFeed' in viv_portal)
+    check('the feeds card spans the page, not a narrow side column', 'createKmlFeed' in viv_portal and 'col-lg-4' not in viv_portal)
 
     print('== making a feed')
     token = form_token(pat_list) or form_token(pat_portal)
