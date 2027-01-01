@@ -15,6 +15,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Controller;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Service\Image\ImageVariants;
 use CWM\Component\Cwmconnect\Site\Helper\PhotoAccess;
 use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Factory;
@@ -51,10 +52,23 @@ class PhotoController extends BaseController
         $db     = Factory::getContainer()->get(DatabaseInterface::class);
         $member = PhotoAccess::loadMember($db, $this->input->getInt('id', 0));
 
-        // Managers see every photo (isManager = true).
-        $path = PhotoAccess::canView(true, $member, null)
-            ? PhotoAccess::resolvePath((string) ($member->image ?? ''))
-            : null;
+        // Managers see every photo (isManager = true). A list asks for a
+        // smaller size: the sync's copy of that size, else (for the thumbnail)
+        // one made now, else the original.
+        $path = null;
+
+        if (PhotoAccess::canView(true, $member, null)) {
+            $image = (string) ($member->image ?? '');
+            $size  = $this->input->getWord('size', '');
+
+            if (isset(ImageVariants::SIZES[$size])) {
+                $acceptsWebp = str_contains($this->input->server->getString('HTTP_ACCEPT', ''), 'image/webp');
+                $path        = PhotoAccess::resolveVariant($image, $size, $acceptsWebp)
+                    ?? ($size === 'thumb' ? PhotoAccess::thumbnailPath($image) : null);
+            }
+
+            $path ??= PhotoAccess::resolvePath($image);
+        }
 
         $path ??= PhotoAccess::placeholderPath();
 

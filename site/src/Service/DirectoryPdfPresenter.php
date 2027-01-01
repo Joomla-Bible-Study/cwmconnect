@@ -482,24 +482,7 @@ final class DirectoryPdfPresenter
      */
     private function resolveImageThumb(string $image): ?string
     {
-        $image  = trim($image);
-        $source = $image !== '' ? PhotoAccess::resolvePath($image) : null;
-
-        if ($source === null) {
-            return null;
-        }
-
-        $thumb = JPATH_ROOT . '/media/com_cwmconnect/photos/thumb/' . PhotoThumbnailer::thumbFilename($image);
-
-        if (is_file($thumb)) {
-            return $thumb;
-        }
-
-        if (new PhotoThumbnailer()->generate($source, $thumb)) {
-            return $thumb;
-        }
-
-        return $source;
+        return PhotoAccess::thumbnailPath($image);
     }
 
     /**

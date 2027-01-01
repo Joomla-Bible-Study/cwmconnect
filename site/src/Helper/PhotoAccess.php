@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace CWM\Component\Cwmconnect\Site\Helper;
 
 use CWM\Component\Cwmconnect\Administrator\Service\Image\ImageVariants;
+use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoThumbnailer;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\MemberVisibility;
 use Joomla\CMS\Application\CMSApplicationInterface;
@@ -287,6 +288,35 @@ final class PhotoAccess
         }
 
         return null;
+    }
+
+    /**
+     * A member photo's 3:4 thumbnail (300 × 400), made on first use in the
+     * photo cache's thumb folder and kept; the original when it can't be
+     * made, or null when there is no photo.
+     *
+     * @param   string  $image  The member's `image` value.
+     *
+     * @return  string|null  Absolute path.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function thumbnailPath(string $image): ?string
+    {
+        $image  = trim($image);
+        $source = $image !== '' ? self::resolvePath($image) : null;
+
+        if ($source === null) {
+            return null;
+        }
+
+        $thumb = JPATH_ROOT . '/media/com_cwmconnect/photos/thumb/' . PhotoThumbnailer::thumbFilename($image);
+
+        if (is_file($thumb) || new PhotoThumbnailer()->generate($source, $thumb)) {
+            return $thumb;
+        }
+
+        return $source;
     }
 
     /**
