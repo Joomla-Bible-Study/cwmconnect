@@ -233,6 +233,55 @@ final class DirectoryPdfPresenter
     public array $pageSize = DirectoryPdfDocument::PAGE_SIZES['letter'];
 
     /**
+     * The folder the render may write throwaway pictures to (mPDF's working
+     * folder). Empty: the system temp folder.
+     *
+     * @var    string
+     * @since  __DEPLOY_VERSION__
+     */
+    public string $workDir = '';
+
+    /**
+     * Pictures built from members' photos for this render only, by what
+     * they were built from. {@see self::discardTemporaryPictures()} deletes
+     * them, so no copy of a photo outlives the PDF: a member's photo that is
+     * later cleared, hidden or erased leaves nothing behind.
+     *
+     * @var    array<string, string>
+     * @since  __DEPLOY_VERSION__
+     */
+    private array $temporaryPictures = [];
+
+    /**
+     * Delete the throwaway pictures, if the render didn't already.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function __destruct()
+    {
+        $this->discardTemporaryPictures();
+    }
+
+    /**
+     * Delete every picture this render built from members' photos. Call it
+     * once the PDF is written.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function discardTemporaryPictures(): void
+    {
+        foreach ($this->temporaryPictures as $path) {
+            if (is_file($path) && !is_link($path)) {
+                @unlink($path);
+            }
+        }
+
+        $this->temporaryPictures = [];
+    }
+
+    /**
      * Escape a value for HTML output.
      *
      * @param   mixed  $value
@@ -763,7 +812,9 @@ final class DirectoryPdfPresenter
 
     /**
      * Put two to four adults' photos together in one picture: two side by
-     * side, three or four in two rows. Built once and kept in the photo cache.
+     * side, three or four in two rows. The picture is built for this render
+     * only, in the working folder, and deleted with the other throwaway
+     * pictures: it is never kept beside the photo cache.
      *
      * @param   list<string>  $paths  Absolute paths of 3:4 member thumbnails.
      *
@@ -773,12 +824,14 @@ final class DirectoryPdfPresenter
      */
     private function mosaic(array $paths): ?string
     {
-        $key  = implode('|', array_map(static fn(string $path): string => $path . '@' . (string) @filemtime($path), $paths));
-        $file = JPATH_ROOT . '/media/com_cwmconnect/photos/thumb/mosaic-' . sha1($key) . '.jpg';
+        $key = implode('|', $paths);
 
-        if (is_file($file)) {
-            return $file;
+        if (isset($this->temporaryPictures[$key]) && is_file($this->temporaryPictures[$key])) {
+            return $this->temporaryPictures[$key];
         }
+
+        $dir  = rtrim($this->workDir !== '' ? $this->workDir : sys_get_temp_dir(), '/\\');
+        $file = $dir . '/cwmconnect-mosaic-' . bin2hex(random_bytes(8)) . '.jpg';
 
         // Each tile is a 300 x 400 thumbnail, with a 12 px white gutter.
         $cols   = 2;
@@ -805,9 +858,13 @@ final class DirectoryPdfPresenter
             imagecopyresampled($canvas, $tile, $x, $y, 0, 0, 300, 400, imagesx($tile), imagesy($tile));
         }
 
-        @mkdir(\dirname($file), 0o755, true);
+        @mkdir($dir, 0o755, true);
 
-        return imagejpeg($canvas, $file, 85) ? $file : $paths[0];
+        if (!imagejpeg($canvas, $file, 85)) {
+            return $paths[0];
+        }
+
+        return $this->temporaryPictures[$key] = $file;
     }
 
     /**

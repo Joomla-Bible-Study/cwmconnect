@@ -332,7 +332,13 @@ final class DirectoryPdfPresenterTest extends TestCase
             self::member(['surname' => 'Pair', 'image' => self::photo('cwm-test-a.jpg')]),
             self::member(['surname' => 'Pair', 'image' => self::photo('cwm-test-b.jpg')]),
         ]];
-        self::assertStringContainsString('/thumb/mosaic-', (string) $this->presenter->householdPhotoSrc($couple), 'two adults: one picture made of both');
+        $mosaic = (string) $this->presenter->householdPhotoSrc($couple);
+        self::assertStringContainsString('cwmconnect-mosaic-', $mosaic, 'two adults: one picture made of both');
+        self::assertStringNotContainsString('/media/', $mosaic, 'the combined picture is never kept in the photo cache');
+        self::assertFileExists($mosaic);
+        self::assertSame($mosaic, $this->presenter->householdPhotoSrc($couple), 'built once per render');
+        $this->presenter->discardTemporaryPictures();
+        self::assertFileDoesNotExist($mosaic, 'deleted once the PDF is written');
 
         $withChild = ['surname' => 'Kid', 'image' => '', 'members' => [
             self::member(['surname' => 'Kid', 'image' => '']),

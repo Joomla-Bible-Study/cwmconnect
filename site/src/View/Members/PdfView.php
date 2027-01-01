@@ -135,6 +135,9 @@ class PdfView extends BaseHtmlView
 
         $tempDir = (string) $app->get('tmp_path', sys_get_temp_dir());
 
+        // Pictures built from members' photos go here and are deleted once the PDF is out.
+        $presenter->workDir = $tempDir;
+
         // The church's details name the footer, the welcome page and the back of
         // the book, so they are resolved whether or not the cover is printed.
         $presenter->cover            = $this->resolveCover($params, $app, $tempDir);
@@ -242,6 +245,7 @@ class PdfView extends BaseHtmlView
         $app->sendHeaders();
 
         $mpdf->Output($filename, \Mpdf\Output\Destination::INLINE);
+        $presenter->discardTemporaryPictures();
 
         $app->close();
     }
