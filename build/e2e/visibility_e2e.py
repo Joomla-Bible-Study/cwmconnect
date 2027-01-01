@@ -462,6 +462,31 @@ try:
     check('... and has everyone, hidden details included', all(x in text for x in (ANN_PHONE, 'Kitzia', 'Deirdra Hidden', 'Louvain')),
           str([x for x in (ANN_PHONE, 'Kitzia', 'Deirdra Hidden', 'Louvain') if x not in text]))
 
+    print("== birthdays and anniversaries at the back of the PDF")
+    _, text = pdf_of(who['vz-cal'])
+    check('they are off until the church turns them on', 'Birthdays' not in text and 'Anniversaries' not in text)
+    params("'$.pdf_birthdays', '1', '$.pdf_anniversaries', '1'")
+
+    def back(c):
+        """The birthday and anniversary pages of a member's PDF, each as text."""
+        _, text = pdf_of(c)
+        b, a, i = text.rfind('Birthdays'), text.rfind('Anniversaries'), text.rfind('Index of Names')
+        return text[b:a], text[a:i if i > a else len(text)]
+
+    births, weddings = back(who['vz-cal'])
+    check("Cal's copy lists the birthdays nobody hid", 'Fay Shown' in births, births[:200])
+    check('... but not a hidden birthday, one who hid themselves, or a child outside his household',
+          not any(x in births for x in ('Eve Birthday', 'Deirdra', 'Louvain')), str([x for x in ('Eve Birthday', 'Deirdra', 'Louvain') if x in births]))
+    check('... and the anniversaries, without the one a household hid', 'Ivy Open' in weddings and 'Grove' not in weddings, weddings[:200])
+    check('... and never a year', '1980' not in births and not re.search(r'\b20(01|02)\b', weddings))
+    births, _ = back(who['vz-bob'])
+    check("Bob's copy has his own child's birthday", 'Louvain' in births and 'Eve Birthday' not in births)
+    births, weddings = back(who['vz-lea'])
+    check("Lea's staff copy has every birthday and anniversary",
+          all(x in births for x in ('Fay Shown', 'Eve Birthday', 'Deirdra', 'Louvain')) and 'Gus Grove & Hal Grove' in weddings,
+          str([x for x in ('Fay Shown', 'Eve Birthday', 'Deirdra', 'Louvain') if x not in births]) + ' ' + weddings[:160])
+    params("'$.pdf_birthdays', '0', '$.pdf_anniversaries', '0'")
+
     print("== the birthday and anniversary module")
     _, _, body = who['vz-cal'].get(SITE + '/index.php')
     check("Cal sees the birthdays and anniversaries nobody hid", 'Fay Shown' in body and 'Ivy household' in body)

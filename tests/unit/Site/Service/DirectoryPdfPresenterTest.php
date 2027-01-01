@@ -416,6 +416,168 @@ final class DirectoryPdfPresenterTest extends TestCase
     /**
      * @return iterable<string, array{string, bool, bool}>
      */
+    #[Test]
+    public function monthDayNeverGivesTheYearAndSkipsEmptyDates(): void
+    {
+        self::assertSame([6, 12], DirectoryPdfPresenter::monthDay('1984-06-12'));
+        self::assertSame([2, 29], DirectoryPdfPresenter::monthDay('1988-02-29 00:00:00'));
+        self::assertNull(DirectoryPdfPresenter::monthDay('0000-00-00 00:00:00'), 'the zero date is no date');
+        self::assertNull(DirectoryPdfPresenter::monthDay(null), 'a hidden date is blanked to null');
+        self::assertNull(DirectoryPdfPresenter::monthDay(''));
+        self::assertNull(DirectoryPdfPresenter::monthDay('1990-13-40'));
+    }
+
+    #[Test]
+    public function birthdaysComeMonthByMonthWithoutTheYear(): void
+    {
+        $this->presenter->items = [
+            self::member(['surname' => 'Fenwick', 'fname' => 'Grace', 'birthdate' => '1971-03-21 00:00:00']),
+            self::member(['surname' => 'Abel', 'fname' => 'Silas', 'birthdate' => '1965-03-04']),
+            self::member(['surname' => 'Osgood', 'fname' => 'Clara', 'birthdate' => '1990-11-09']),
+            self::member(['surname' => 'Hidden', 'fname' => 'Kept', 'birthdate' => null]),
+            self::member(['surname' => 'Zero', 'fname' => 'Date', 'birthdate' => '0000-00-00 00:00:00']),
+        ];
+
+        $months = $this->presenter->birthdaysByMonth();
+
+        self::assertSame([3, 11], array_keys($months), 'calendar order, empty months left out');
+        self::assertSame([['day' => 4, 'name' => 'Silas Abel'], ['day' => 21, 'name' => 'Grace Fenwick']], $months[3]);
+        self::assertStringNotContainsString('19', json_encode($months), 'no year anywhere');
+    }
+
+    #[Test]
+    public function anAnniversaryIsOneLinePerCouple(): void
+    {
+        $this->presenter->items = [
+            self::member(['id' => 1, 'surname' => 'Kingsley', 'fname' => 'Walter', 'funitid' => 7, 'anniversary' => '1998-08-15']),
+            self::member(['id' => 2, 'surname' => 'Kingsley', 'fname' => 'Esther', 'funitid' => 7, 'anniversary' => '1998-08-15 00:00:00']),
+            self::member(['id' => 3, 'surname' => 'Kingsley', 'fname' => 'Micah', 'funitid' => 7, 'is_child' => 1, 'anniversary' => '1998-08-15']),
+            self::member(['id' => 4, 'surname' => 'Larkspur', 'fname' => 'Naomi', 'funitid' => 8, 'anniversary' => '2010-08-02']),
+            self::member(['id' => 5, 'surname' => 'Quill', 'fname' => 'Oscar', 'funitid' => 8, 'anniversary' => '2010-08-02']),
+            self::member(['id' => 6, 'surname' => 'Montague', 'fname' => 'Felix', 'anniversary' => '2010-08-02']),
+        ];
+
+        self::assertSame([8 => [
+            ['day' => 2, 'name' => 'Felix Montague'],
+            ['day' => 2, 'name' => 'Naomi Larkspur & Oscar Quill'],
+            ['day' => 15, 'name' => 'Walter & Esther Kingsley'],
+        ]], $this->presenter->anniversariesByMonth(), 'a child is never part of an anniversary; different surnames are each named in full');
+    }
+
+    #[Test]
+    public function indexEntriesAreEscapedTwiceAndOnlyWhenAsked(): void
+    {
+        $member = self::member(['surname' => 'O<b>Brien & Co', 'fname' => 'Tess: A']);
+
+        self::assertSame('', $this->presenter->indexEntry($member), 'no index, no entries');
+
+        $this->presenter->showIndex = true;
+
+        self::assertSame('O<b>Brien & Co, Tess  A', $this->presenter->indexName($member), 'a colon would start a sub-entry');
+        self::assertSame('<indexentry content="O&amp;lt;b&amp;gt;Brien &amp;amp; Co, Tess  A" />', $this->presenter->indexEntry($member));
+    }
+
+    #[Test]
+    public function theBackOfTheBookFollowsItsOptions(): void
+    {
+        $this->presenter->items = [
+            self::member(['surname' => 'Fenwick', 'fname' => 'Grace', 'birthdate' => '1971-03-21', 'anniversary' => '1995-05-05']),
+        ];
+        $this->presenter->pdfLayout = 'roster';
+        $this->presenter->cover     = ['enabled' => false, 'name' => 'Grace Church', 'address' => "1 Main St\nCedarbrook", 'phone' => '', 'email' => '', 'website' => '', 'verse' => 'Behold', 'verseRef' => 'Psalm 133:1'];
+        $this->presenter->furniture = ['header' => '', 'footerCentre' => 'For members only'];
+
+        $html = $this->presenter->renderHtml();
+
+        foreach (['COM_CWMCONNECT_PDF_BIRTHDAYS_HEADING', 'COM_CWMCONNECT_PDF_ANNIVERSARIES_HEADING', '<indexinsert', 'class="back"'] as $part) {
+            self::assertStringNotContainsString($part, $html, 'nothing at the back until it is turned on');
+        }
+
+        $this->presenter->showBirthdays     = true;
+        $this->presenter->showAnniversaries = true;
+        $this->presenter->showIndex         = true;
+        $this->presenter->showBackCover     = true;
+        $this->presenter->showContents      = true;
+
+        $html  = $this->presenter->renderHtml();
+        $order = array_map(static fn(string $part): int|false => strpos($html, $part), [
+            '<tocentry content="COM_CWMCONNECT_PDF_BIRTHDAYS_HEADING" />',
+            '<tocentry content="COM_CWMCONNECT_PDF_ANNIVERSARIES_HEADING" />',
+            '<tocentry content="COM_CWMCONNECT_PDF_INDEX_HEADING" />',
+            '<indexinsert',
+            '<pagebreak page-selector="front" />',
+            'class="back"',
+        ]);
+
+        self::assertNotContains(false, $order, 'every back section is there, and on the contents page');
+        $sorted = $order;
+        sort($sorted);
+
+        self::assertSame($order, array_values(array_unique($order)));
+        self::assertSame($sorted, $order, 'birthdays, anniversaries, index, then the back cover');
+        self::assertStringNotContainsString('1971', $html, 'never a birth year');
+        self::assertStringNotContainsString('1995', $html, 'never an anniversary year');
+        self::assertStringContainsString('<indexentry content="Fenwick, Grace" />', $html, 'the roster, as the main listing, fills the index');
+        self::assertStringContainsString('resetpagenum="1"', $html, 'the directory pages number from 1, as the index does');
+        self::assertStringContainsString('Psalm 133:1', substr($html, (int) strpos($html, 'class="back"')), 'the back cover carries the verse');
+    }
+
+    #[Test]
+    public function aRepeatedRosterAtTheBackIsNotIndexedTwice(): void
+    {
+        $this->presenter->items        = [self::member(['surname' => 'Fenwick', 'fname' => 'Grace', 'funitid' => 0])];
+        $this->presenter->pdfLayout    = 'family';
+        $this->presenter->appendRoster = true;
+        $this->presenter->showIndex    = true;
+
+        self::assertSame(1, substr_count($this->presenter->renderHtml(), '<indexentry content="Fenwick, Grace" />'));
+    }
+
+    #[Test]
+    public function theBackOfTheBookRendersThroughMpdfWithTheIndexNumberedLikeTheFooters(): void
+    {
+        if (!is_file(JPATH_LIBRARIES . '/mpdf/vendor/autoload.php')) {
+            self::markTestSkipped('mpdf library not present.');
+        }
+
+        require_once JPATH_LIBRARIES . '/mpdf/vendor/autoload.php';
+        @mkdir(JPATH_ROOT . '/media/com_cwmconnect/photos/thumb', 0o755, true);
+
+        $items = [];
+
+        foreach (['Abernathy', 'Bellweather', 'Castellanos', 'Delacroix', 'Eastwood', 'Fairbanks', 'Gallagher', 'Haverford'] as $n => $surname) {
+            $items[] = self::member(['id' => $n + 1, 'surname' => $surname, 'fname' => 'Ada', 'funitid' => $n + 1,
+                'birthdate' => '1970-0' . ($n + 1) . '-1' . $n, 'anniversary' => '1990-0' . ($n + 1) . '-0' . ($n + 1)]);
+        }
+
+        $this->presenter->items             = $items;
+        $this->presenter->pdfLayout         = 'family';
+        $this->presenter->familiesPerPage   = 2;
+        $this->presenter->cover             = ['enabled' => true, 'image' => null, 'name' => 'Grace Church', 'title' => 'Church Directory', 'address' => '1 Main St', 'phone' => '', 'email' => '', 'website' => ''];
+        $this->presenter->showContents      = true;
+        $this->presenter->showIndex         = true;
+        $this->presenter->showBirthdays     = true;
+        $this->presenter->showAnniversaries = true;
+        $this->presenter->showBackCover     = true;
+        $this->presenter->furniture         = ['header' => '', 'footerCentre' => 'For members only'];
+
+        $mpdf = new \Mpdf\Mpdf(DirectoryPdfFonts::config(['mode' => 'utf-8', 'format' => 'Letter', 'tempDir' => sys_get_temp_dir(),
+            'margin_top' => 18, 'margin_bottom' => 18, 'margin_header' => 7, 'margin_footer' => 7]));
+        $mpdf->WriteHTML($this->presenter->renderHtml());
+        $pdf = $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
+
+        self::assertStringStartsWith('%PDF-', $pdf);
+        self::assertCount(8, $mpdf->Reference, 'everyone is in the index, at two families a page');
+
+        // The index is written before mPDF moves the contents page in after
+        // the cover: it counts the first directory page, page 2 then, as 1.
+        // Once the contents page is in, that page is the 3rd, and its footer
+        // has to print the same number.
+        foreach ($mpdf->Reference as $entry) {
+            self::assertSame((string) ($entry['p'][0] - 1), (string) $mpdf->docPageNum($entry['p'][0] + 1), $entry['t']);
+        }
+    }
+
     public static function layoutProvider(): iterable
     {
         yield 'family'               => ['family', false, false];
