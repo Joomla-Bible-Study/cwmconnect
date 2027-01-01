@@ -259,6 +259,7 @@ class MembersModel extends ListModel
             $db->quoteName('a.fax'),
             $db->quoteName('a.misc'),
             $db->quoteName('a.anniversary'),
+            $db->quoteName('a.birthdate'),
             $db->quoteName('a.hidden_fields'),
             $db->quoteName('a.display_in_directory'),
             $db->quoteName('a.pc_person_id'),

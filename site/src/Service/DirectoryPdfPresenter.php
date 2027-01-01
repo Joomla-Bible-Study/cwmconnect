@@ -208,6 +208,41 @@ final class DirectoryPdfPresenter
     public string $serviceTimes = '';
 
     /**
+     * Whether an A–Z index of names closes the book, each name with the pages
+     * its entry is on.
+     *
+     * @var    bool
+     * @since  __DEPLOY_VERSION__
+     */
+    public bool $showIndex = false;
+
+    /**
+     * Whether the back of the book lists birthdays month by month. Off until
+     * a church turns it on; only the month and day are ever printed.
+     *
+     * @var    bool
+     * @since  __DEPLOY_VERSION__
+     */
+    public bool $showBirthdays = false;
+
+    /**
+     * Whether the back of the book lists anniversaries month by month.
+     *
+     * @var    bool
+     * @since  __DEPLOY_VERSION__
+     */
+    public bool $showAnniversaries = false;
+
+    /**
+     * Whether a back cover closes the book: the church's name, the verse, the
+     * address, the service times and the date the copy was printed.
+     *
+     * @var    bool
+     * @since  __DEPLOY_VERSION__
+     */
+    public bool $showBackCover = false;
+
+    /**
      * Accent colour (`#rrggbb`) for the cover band, headings and dividers.
      *
      * @var    string
@@ -540,6 +575,197 @@ final class DirectoryPdfPresenter
         $timestamp = strtotime($raw);
 
         return $timestamp !== false ? date('F j', $timestamp) : null;
+    }
+
+    /**
+     * The month and day of a stored date, never the year. Null when the date
+     * is unset, a zero date, or not a date at all.
+     *
+     * @param   mixed  $raw  A `Y-m-d` or `Y-m-d H:i:s` value, or null.
+     *
+     * @return  array{0: int, 1: int}|null  Month (1–12) and day (1–31).
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function monthDay(mixed $raw): ?array
+    {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})/', trim((string) $raw), $m)) {
+            return null;
+        }
+
+        [$month, $day] = [(int) $m[2], (int) $m[3]];
+
+        if ((int) $m[1] === 0 || !checkdate($month, $day, 2000)) {
+            return null;
+        }
+
+        return [$month, $day];
+    }
+
+    /**
+     * Birthdays of the people in this PDF, month by month: each with the day
+     * and the person's name in natural order. The year is never returned.
+     *
+     * Only the rows the PDF already holds are read, and they have been through
+     * members' choices for this viewer, so a hidden birthday is already blank
+     * and a child appears only for a viewer allowed to see them.
+     *
+     * @return  array<int, list<array{day: int, name: string}>>  Keyed by month, in calendar order.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function birthdaysByMonth(): array
+    {
+        $months = [];
+
+        foreach ($this->items as $item) {
+            $date = self::monthDay($item->birthdate ?? null);
+
+            if ($date === null) {
+                continue;
+            }
+
+            $months[$date[0]][] = ['day' => $date[1], 'name' => $this->naturalName($item)];
+        }
+
+        return self::sortMonths($months);
+    }
+
+    /**
+     * Anniversaries of the people in this PDF, month by month. A couple in one
+     * household with the same date is one line ("Calvin & Dorothy Abernathy").
+     * The year is never returned.
+     *
+     * @return  array<int, list<array{day: int, name: string}>>  Keyed by month, in calendar order.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function anniversariesByMonth(): array
+    {
+        $couples = [];
+
+        foreach ($this->items as $item) {
+            $date = self::monthDay($item->anniversary ?? null);
+
+            if ($date === null || (int) ($item->is_child ?? 0) === 1) {
+                continue;
+            }
+
+            $household = (int) ($item->funitid ?? 0);
+            $key       = ($household > 0 ? 'f' . $household : 'p' . (int) ($item->id ?? 0)) . '-' . $date[0] . '-' . $date[1];
+
+            $couples[$key]['date']    = $date;
+            $couples[$key]['people'][] = $item;
+        }
+
+        $months = [];
+
+        foreach ($couples as $couple) {
+            $surnames = array_values(array_unique(array_map(fn(object $item): string => $this->surnameOf($item), $couple['people'])));
+
+            // One surname: "Calvin & Dorothy Abernathy"; otherwise each name in full.
+            $name = \count($surnames) === 1
+                ? trim(implode(' & ', array_map(fn(object $item): string => $this->memberGiven($item), $couple['people'])) . ' ' . $surnames[0])
+                : implode(' & ', array_map(fn(object $item): string => $this->naturalName($item), $couple['people']));
+
+            $months[$couple['date'][0]][] = ['day' => $couple['date'][1], 'name' => $name];
+        }
+
+        return self::sortMonths($months);
+    }
+
+    /**
+     * A member's name as the index lists it: "Surname, Given". A colon would
+     * start a sub-entry in the index, so it is left out.
+     *
+     * @param   object  $item
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function indexName(object $item): string
+    {
+        $surname = $this->surnameOf($item);
+        $given   = $this->memberGiven($item);
+        $name    = $surname !== '' && $given !== '' ? $surname . ', ' . $given : $surname . $given;
+
+        return trim(str_replace(':', ' ', $name));
+    }
+
+    /**
+     * The index entry for a member, to place beside their listing; empty when
+     * the book has no index.
+     *
+     * mPDF decodes the attribute and then writes the text into the index as
+     * HTML, so the name is escaped twice: once for the attribute, once for
+     * the index.
+     *
+     * @param   object  $item
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function indexEntry(object $item): string
+    {
+        $name = $this->indexName($item);
+
+        if (!$this->showIndex || $name === '') {
+            return '';
+        }
+
+        return '<indexentry content="' . $this->escape($this->escape($name)) . '" />';
+    }
+
+    /**
+     * "Given Surname", for the month lists.
+     *
+     * @param   object  $item
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function naturalName(object $item): string
+    {
+        return trim($this->memberGiven($item) . ' ' . $this->surnameOf($item));
+    }
+
+    /**
+     * A member's surname, falling back to the last name.
+     *
+     * @param   object  $item
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function surnameOf(object $item): string
+    {
+        return trim((string) ($item->surname ?? '')) ?: trim((string) ($item->lname ?? ''));
+    }
+
+    /**
+     * Months in calendar order, each month's lines by day and then name.
+     *
+     * @param   array<int, list<array{day: int, name: string}>>  $months
+     *
+     * @return  array<int, list<array{day: int, name: string}>>
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private static function sortMonths(array $months): array
+    {
+        ksort($months);
+
+        foreach ($months as &$lines) {
+            usort($lines, static fn(array $a, array $b): int => [$a['day'], strtolower($a['name'])] <=> [$b['day'], strtolower($b['name'])]);
+        }
+
+        unset($lines);
+
+        return $months;
     }
 
     /**

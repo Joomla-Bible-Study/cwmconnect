@@ -146,6 +146,10 @@ class PdfView extends BaseHtmlView
         $presenter->pageSize         = DirectoryPdfDocument::pageSize($params);
         $presenter->showContents     = (bool) $params->get('pdf_contents', 1);
         $presenter->serviceTimes     = trim((string) $params->get('pdf_service_times', ''));
+        $presenter->showIndex         = (bool) $params->get('pdf_index', 1);
+        $presenter->showBirthdays     = (bool) $params->get('pdf_birthdays', 0);
+        $presenter->showAnniversaries = (bool) $params->get('pdf_anniversaries', 0);
+        $presenter->showBackCover     = (bool) $params->get('pdf_back_cover', 1);
 
         if ((bool) $params->get('pdf_welcome', 0)) {
             $presenter->welcome = $this->sanitiseWelcome((string) $params->get('pdf_welcome_text', ''));

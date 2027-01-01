@@ -22,17 +22,20 @@ $currentLetter = null;
 $fontBase = $this->appearance['fontBasePt'] ?? 10.0;
 
 /**
- * Emit an alphabetical (A, B, C…) surname divider when the leading letter
- * changes. Shares $currentLetter by reference across the listing passes.
+ * An alphabetical (A, B, C…) surname divider when the leading letter changes,
+ * else ''. Shares $currentLetter by reference across the listing passes.
  */
-$emitDivider = function (object $item) use (&$currentLetter): void {
+$divider = function (object $item) use (&$currentLetter): string {
     $surname = trim((string) ($item->surname ?? '')) ?: trim((string) ($item->lname ?? ''));
     $letter  = strtoupper(mb_substr($surname, 0, 1)) ?: '#';
 
-    if ($letter !== $currentLetter) {
-        $currentLetter = $letter;
-        echo '<div class="letter">' . $this->escape($letter) . '</div>';
+    if ($letter === $currentLetter) {
+        return '';
     }
+
+    $currentLetter = $letter;
+
+    return $letter;
 };
 
 /**
@@ -88,7 +91,7 @@ $renderCellInner = function (object $item): void {
                 </td>
             <?php endif; ?>
             <td class="cell-details<?php echo $photo === null ? ' fam-nophoto' : ''; ?>">
-                <div class="name"><?php echo $this->escape($this->memberName($item)); ?><?php if ($this->isHidden($item)) : ?> <span class="hidden-badge">hidden</span><?php endif; ?></div>
+                <div class="name"><?php echo $this->indexEntry($item); ?><?php echo $this->escape($this->memberName($item)); ?><?php if ($this->isHidden($item)) : ?> <span class="hidden-badge">hidden</span><?php endif; ?></div>
 
                 <?php if (!empty($item->address)) : ?>
                     <div class="line"><?php echo $this->escape((string) $item->address); ?></div>
@@ -196,7 +199,7 @@ $familyDetails = function (array $household): void {
         ]));
         ?>
         <div class="line member">
-            <strong><?php echo $this->escape($this->memberGiven($member)); ?></strong><?php if ($contact !== []) : ?> — <?php echo $this->escape(implode(' · ', $contact)); ?><?php endif; ?>
+            <?php echo $this->indexEntry($member); ?><strong><?php echo $this->escape($this->memberGiven($member)); ?></strong><?php if ($contact !== []) : ?> — <?php echo $this->escape(implode(' · ', $contact)); ?><?php endif; ?>
         </div>
     <?php endforeach; ?>
     <?php
@@ -313,7 +316,7 @@ $renderGrid = function (array $items): void {
                             <?php else : ?>
                                 <div class="grid-nophoto"><span><?php echo $this->escape($this->memberInitials($item)); ?></span></div>
                             <?php endif; ?>
-                            <div class="grid-name"><?php echo $this->escape($this->memberName($item)); ?><?php if ($this->isHidden($item)) : ?> <span class="hidden-badge">hidden</span><?php endif; ?></div>
+                            <div class="grid-name"><?php echo $this->indexEntry($item); ?><?php echo $this->escape($this->memberName($item)); ?><?php if ($this->isHidden($item)) : ?> <span class="hidden-badge">hidden</span><?php endif; ?></div>
                             <?php $phone = trim((string) ($item->telephone ?? '')) ?: trim((string) ($item->mobile ?? '')); ?>
                             <?php if ($phone !== '') : ?>
                                 <div class="grid-line"><?php echo $this->escape($phone); ?></div>
@@ -328,34 +331,75 @@ $renderGrid = function (array $items): void {
 };
 
 /**
- * Text roster: one line per member, no photos. Name in bold followed by a
- * dot-separated contact string. Optionally grouped by alphabetical dividers.
+ * Text roster, compact and in two columns: the name in bold, then a line for
+ * the address and a line for phone and email. $index puts each name in the
+ * index, for when the roster is the main listing (not a repeat at the back).
+ * Each entry is a one-cell table, which mPDF never splits across columns; a
+ * letter heading shares its first entry's table, so it never stands alone.
  */
-$renderRoster = function (array $items, bool $dividers) use (&$currentLetter, $emitDivider): void {
+$renderRoster = function (array $items, bool $dividers, bool $index = false) use (&$currentLetter, $divider): void {
     $currentLetter = null;
 
-    foreach ($items as $item) :
-        if ($dividers) {
-            $emitDivider($item);
-        }
+    echo '<columns column-count="2" column-gap="8" />';
 
-        $bits = array_filter([
-            trim((string) ($item->address ?? '')),
-            $this->memberLocality($item),
+    foreach ($items as $item) :
+        $heading = $dividers ? $divider($item) : '';
+        $where   = array_filter([trim((string) ($item->address ?? '')), $this->memberLocality($item)]);
+        $contact = array_filter([
             trim((string) ($item->telephone ?? '')),
             trim((string) ($item->mobile ?? '')),
             trim((string) ($item->email_to ?? '')),
         ]);
         ?>
-        <div class="roster-row">
-            <span class="roster-name"><?php echo $this->escape($this->memberName($item)); ?></span><?php if ($this->isHidden($item)) : ?> <span class="hidden-badge">hidden</span><?php endif; ?>
-            <?php if ($bits !== []) : ?>
-                <span class="roster-info"><?php echo $this->escape(' — ' . implode(' · ', $bits)); ?></span>
+        <table class="roster-row">
+            <?php if ($heading !== '') : ?>
+                <tr><td class="roster-letter"><?php echo $this->escape($heading); ?></td></tr>
             <?php endif; ?>
-        </div>
+            <tr><td class="roster-cell">
+                <span class="roster-name"><?php echo $index ? $this->indexEntry($item) : ''; ?><?php echo $this->escape($this->memberName($item)); ?></span><?php if ($this->isHidden($item)) : ?> <span class="hidden-badge">hidden</span><?php endif; ?>
+                <?php if ($where !== []) : ?>
+                    <br /><span class="roster-info"><?php echo $this->escape(implode(', ', $where)); ?></span>
+                <?php endif; ?>
+                <?php if ($contact !== []) : ?>
+                    <br /><span class="roster-info"><?php echo $this->escape(implode(' · ', $contact)); ?></span>
+                <?php endif; ?>
+            </td></tr>
+        </table>
         <?php
     endforeach;
+
+    echo '<columns column-count="1" />';
 };
+
+/**
+ * Birthdays or anniversaries month by month, in three columns: the month's
+ * name, then a line per date with the day and the name. Never a year.
+ *
+ * @param  array<int, list<array{day: int, name: string}>>  $months
+ */
+$monthList = function (array $months): void {
+    $names = [1 => 'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+
+    echo '<columns column-count="3" column-gap="6" />';
+
+    foreach ($months as $month => $lines) {
+        foreach (array_values($lines) as $n => $line) {
+            // The month's name shares a table with its first line, so it never
+            // ends a column alone; mPDF doesn't split a table across columns.
+            echo '<table class="cal">';
+
+            if ($n === 0) {
+                echo '<tr><td class="cal-month">' . $this->escape(Text::_($names[$month] ?? '')) . '</td></tr>';
+            }
+
+            echo '<tr><td class="cal-line"><span class="cal-day">' . (int) $line['day'] . '</span>&nbsp;&nbsp;' . $this->escape($line['name']) . '</td></tr>';
+            echo '</table>';
+        }
+    }
+
+    echo '<columns column-count="1" />';
+};
+
 /**
  * A section heading, listed on the contents page when there is one.
  */
@@ -525,10 +569,36 @@ $pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['b
     .grid .grid-name { font-weight: bold; font-size: 0.95em; margin-top: 2mm; }
     .grid .grid-line { font-size: 0.85em; color: #555; }
 
-    /* Text roster. */
-    .roster-row { font-size: 0.95em; line-height: 1.4; margin-bottom: 1.5mm; padding-bottom: 1mm; border-bottom: 0.25pt solid #eee; }
-    .roster-row .roster-name { font-weight: bold; color: #1a1a1a; }
-    .roster-row .roster-info { color: #555; }
+    /* Text roster: compact, in two columns. */
+    table.roster-row { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
+    td.roster-letter { font-size: 1.3em; font-weight: bold; color: <?php echo $accent; ?>; border-bottom: 0.5pt solid #c9ced6; padding: 3mm 0 0.8mm; }
+    td.roster-cell { font-size: 1em; line-height: 1.3; padding: 1.2mm 0 1.2mm; border-bottom: 0.25pt solid #e6e8eb; }
+    span.roster-name { font-size: 0.92em; font-weight: bold; color: #1a1a1a; }
+    span.roster-info { font-size: 0.8em; color: #555; }
+
+    /* Birthdays and anniversaries, month by month. */
+    table.cal { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
+    td.cal-month { font-size: 0.85em; font-weight: bold; letter-spacing: 1.2pt; text-transform: uppercase; color: <?php echo $accent; ?>;
+        border-bottom: 0.5pt solid #c9ced6; padding: 3.5mm 0 0.6mm; }
+    td.cal-line { font-size: 0.85em; line-height: 1.45; padding: 0.4mm 0 0; }
+    span.cal-day { font-weight: bold; color: #1a1a1a; }
+
+    /* Index of names (mPDF's own index). */
+    div.mpdf_index_main { font-family: DejaVu Sans, sans-serif; font-size: 0.85em; line-height: 1.45; }
+    div.mpdf_index_letter { font-size: 1.15em; font-weight: bold; text-transform: uppercase; color: <?php echo $accent; ?>;
+        border-bottom: 0.5pt solid #c9ced6; margin: 3mm 0 1mm; page-break-after: avoid; }
+    div.mpdf_index_entry { color: #2b2b2b; }
+    a.mpdf_index_link { color: #2b2b2b; text-decoration: none; }
+
+    /* Back cover. */
+    .back { border: 0.75pt solid #c9ced6; height: <?php echo $frameHeight; ?>mm; padding: 30mm 14mm 0; text-align: center; }
+    .back-name { font-size: 2em; font-weight: bold; color: #1a1a1a; }
+    .back-rule { width: 30%; margin: 5mm auto 7mm; border-top: 1.5pt solid <?php echo $accent; ?>; }
+    .back-verse { font-style: italic; font-size: 1.02em; line-height: 1.5; color: #333; }
+    .back-ref { font-size: 0.8em; color: #555; margin-top: 1.5mm; }
+    .back-head { font-size: 0.72em; letter-spacing: 1.5pt; text-transform: uppercase; color: <?php echo $accent; ?>; margin: 11mm 0 1.5mm; }
+    .back-line { font-size: 0.9em; line-height: 1.55; color: #333; }
+    .back-printed { font-size: 0.72em; color: #888; margin-top: 14mm; }
 
     .hidden-badge { background: #dc3545; color: #fff; font-size: 0.7em; padding: 0 1mm; border-radius: 1mm; }
 
@@ -641,11 +711,16 @@ $pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['b
 <?php endif; ?>
 
 <?php // ── Contents, then the directory pages with their header and footer ────?>
+<?php
+// The directory pages are numbered from 1, as a printed directory is, and the
+// contents page in roman numerals. The index reads its numbers the same way,
+// so they still match the footers once mPDF moves the contents page into place.
+?>
 <?php if ($this->showContents && $furnish) : ?>
-    <tocpagebreak links="off" toc-page-selector="contents" page-selector="main"
+    <tocpagebreak links="off" toc-page-selector="contents" page-selector="main" resetpagenum="1" pagenumstyle="1" toc-resetpagenum="1" toc-pagenumstyle="i"
         toc-preHTML="<?php echo $this->escape('<div class="contents-heading">' . $this->escape(Text::_('COM_CWMCONNECT_PDF_CONTENTS_HEADING')) . '</div>'); ?>" />
 <?php elseif ($furnish && $hasFront) : ?>
-    <pagebreak page-selector="main" />
+    <pagebreak page-selector="main" resetpagenum="1" />
 <?php elseif ($furnish) : ?>
     <sethtmlpageheader name="cwmHeader" value="on" show-this-page="1" />
     <sethtmlpagefooter name="cwmFooter" value="on" show-this-page="1" />
@@ -695,7 +770,7 @@ $currentLetter = null;
 if ($this->pdfLayout === 'photo_grid') {
     $renderGrid($this->items);
 } elseif ($this->pdfLayout === 'roster') {
-    $renderRoster($this->items, $this->showSectionHeaders);
+    $renderRoster($this->items, $this->showSectionHeaders, true);
 } elseif ($this->pdfLayout === 'family') {
     // Family-centric: optionally a photo grid of every household first, then
     // the households grouped under alphabetical surname dividers.
@@ -752,3 +827,60 @@ if ($this->appendRoster && $this->pdfLayout !== 'roster') {
     $sectionHeading(Text::_('COM_CWMCONNECT_PDF_ROSTER_HEADING'));
     $renderRoster($this->items, $this->showSectionHeaders);
 }
+
+// ── Back of the book: birthdays, anniversaries, the index of names ──────
+$backSections = [
+    ['heading' => Text::_('COM_CWMCONNECT_PDF_BIRTHDAYS_HEADING'),     'months' => $this->showBirthdays ? $this->birthdaysByMonth() : []],
+    ['heading' => Text::_('COM_CWMCONNECT_PDF_ANNIVERSARIES_HEADING'), 'months' => $this->showAnniversaries ? $this->anniversariesByMonth() : []],
+];
+
+foreach ($backSections as $backSection) {
+    if ($backSection['months'] === []) {
+        continue;
+    }
+
+    echo '<div class="pagebreak"></div>';
+    $sectionHeading($backSection['heading']);
+    $monthList($backSection['months']);
+}
+
+if ($this->showIndex) {
+    echo '<div class="pagebreak"></div>';
+    $sectionHeading(Text::_('COM_CWMCONNECT_PDF_INDEX_HEADING'));
+    echo '<columns column-count="2" column-gap="8" />';
+    echo '<indexinsert usedivletters="on" links="off" collation="en_US.utf8" collation-group="English_United_States" />';
+    echo '<columns column-count="1" />';
+}
+
+// ── Back cover: no header or footer, like the front ────────────────────
+$churchName = trim((string) ($cover['name'] ?? ''));
+
+if ($this->showBackCover && $furnish && $churchName !== '') :
+    $backAddress = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($cover['address'] ?? '')) ?: [])));
+    $backContact = array_values(array_filter([trim((string) ($cover['phone'] ?? '')), trim((string) ($cover['email'] ?? '')), trim((string) ($cover['website'] ?? ''))]));
+    ?>
+    <pagebreak page-selector="front" />
+    <div class="back">
+        <div class="back-name"><?php echo $this->escape($churchName); ?></div>
+        <div class="back-rule"></div>
+        <?php if ($verse !== '') : ?>
+            <div class="back-verse"><?php echo nl2br($this->escape($verse)); ?></div>
+            <?php if (trim((string) ($cover['verseRef'] ?? '')) !== '') : ?>
+                <div class="back-ref"><?php echo $this->escape(trim((string) $cover['verseRef'])); ?></div>
+            <?php endif; ?>
+        <?php endif; ?>
+        <?php if ($services !== []) : ?>
+            <div class="back-head"><?php echo Text::_('COM_CWMCONNECT_PDF_WHEN_WE_GATHER'); ?></div>
+            <?php foreach ($services as $serviceLine) : ?>
+                <div class="back-line"><?php echo $this->escape($serviceLine); ?></div>
+            <?php endforeach; ?>
+        <?php endif; ?>
+        <?php if ($backAddress !== [] || $backContact !== []) : ?>
+            <div class="back-head"><?php echo Text::_('COM_CWMCONNECT_PDF_WHERE_TO_FIND_US'); ?></div>
+            <?php foreach (array_merge($backAddress, $backContact) as $backLine) : ?>
+                <div class="back-line"><?php echo $this->escape($backLine); ?></div>
+            <?php endforeach; ?>
+        <?php endif; ?>
+        <div class="back-printed"><?php echo $this->escape(Text::sprintf('COM_CWMCONNECT_PDF_PRINTED', date('F j, Y'))); ?></div>
+    </div>
+<?php endif; ?>
