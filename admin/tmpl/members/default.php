@@ -30,6 +30,15 @@ if ($saveOrder && !empty($this->items)) {
     $saveOrderingUrl = 'index.php?option=com_cwmconnect&task=members.saveOrderAjax&tmpl=component&' . Session::getFormToken() . '=1';
     HTMLHelper::_('draggablelist.draggable');
 }
+
+$this->getDocument()->getWebAssetManager()->addInlineStyle(
+    // Sized here, not in a stylesheet: the list loads none of ours.
+    '.cwm-photo-peek { position: relative; display: inline-block; vertical-align: middle; }'
+    . '.cwm-photo-peek .cd-h-img { width: 36px; height: 48px; object-fit: cover; }'
+    . '.cwm-photo-peek-large { display: none; position: absolute; z-index: 1050; left: 44px; top: -8px;'
+    . ' width: 180px; height: 240px; object-fit: cover; background: var(--body-bg, #fff); border: 1px solid var(--border-color, #ccc); }'
+    . '.cwm-photo-peek:hover .cwm-photo-peek-large, .cwm-photo-peek:focus .cwm-photo-peek-large { display: block; }'
+);
 ?>
 <form action="<?php echo Route::_('index.php?option=com_cwmconnect&view=members'); ?>" method="post"
       name="adminForm" id="adminForm">
@@ -124,7 +133,13 @@ if ($saveOrder && !empty($this->items)) {
                                     <div class="small">
                                         <?php echo Text::sprintf('JGLOBAL_LIST_ALIAS', $this->escape($item->alias)); ?>
                                         <?php if (!empty($item->image)) : ?>
-                                            <img class="cd-h-img" alt="" src="<?php echo Route::_('index.php?option=com_cwmconnect&task=photo.serve&id=' . (int) $item->id); ?>">
+                                            <?php // The thumbnail, and a larger copy that shows on hover or focus and loads only then.?>
+                                            <span class="cwm-photo-peek ms-1" tabindex="0">
+                                                <img class="cd-h-img rounded" alt="" width="36" height="48" loading="lazy" decoding="async"
+                                                     src="<?php echo Route::_('index.php?option=com_cwmconnect&task=photo.serve&size=thumb&id=' . (int) $item->id); ?>">
+                                                <img class="cwm-photo-peek-large rounded shadow" alt="<?php echo $this->escape($item->name); ?>" width="180" height="240" loading="lazy" decoding="async"
+                                                     src="<?php echo Route::_('index.php?option=com_cwmconnect&task=photo.serve&size=medium&id=' . (int) $item->id); ?>">
+                                            </span>
                                         <?php endif; ?>
                                     </div>
                                     <div class="small">

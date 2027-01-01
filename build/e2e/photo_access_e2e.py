@@ -22,6 +22,7 @@ import os
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -65,6 +66,19 @@ def fetch(c, path):
         return r.status, r.headers, r.read()
     except urllib.error.HTTPError as e:
         return e.code, e.headers, e.read()
+
+
+def jpeg_size(body):
+    """The width and height of a JPEG, from its frame header; None for anything else."""
+    i = 2
+    while body[:2] == b'\xff\xd8' and i + 9 < len(body):
+        if body[i] != 0xFF:
+            return None
+        marker, length = body[i + 1], int.from_bytes(body[i + 2:i + 4], 'big')
+        if 0xC0 <= marker <= 0xC3:
+            return int.from_bytes(body[i + 7:i + 9], 'big'), int.from_bytes(body[i + 5:i + 7], 'big')
+        i += 2 + length
+    return None
 
 
 def household(alias, name, image):
@@ -171,6 +185,21 @@ try:
     check('no token and no session is refused', status == 403, f'{status} {got}')
     status, _, got = which(Client(), mm(m_raised, f'&token={viv_token}'))
     check("a token is held to the row's access level by its owner's levels", got == 'pa-raised.png', f'{status} {got}')
+    print('== the admin members list shows small photos')
+    seeded = sql(f"SELECT id FROM {t('cwmconnect_details')} WHERE alias LIKE 'seed-dir-%' AND image LIKE '%.jpg' LIMIT 1")
+    if seeded:
+        sid = int(seeded[0][0])
+        admin_photo = lambda extra: f'/administrator/index.php?option=com_cwmconnect&task=photo.serve&id={sid}{extra}'
+        _, _, original = fetch(admin, admin_photo(''))
+        status, _, thumb = fetch(admin, admin_photo('&size=thumb'))
+        check('the list asks for a 300 x 400 thumbnail, smaller than the photo', status == 200 and jpeg_size(thumb) == (300, 400)
+              and len(thumb) < len(original), f'{status} {jpeg_size(thumb)} {len(thumb)}b vs {len(original)}b')
+        status, _, medium = fetch(admin, admin_photo('&size=medium'))
+        check('the hover size falls back to the photo when the sync made no copy of it', status == 200 and medium == original, f'{status} {len(medium)}b')
+        _, _, body = fetch(admin, '/administrator/index.php?option=com_cwmconnect&view=members&filter[search]=' + urllib.parse.quote(f'id:{sid}'))
+        body = body.decode('utf-8', 'replace')
+        check('... and the list sizes it, with the larger copy only on hover', 'size=thumb' in body and 'width="36"' in body
+              and 'cwm-photo-peek-large' in body and 'size=medium' in body and 'loading="lazy"' in body)
 finally:
     cleanup()
     if level == '<none>':
