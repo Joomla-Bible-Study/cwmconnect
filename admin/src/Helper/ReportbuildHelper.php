@@ -575,6 +575,8 @@ class ReportbuildHelper
         $presenter->showSectionHeaders = (bool) $params->get('pdf_section_headers', 1);
         $presenter->pdfLayout          = (string) $params->get('pdf_layout', 'family');
         $presenter->appendRoster       = (bool) $params->get('pdf_append_roster', 0);
+        $presenter->familiesPerPage    = DirectoryPdfDocument::familiesPerPage($params);
+        $presenter->showFamilyGrid     = (bool) $params->get('pdf_family_grid', 0);
         $presenter->showHiddenBadges   = $includeHidden;
 
         if ($presenter->pdfLayout === 'family') {

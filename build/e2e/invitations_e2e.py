@@ -108,7 +108,7 @@ def link(token):
 
 
 def send(admin, *mids):
-    _, _, page = admin.get(SITE + '/administrator/index.php?option=com_cwmconnect&view=invitations')
+    _, _, page = admin.get(SITE + '/administrator/index.php?option=com_cwmconnect&view=invitations&list[limit]=0')
     _, status, body = admin.post(SITE + '/administrator/index.php?option=com_cwmconnect',
                                  [('task', 'invitations.send'), (form_token(page), '1')] + [('cid[]', m) for m in mids])
     return messages(body) or [f'HTTP {status}']
@@ -172,7 +172,7 @@ try:
     clear_mail()
 
     print('== who can be invited')
-    _, status, page = admin.get(SITE + '/administrator/index.php?option=com_cwmconnect&view=invitations')
+    _, status, page = admin.get(SITE + '/administrator/index.php?option=com_cwmconnect&view=invitations&list[limit]=0')
     can = ('Ann Invitee', 'Bea Invitee', 'Cy Invitee', 'Dee Invitee', 'Eve Invitee', 'Fay Invitee')
     cannot = ('Tam Twin', 'Tia Twin', 'Kit Invitee', 'Hal Invitee', 'Olly Invitee')
     check('the list has the six who can be invited', all(n in page for n in can), f'HTTP {status} missing {[n for n in can if n not in page]}')
@@ -193,7 +193,7 @@ try:
           (mail or {}).get('subject', 'no mail'))
     kept = stored[ann][0][1] if stored[ann] else ''
     check('only the hash of the link\'s token is kept', token is not None and kept == hashlib.sha256(token.encode()).hexdigest() and token not in kept)
-    _, _, page = admin.get(SITE + '/administrator/index.php?option=com_cwmconnect&view=invitations')
+    _, _, page = admin.get(SITE + '/administrator/index.php?option=com_cwmconnect&view=invitations&list[limit]=0')
     check('the list no longer shows them as not invited', 'Ann Invitee' not in page and 'Eve Invitee' not in page)
 
     print('== Ann makes an account, with registration switched off')

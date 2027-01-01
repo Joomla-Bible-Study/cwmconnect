@@ -87,6 +87,9 @@ final class DirectoryPdfDocument
             // Local files only: no http(s) fetch for an image or stylesheet named in the
             // rendered HTML, such as an <img src="http..."> in the welcome text.
             'whitelistStreamWrappers' => ['file'],
+            // A block that may not split moves to the next page whole, rather
+            // than being shrunk until it fits.
+            'shrink_tables_to_fit' => 1,
         ];
 
         // Black & white: restrict the output colour space to grayscale (1).
@@ -95,6 +98,22 @@ final class DirectoryPdfDocument
         }
 
         return DirectoryPdfFonts::config($config);
+    }
+
+    /**
+     * Households per page in the family layout: 8, 4 or 2; anything else is 8.
+     *
+     * @param   Registry  $params  Component options.
+     *
+     * @return  int
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function familiesPerPage(Registry $params): int
+    {
+        $value = (int) $params->get('pdf_families_per_page', 8);
+
+        return \in_array($value, [2, 4, 8], true) ? $value : 8;
     }
 
     /**

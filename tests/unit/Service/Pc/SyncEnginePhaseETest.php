@@ -79,6 +79,41 @@ final class SyncEnginePhaseETest extends TestCase
     }
 
     #[Test]
+    public function initialsAvatarClearsTheStoredPhotoWithoutReachingTheCache(): void
+    {
+        $client = $this->clientReturning($this->pageWith([$this->personWithAvatar(1, 'https://avatars.planningcenteronline.com/uploads/initials/SA.png')]));
+        $repo   = $this->trackingRepo('oldhash');
+        $cache  = $this->countingCache();
+
+        new SyncEngine($client, $repo, new PersonMapper(), null, null, $cache)->run([]);
+
+        self::assertSame(0, $cache->calls, 'Generated initials are never downloaded.');
+        self::assertSame([['pcPersonId' => 1, 'relativePath' => '', 'hash' => '']], $repo->imageWrites);
+    }
+
+    #[Test]
+    public function removedPhotoClearsTheStoredOne(): void
+    {
+        $client = $this->clientReturning($this->pageWith([$this->personWithAvatar(1, null)]));
+        $repo   = $this->trackingRepo('oldhash');
+
+        new SyncEngine($client, $repo, new PersonMapper(), null, null, $this->countingCache())->run([]);
+
+        self::assertSame([['pcPersonId' => 1, 'relativePath' => '', 'hash' => '']], $repo->imageWrites);
+    }
+
+    #[Test]
+    public function noPhotoAndNothingStoredWritesNothing(): void
+    {
+        $client = $this->clientReturning($this->pageWith([$this->personWithAvatar(1, 'https://avatars.planningcenteronline.com/uploads/initials/SA.png')]));
+        $repo   = $this->trackingRepo(null);
+
+        new SyncEngine($client, $repo, new PersonMapper(), null, null, $this->countingCache())->run([]);
+
+        self::assertSame([], $repo->imageWrites);
+    }
+
+    #[Test]
     public function photoStepIsSkippedWhenNoCacheIsWired(): void
     {
         $client = $this->clientReturning($this->pageWith([$this->personWithAvatar(1, 'https://x/abc.png')]));
@@ -128,9 +163,11 @@ final class SyncEnginePhaseETest extends TestCase
         };
     }
 
-    private function trackingRepo(): MemberRepositoryInterface
+    private function trackingRepo(?string $storedHash = null): MemberRepositoryInterface
     {
-        return new class implements MemberRepositoryInterface {
+        return new class ($storedHash) implements MemberRepositoryInterface {
+            public function __construct(private readonly ?string $storedHash) {}
+
             /** @var list<array{pcPersonId: int, relativePath: string, hash: string}> */
             public array $imageWrites = [];
 
@@ -160,7 +197,7 @@ final class SyncEnginePhaseETest extends TestCase
 
             public function findImageHashByPcPersonId(int $pcPersonId): ?string
             {
-                return null;
+                return $this->storedHash;
             }
         };
     }

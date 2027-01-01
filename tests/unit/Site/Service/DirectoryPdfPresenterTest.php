@@ -308,6 +308,91 @@ final class DirectoryPdfPresenterTest extends TestCase
         self::assertGreaterThanOrEqual(5, $mpdf->page);
     }
 
+    /**
+     * Write a small JPEG into the test site's photo cache and return its name.
+     */
+    private static function photo(string $name): string
+    {
+        $dir = JPATH_ROOT . '/media/com_cwmconnect/photos';
+        @mkdir($dir . '/thumb', 0o755, true);
+        $image = imagecreatetruecolor(60, 80);
+        imagefill($image, 0, 0, imagecolorallocate($image, 120, 150, 200));
+        imagejpeg($image, $dir . '/' . $name);
+
+        return $name;
+    }
+
+    #[Test]
+    public function householdPictureFallsBackToAdultsPhotosButNeverAChilds(): void
+    {
+        $single = ['surname' => 'Lone', 'image' => '', 'members' => [self::member(['surname' => 'Lone', 'image' => self::photo('cwm-test-lone.jpg')])]];
+        self::assertNotNull($this->presenter->householdPhotoSrc($single), "someone on their own shows their own photo");
+
+        $couple = ['surname' => 'Pair', 'image' => '', 'members' => [
+            self::member(['surname' => 'Pair', 'image' => self::photo('cwm-test-a.jpg')]),
+            self::member(['surname' => 'Pair', 'image' => self::photo('cwm-test-b.jpg')]),
+        ]];
+        $mosaic = (string) $this->presenter->householdPhotoSrc($couple);
+        self::assertStringContainsString('cwmconnect-mosaic-', $mosaic, 'two adults: one picture made of both');
+        self::assertStringNotContainsString('/media/', $mosaic, 'the combined picture is never kept in the photo cache');
+        self::assertFileExists($mosaic);
+        self::assertSame($mosaic, $this->presenter->householdPhotoSrc($couple), 'built once per render');
+        $this->presenter->discardTemporaryPictures();
+        self::assertFileDoesNotExist($mosaic, 'deleted once the PDF is written');
+
+        $withChild = ['surname' => 'Kid', 'image' => '', 'members' => [
+            self::member(['surname' => 'Kid', 'image' => '']),
+            self::member(['surname' => 'Kid', 'image' => self::photo('cwm-test-kid.jpg'), 'is_child' => 1]),
+        ]];
+        self::assertNull($this->presenter->householdPhotoSrc($withChild), "a child's photo is never used");
+
+        $none = ['surname' => 'None', 'image' => '', 'members' => [self::member(['surname' => 'None'])]];
+        self::assertNull($this->presenter->householdPhotoSrc($none), 'no photo: no blank tile');
+        self::assertNotNull($this->presenter->householdTileSrc($none), 'the photo grid still gets an initials tile');
+
+        foreach (glob(JPATH_ROOT . '/media/com_cwmconnect/photos/cwm-test-*') ?: [] as $file) {
+            @unlink($file);
+        }
+    }
+
+    #[Test]
+    public function familyEntriesFollowTheFamiliesPerPageChoice(): void
+    {
+        @mkdir(JPATH_ROOT . '/media/com_cwmconnect/photos/thumb', 0o755, true);
+
+        $this->presenter->pdfLayout = 'family';
+        $this->presenter->items     = [
+            self::member(['surname' => 'Abbott', 'fname' => 'Marie']),
+            self::member(['surname' => 'Brennan', 'fname' => 'Sam']),
+        ];
+
+        $compact = $this->presenter->renderHtml();
+        self::assertStringNotContainsString('<img', explode('class="letter"', $compact, 2)[1] ?? '', 'compact style: no picture, no tile');
+        self::assertStringNotContainsString('class="grid"', $compact, 'no photo grid unless asked for');
+
+        $presenter                  = new DirectoryPdfPresenter();
+        $presenter->pdfLayout       = 'family';
+        $presenter->items           = $this->presenter->items;
+        $presenter->familiesPerPage = 2;
+        $presenter->showFamilyGrid  = true;
+        $large                      = $presenter->renderHtml();
+
+        self::assertStringContainsString('fam-two', $large);
+        self::assertStringContainsString('/thumb/ph/card-', $large, 'large style: a soft card keeps the column even');
+        self::assertStringContainsString('class="grid"', $large, 'the photo grid when asked for');
+    }
+
+    #[Test]
+    public function aLetterHeadingSharesItsBlockWithTheFirstFamilies(): void
+    {
+        $this->presenter->pdfLayout = 'family';
+        $this->presenter->items     = [self::member(['surname' => 'Abbott', 'fname' => 'Marie'])];
+
+        $html = $this->presenter->renderHtml();
+
+        self::assertMatchesRegularExpression('~<table class="entry-grid" style="page-break-inside: avoid;"><tbody><tr><td colspan="2" class="letter-cell"><div class="letter">A</div>~', $html);
+    }
+
     #[Test]
     public function householdDisplayNameListsEveryMemberIncludingChildren(): void
     {

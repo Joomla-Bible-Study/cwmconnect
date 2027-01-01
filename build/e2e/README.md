@@ -22,6 +22,10 @@ python3 build/e2e/visibility_e2e.py cwmconnect-j6        # one script
 - They need the sites running. Start a stopped site with `ddev start cwmconnect-j6`. When you're done, stop the sites you used with `ddev stop cwmconnect-j6`, which keeps its database. Don't leave them running while you wait on CI or a review.
 - Some take options, listed in the usage line at the top of each script. For example, `pdf_download_e2e.py --install` installs the built package itself, `privacy_e2e.py --finder` adds the Smart Search checks, and `photo_thumb_e2e.py --exif-on` runs on a site that has exif.
 
+## A made-up directory to look at
+
+`seed_directory.py <site-id>` fills a test site with an invented church directory and leaves it there: 28 households of one to five people, children included, and 16 people in no household, with drawn placeholder portraits and family pictures. Some households have a family photo, some only their adults' photos, some none, so the directory PDF and the household cards can be judged on real-looking data. Their aliases start with `seed-dir-`. Running it again replaces them; `--remove` takes them away. The regression set passes with them in place.
+
 ## The scripts
 
 `regress.sh` runs these:

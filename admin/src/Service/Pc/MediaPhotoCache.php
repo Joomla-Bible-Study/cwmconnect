@@ -29,11 +29,10 @@ use Joomla\CMS\Http\Http;
  * different URLs guarantee two different photos — we don't need to fetch
  * bytes just to diff. Per Decision #13 in the spec.
  *
- * Placeholder skip: PC returns `demographic_avatar_url` for everyone
- * (initials-on-coloured-circle). We treat that as "no photo" so the cache
- * doesn't fill with hundreds of identical-but-named placeholders. The
- * detection is path-based — anything under `/static/` or with
- * `demographic_avatar` in the URL is skipped.
+ * Placeholder skip: a person or household with no photo gets a generated
+ * stand-in from Planning Center (initials, a coloured square). We treat that
+ * as "no photo" so the cache doesn't fill with hundreds of identical-but-named
+ * placeholders; {@see AvatarUrl::isPlaceholder()} holds the rule.
  *
  * @since  2.0.0
  */
@@ -278,18 +277,7 @@ final class MediaPhotoCache implements PhotoCacheInterface
      */
     private function looksLikePlaceholder(string $url): bool
     {
-        $path = parse_url($url, \PHP_URL_PATH);
-
-        if (!\is_string($path) || $path === '') {
-            return false;
-        }
-
-        return str_contains($path, '/static/')
-            || str_contains($path, 'demographic_avatar')
-            || str_contains($path, 'avatar_default')
-            // Households with no uploaded photo get a generated coloured square
-            // (e.g. cloudfront `/455-square.png`); treat it as "no photo".
-            || str_ends_with($path, '-square.png');
+        return AvatarUrl::isPlaceholder($url);
     }
 
     /**

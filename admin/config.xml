@@ -353,6 +353,28 @@
 			<option value="photo_grid">COM_CWMCONNECT_FIELD_PDF_LAYOUT_PHOTO_GRID</option>
 			<option value="roster">COM_CWMCONNECT_FIELD_PDF_LAYOUT_ROSTER</option>
 		</field>
+		<field name="pdf_families_per_page"
+		       type="list"
+		       default="8"
+		       label="COM_CWMCONNECT_FIELD_PDF_FAMILIES_PER_PAGE_LABEL"
+		       description="COM_CWMCONNECT_FIELD_PDF_FAMILIES_PER_PAGE_DESC"
+		       showon="pdf_layout:family"
+		>
+			<option value="8">COM_CWMCONNECT_FIELD_PDF_FAMILIES_PER_PAGE_8</option>
+			<option value="4">COM_CWMCONNECT_FIELD_PDF_FAMILIES_PER_PAGE_4</option>
+			<option value="2">COM_CWMCONNECT_FIELD_PDF_FAMILIES_PER_PAGE_2</option>
+		</field>
+		<field name="pdf_family_grid"
+		       type="radio"
+		       layout="joomla.form.field.radio.switcher"
+		       default="0"
+		       label="COM_CWMCONNECT_FIELD_PDF_FAMILY_GRID_LABEL"
+		       description="COM_CWMCONNECT_FIELD_PDF_FAMILY_GRID_DESC"
+		       showon="pdf_layout:family"
+		>
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
 		<field name="pdf_append_roster"
 		       type="radio"
 		       layout="joomla.form.field.radio.switcher"
