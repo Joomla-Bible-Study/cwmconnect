@@ -243,6 +243,83 @@ final class DirectoryPdfPresenter
     public bool $showBackCover = false;
 
     /**
+     * How phone numbers are written; one of {@see DirectoryPdfDocument::PHONE_FORMATS}.
+     *
+     * @var    string
+     * @since  __DEPLOY_VERSION__
+     */
+    public string $phoneFormat = 'asis';
+
+    /**
+     * Whether the book ends with its back cover: asked for, with the running
+     * furniture the members' copy has, and a church name to put on it.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function hasBackCover(): bool
+    {
+        return $this->showBackCover && $this->furniture !== [] && trim((string) ($this->cover['name'] ?? '')) !== '';
+    }
+
+    /**
+     * A phone number as the directory prints it, so they all look alike.
+     *
+     * Only a number that is plainly North American is rewritten: ten digits,
+     * or eleven starting with 1, with valid area code and exchange, and an
+     * extension kept. Anything else is printed as stored, since the
+     * directory may be a church's anywhere. The stored value never changes.
+     *
+     * @param   string  $raw  The number as stored.
+     *
+     * @return  string
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function phone(string $raw): string
+    {
+        $raw = trim($raw);
+
+        if ($raw === '' || $this->phoneFormat === 'asis') {
+            return $raw;
+        }
+
+        $main = $raw;
+        $ext  = '';
+
+        if (preg_match('/^(.*?)\s*(?:x|ext\.?|extension)\s*(\d{1,6})$/i', $raw, $m) === 1) {
+            [$main, $ext] = [$m[1], $m[2]];
+        }
+
+        // Letters, or a country code other than +1: not ours to rewrite.
+        if (preg_match('/[^\d\s().+\-\/]/', $main) === 1
+            || (str_starts_with($main, '+') && !str_starts_with((string) preg_replace('/\s+/', '', $main), '+1'))) {
+            return $raw;
+        }
+
+        $digits = (string) preg_replace('/\D/', '', $main);
+
+        if (\strlen($digits) === 11 && $digits[0] === '1') {
+            $digits = substr($digits, 1);
+        }
+
+        if (\strlen($digits) !== 10 || $digits[0] < '2' || $digits[3] < '2') {
+            return $raw;
+        }
+
+        [$area, $exchange, $line] = [substr($digits, 0, 3), substr($digits, 3, 3), substr($digits, 6)];
+
+        $number = match ($this->phoneFormat) {
+            'dashes' => $area . '-' . $exchange . '-' . $line,
+            'dots'   => $area . '.' . $exchange . '.' . $line,
+            default  => '(' . $area . ') ' . $exchange . '-' . $line,
+        };
+
+        return $ext !== '' ? $number . ' x' . $ext : $number;
+    }
+
+    /**
      * Accent colour (`#rrggbb`) for the cover band, headings and dividers.
      *
      * @var    string

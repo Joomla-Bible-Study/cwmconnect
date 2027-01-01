@@ -19,6 +19,8 @@ use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoThumbnailer;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Helper\PhotoAccess;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryMpdf;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfBooklet;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfDocument;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
 use Joomla\CMS\Component\ComponentHelper;
@@ -618,13 +620,14 @@ class ReportbuildHelper
             },
         ];
 
-        $presenter->accent   = DirectoryPdfDocument::accent($params);
+        $presenter->accent      = DirectoryPdfDocument::accent($params);
+        $presenter->phoneFormat = DirectoryPdfDocument::phoneFormat($params);
         $presenter->pageSize = DirectoryPdfDocument::pageSize($params);
 
         $config = DirectoryPdfDocument::config($params, (string) $app->get('tmp_path', sys_get_temp_dir()));
 
         try {
-            $mpdf = new \Mpdf\Mpdf($config);
+            $mpdf = new DirectoryMpdf($config);
 
             $title = Text::_('COM_CWMCONNECT_PDF_TITLE');
             $mpdf->SetTitle($title);
@@ -642,14 +645,29 @@ class ReportbuildHelper
             );
 
             $mpdf->WriteHTML($presenter->renderHtml());
-        } catch (\Mpdf\MpdfException $e) {
+            $content = $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
+
+            // A booklet is padded to a multiple of four pages, and laid out to fold when asked.
+            if (DirectoryPdfDocument::isBooklet($params)) {
+                $content = DirectoryPdfBooklet::finish(
+                    $content,
+                    $config,
+                    DirectoryPdfDocument::foldedSheet($params),
+                    DirectoryPdfBooklet::notesHtml(Text::_('COM_CWMCONNECT_PDF_NOTES_HEADING'), $presenter->accent, $presenter->pageSize),
+                    $presenter->hasBackCover(),
+                );
+            }
+        } catch (\Exception $e) {
+            // mPDF's and the PDF reader's errors alike.
             throw new \RuntimeException(Text::sprintf('COM_CWMCONNECT_PDF_ERROR_RENDER', $e->getMessage()));
+        } finally {
+            $presenter->discardTemporaryPictures();
         }
 
         $stem = preg_replace('/[^A-Za-z0-9._-]/', '_', $report ?: 'directory') ?: 'directory';
 
         return [
-            'content' => $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN),
+            'content' => $content,
             'name'    => $stem . '-' . date('Y-m-d-His') . '.pdf',
         ];
     }

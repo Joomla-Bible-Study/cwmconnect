@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Live check of the back of the members' directory PDF: the index of names and the back cover.
+"""Live check of the members' directory PDF: its index of names, back cover, paper and booklet.
 
 Reads the made-up directory seed_directory.py leaves on the test site (and runs
 it first when the site has none). At eight,
 four and two families a page, with the contents page on, every person in the
 seed has an index entry, each entry's page number is the one printed in the
 footer of the page their family is on, and the back cover closes the book.
+Then the paper: A4 pages, a booklet padded with Notes pages to a multiple of
+four with its back cover last, the same booklet laid two pages a side on
+landscape sheets in fold order, and phone numbers in the chosen format.
 Usage: pdf_index_e2e.py <site-id>
 """
 import json
@@ -43,8 +46,8 @@ def set_params(**values):
     sql(f"UPDATE {t('extensions')} SET params = {expr} WHERE {COMPONENT}")
 
 
-def pages_of(client):
-    """The PDF's pages, each as its text with ligatures spelt out."""
+def pages_of(client, size=None):
+    """The PDF's pages, each as its text with ligatures spelt out; with size, also the first page's size in points."""
     jar = next(h.cookiejar for h in client.op.handlers if isinstance(h, urllib.request.HTTPCookieProcessor))
     with urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar)).open(PDF, timeout=300) as r:
         body = r.read()
@@ -52,9 +55,14 @@ def pages_of(client):
         fh.write(body)
         path = fh.name
     try:
-        count = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', path], capture_output=True, text=True).stdout).group(1))
-        return [unicodedata.normalize('NFKC', subprocess.run(['pdftotext', '-f', str(i), '-l', str(i), '-layout', path, '-'],
-                                                             capture_output=True, text=True).stdout) for i in range(1, count + 1)]
+        info = subprocess.run(['pdfinfo', path], capture_output=True, text=True).stdout
+        count = int(re.search(r'Pages:\s+(\d+)', info).group(1))
+        texts = [unicodedata.normalize('NFKC', subprocess.run(['pdftotext', '-f', str(i), '-l', str(i), '-layout', path, '-'],
+                                                              capture_output=True, text=True).stdout) for i in range(1, count + 1)]
+        if size:
+            w, h = re.search(r'Page size:\s+([\d.]+) x ([\d.]+)', info).groups()
+            return texts, (round(float(w)), round(float(h)))
+        return texts
     finally:
         os.remove(path)
 
@@ -76,7 +84,7 @@ try:
     admin = site_login(ADMIN_USER, ADMIN_PASS)
     for per_page in (8, 4, 2):
         set_params(pdf_layout='family', pdf_families_per_page=per_page, pdf_contents=1, pdf_index=1, pdf_back_cover=1, pdf_cover=1,
-                   pdf_append_roster=0, pdf_birthdays=0, pdf_anniversaries=0)
+                   pdf_append_roster=0, pdf_birthdays=0, pdf_anniversaries=0, pdf_page_size='letter', pdf_phone_format='parens')
         pages = pages_of(admin)
         start = max(i for i, p in enumerate(pages) if 'Index of Names' in p)
         listing = pages[:start]
@@ -103,6 +111,24 @@ try:
               listed is not None and int(listed.group(1)) == footer(pages[start]), f'{listed.group(1) if listed else None} vs {footer(pages[start])}')
         check(f'{per_page} a page: the back cover closes the book, with no footer', 'Printed ' in pages[-1] and footer(pages[-1]) is None,
               pages[-1].strip()[-80:])
+    print('== paper, booklets and phone numbers')
+    set_params(pdf_families_per_page=8, pdf_page_size='a4', pdf_phone_format='dashes')
+    pages, size = pages_of(admin, size=True)
+    check('A4 pages', size == (595, 842), str(size))
+    check('phone numbers in the chosen format', any(re.search(r'\b615-555-\d{4}\b', p) for p in pages)
+          and not any(re.search(r'\(615\) 555-\d{4}', p) for p in pages))
+    set_params(pdf_page_size='booklet', pdf_booklet_sheets=0)
+    book, size = pages_of(admin, size=True)
+    check('single booklet pages: half-letter, a multiple of four', size == (396, 612) and len(book) % 4 == 0, f'{size}, {len(book)} pages')
+    check('... with the back cover last and any Notes pages just before it', 'Printed ' in book[-1]
+          and all('Notes' in p for p in book[len(book) - 1 - sum(1 for p in book if p.strip().startswith('Notes')):-1]))
+    set_params(pdf_booklet_sheets=1)
+    sheets, size = pages_of(admin, size=True)
+    check('folded: landscape Letter sheets, two pages a side', size == (792, 612) and len(sheets) == len(book) // 2,
+          f'{size}, {len(sheets)} sides for {len(book)} pages')
+    outside = ' '.join(sheets[0].split())
+    check('... the outside of the first sheet is the back cover beside the front cover', 'Printed ' in outside
+          and 'CHURCH DIRECTORY' in outside.upper(), outside[:120])
 finally:
     sql(f"UPDATE {t('extensions')} SET params = '" + original.replace('\\', '\\\\').replace("'", "\\'") + f"' WHERE {COMPONENT}")
 

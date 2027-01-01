@@ -302,7 +302,7 @@ try:
     uid = {name: int(user_id(name)) for name in USERS}
     sql(f"INSERT INTO {t('user_usergroup_map')} (user_id, group_id) VALUES ({uid['vz-lea']}, {LEADERS})")
     sql(f"UPDATE {t('assets')} SET rules = JSON_SET(rules, '$.\"cwmconnect.directory.full\"', JSON_OBJECT('{LEADERS}', 1), '$.\"cwmconnect.directory.map\"', JSON_OBJECT('2', 1)) WHERE name = 'com_cwmconnect'")
-    params("'$.allow_vcard', '1', '$.show_email_form', '1'")
+    params("'$.allow_vcard', '1', '$.show_email_form', '1', '$.pdf_page_size', 'letter'")
     ctr('mkdir', '-p', 'images/vz', f'{PHOTOS}/households')
     ctr('php', '-r', '$i = imagecreatetruecolor(400, 400); imagefill($i, 0, 0, imagecolorallocate($i, 90, 40, 160)); '
                      f'imagejpeg($i, "images/vz/ann.jpg"); imagejpeg($i, "{PHOTOS}/households/vz-family.jpg"); '

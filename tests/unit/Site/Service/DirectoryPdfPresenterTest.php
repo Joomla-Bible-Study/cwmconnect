@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Tests\Site\Service;
 
+use CWM\Component\Cwmconnect\Site\Service\DirectoryMpdf;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfFonts;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
 use Joomla\CMS\Language\Text;
@@ -561,7 +562,7 @@ final class DirectoryPdfPresenterTest extends TestCase
         $this->presenter->showBackCover     = true;
         $this->presenter->furniture         = ['header' => '', 'footerCentre' => 'For members only'];
 
-        $mpdf = new \Mpdf\Mpdf(DirectoryPdfFonts::config(['mode' => 'utf-8', 'format' => 'Letter', 'tempDir' => sys_get_temp_dir(),
+        $mpdf = new DirectoryMpdf(DirectoryPdfFonts::config(['mode' => 'utf-8', 'format' => 'Letter', 'tempDir' => sys_get_temp_dir(),
             'margin_top' => 18, 'margin_bottom' => 18, 'margin_header' => 7, 'margin_footer' => 7]));
         $mpdf->WriteHTML($this->presenter->renderHtml());
         $pdf = $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
@@ -576,6 +577,104 @@ final class DirectoryPdfPresenterTest extends TestCase
         foreach ($mpdf->Reference as $entry) {
             self::assertSame((string) ($entry['p'][0] - 1), (string) $mpdf->docPageNum($entry['p'][0] + 1), $entry['t']);
         }
+    }
+
+    public static function phones(): iterable
+    {
+        yield 'ten digits' => ['parens', '6155550100', '(615) 555-0100'];
+        yield 'dashes' => ['dashes', '(615) 555.0100', '615-555-0100'];
+        yield 'dots' => ['dots', '615 555 0100', '615.555.0100'];
+        yield 'leading 1' => ['parens', '1-615-555-0100', '(615) 555-0100'];
+        yield '+1' => ['parens', '+1 615 555 0100', '(615) 555-0100'];
+        yield 'extension' => ['parens', '615.555.0100 ext. 12', '(615) 555-0100 x12'];
+        yield 'as stored' => ['asis', '615.555.0100', '615.555.0100'];
+        yield 'a UK number' => ['parens', '+44 20 7946 0958', '+44 20 7946 0958'];
+        yield 'seven digits' => ['parens', '555-0100', '555-0100'];
+        yield 'not an area code' => ['parens', '0155550100', '0155550100'];
+        yield 'letters' => ['parens', '615-JESUS-01', '615-JESUS-01'];
+        yield 'blank' => ['parens', '   ', ''];
+    }
+
+    #[Test]
+    #[DataProvider('phones')]
+    public function phonesLookAlikeWhenTheyArePlainlyNorthAmerican(string $format, string $stored, string $printed): void
+    {
+        $this->presenter->phoneFormat = $format;
+
+        self::assertSame($printed, $this->presenter->phone($stored));
+    }
+
+    #[Test]
+    public function theListingPrintsPhonesInTheChosenFormat(): void
+    {
+        $this->presenter->items       = [self::member(['surname' => 'Fenwick', 'fname' => 'Grace', 'telephone' => '615.555.0100', 'mobile' => '6155550111'])];
+        $this->presenter->pdfLayout   = 'roster';
+        $this->presenter->phoneFormat = 'parens';
+        $this->presenter->cover       = ['phone' => '615-555-0199'];
+        $this->presenter->furniture   = ['header' => ''];
+        $this->presenter->showBackCover = true;
+        $this->presenter->cover['name'] = 'Grace Church';
+
+        $html = $this->presenter->renderHtml();
+
+        self::assertStringContainsString('(615) 555-0100 · (615) 555-0111', $html);
+        self::assertStringContainsString('(615) 555-0199', $html, "the church's own number too");
+        self::assertStringNotContainsString('615.555.0100', $html);
+    }
+
+    #[Test]
+    public function theBackCoverNeedsAChurchNameAndTheMembersCopy(): void
+    {
+        $this->presenter->showBackCover = true;
+        self::assertFalse($this->presenter->hasBackCover(), 'no furniture: the administrator\'s print');
+
+        $this->presenter->furniture = ['header' => ''];
+        self::assertFalse($this->presenter->hasBackCover(), 'no church name');
+
+        $this->presenter->cover = ['name' => 'Grace Church'];
+        self::assertTrue($this->presenter->hasBackCover());
+    }
+
+    #[Test]
+    public function headingsShareAnUnbreakableBlockWithWhatFollowsThem(): void
+    {
+        $this->presenter->items        = [self::member(['surname' => 'Abel', 'fname' => 'Silas']), self::member(['surname' => 'Abel', 'fname' => 'Clara'])];
+        $this->presenter->board        = [self::member(['surname' => 'Smith', 'fname' => 'John', 'is_board' => 1])];
+        $this->presenter->pdfLayout    = 'photo_detail';
+        $this->presenter->showContents = true;
+        $this->presenter->furniture    = ['header' => ''];
+
+        $html = $this->presenter->renderHtml();
+
+        self::assertMatchesRegularExpression(
+            '#<table class="entry">\s*<tr><td colspan="1" class="section-heading-cell"><tocentry content="COM_CWMCONNECT_PDF_BOARD_HEADING" />COM_CWMCONNECT_PDF_BOARD_HEADING</td></tr>#',
+            $html,
+            "a section's heading is the first row of its first entry, and still on the contents page"
+        );
+        self::assertStringNotContainsString('<h2 class="section-heading">COM_CWMCONNECT_PDF_BOARD_HEADING', $html);
+        self::assertStringContainsString(
+            '<table class="entry-grid" style="page-break-inside: avoid;"><tbody><tr><td colspan="2" class="letter-cell"><div class="letter">A</div>',
+            $html,
+            'a letter heading opens the block of its first row'
+        );
+    }
+
+    #[Test]
+    public function theIndexIsTheDirectorysOwnWithLettersInTables(): void
+    {
+        if (!is_file(JPATH_LIBRARIES . '/mpdf/vendor/autoload.php')) {
+            self::markTestSkipped('mpdf library not present.');
+        }
+
+        require_once JPATH_LIBRARIES . '/mpdf/vendor/autoload.php';
+
+        $mpdf = new DirectoryMpdf(DirectoryPdfFonts::config(['mode' => 'utf-8', 'format' => 'Letter', 'tempDir' => sys_get_temp_dir()]));
+        $mpdf->WriteHTML('<p><indexentry content="Abel, Silas" />Abel</p><pagebreak /><p><indexentry content="Osgood, Clara" />Osgood</p>'
+            . '<pagebreak /><columns column-count="2" /><indexinsert usedivletters="on" links="off" /><columns column-count="1" />');
+
+        self::assertCount(2, $mpdf->Reference);
+        self::assertStringStartsWith('%PDF-', $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN));
+        self::assertSame(3, $mpdf->page, 'the index fits its own page');
     }
 
     public static function layoutProvider(): iterable
