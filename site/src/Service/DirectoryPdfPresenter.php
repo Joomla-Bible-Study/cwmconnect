@@ -36,6 +36,15 @@ use Joomla\CMS\Language\Text;
 final class DirectoryPdfPresenter
 {
     /**
+     * The most adults' photos a household's picture is made of, as on the
+     * website's household cards.
+     *
+     * @var    int
+     * @since  __DEPLOY_VERSION__
+     */
+    public const MOSAIC = 4;
+
+    /**
      * @var    list<object>
      * @since  2.0.0
      */
@@ -151,6 +160,25 @@ final class DirectoryPdfPresenter
      * @since  2.0.0
      */
     public bool $showTitleBlock = true;
+
+    /**
+     * Households per page in the family layout: 8 (small picture beside the
+     * details, two columns), 4 (picture above, two columns) or 2 (large
+     * picture beside, one column).
+     *
+     * @var    int
+     * @since  __DEPLOY_VERSION__
+     */
+    public int $familiesPerPage = 8;
+
+    /**
+     * Whether the family layout opens with a photo grid of every household
+     * before the entries.
+     *
+     * @var    bool
+     * @since  __DEPLOY_VERSION__
+     */
+    public bool $showFamilyGrid = false;
 
     /**
      * Running header and footer, drawn on every page after the cover and the
@@ -633,10 +661,15 @@ final class DirectoryPdfPresenter
     }
 
     /**
-     * The household photo for mpdf: the family-unit photo, else the head member's
-     * photo, else a surname initials card.
+     * The picture for a household's entry: its family photo; for someone on
+     * their own, their photo; otherwise up to four of its adults' photos side
+     * by side, as on the website's household cards. Null when there is none,
+     * so the entry is printed without a picture rather than with a blank tile.
      *
-     * @param   array<string, mixed>  $household
+     * Children's photos are never used, and a photo a member hid is already
+     * gone from their row.
+     *
+     * @param   array<string, mixed>  $household  A group from {@see self::households()}.
      *
      * @return  string|null
      *
@@ -650,12 +683,131 @@ final class DirectoryPdfPresenter
             return $family;
         }
 
-        // No household photo on file → a neutral surname-initials card. We do NOT
-        // fall back to a member's photo: a single member's face misrepresents the
-        // whole family. A PC re-sync fills in real household photos.
-        $initials = mb_strtoupper(mb_substr(trim((string) $household['surname']), 0, 2)) ?: '?';
+        $photos = [];
 
-        return $this->placeholderSrc($initials);
+        foreach ($household['members'] as $member) {
+            if ((int) ($member->is_child ?? 0) === 1 || \count($photos) >= self::MOSAIC) {
+                continue;
+            }
+
+            $path = $this->memberPhotoPath($member);
+
+            if ($path !== null) {
+                $photos[] = $path;
+            }
+        }
+
+        return match (\count($photos)) {
+            0       => null,
+            1       => $photos[0],
+            default => $this->mosaic($photos),
+        };
+    }
+
+    /**
+     * The picture for a household's tile on the photo grid pages: its photo as
+     * {@see self::householdPhotoSrc()} picks it, else a surname-initials card,
+     * so the grid stays even.
+     *
+     * @param   array<string, mixed>  $household  A group from {@see self::households()}.
+     *
+     * @return  string|null
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function householdTileSrc(array $household): ?string
+    {
+        return $this->householdPhotoSrc($household)
+            ?? $this->placeholderSrc(mb_strtoupper(mb_substr(trim((string) $household['surname']), 0, 2)) ?: '?');
+    }
+
+    /**
+     * A soft stand-in card, the size of a family picture, for a household
+     * without one in the larger entry styles: a pale panel with the surname's
+     * initial in a ring of the accent colour, so the columns stay even.
+     *
+     * @param   array<string, mixed>  $household  A group from {@see self::households()}.
+     *
+     * @return  string|null
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function householdCardSrc(array $household): ?string
+    {
+        $initial = mb_strtoupper(mb_substr(trim((string) $household['surname']), 0, 1)) ?: '?';
+        $accent  = sscanf($this->accent, '#%02x%02x%02x') ?: [31, 78, 121];
+        $file    = JPATH_ROOT . '/media/com_cwmconnect/photos/thumb/ph/card-' . sha1($initial . $this->accent) . '.png';
+
+        if (is_file($file)) {
+            return $file;
+        }
+
+        $font = JPATH_LIBRARIES . '/mpdf/vendor/mpdf/mpdf/ttfonts/DejaVuSans.ttf';
+        $card = @imagecreatetruecolor(400, 300);
+
+        if ($card === false || !is_file($font)) {
+            return null;
+        }
+
+        imagefill($card, 0, 0, imagecolorallocate($card, 243, 245, 248));
+        $ring = imagecolorallocate($card, (int) $accent[0], (int) $accent[1], (int) $accent[2]);
+        imagesetthickness($card, 3);
+        imageellipse($card, 200, 150, 110, 110, $ring);
+        $box = imagettfbbox(40, 0, $font, $initial) ?: [0, 0, 0, 0, 0, 0, 0, 0];
+        imagettftext($card, 40, 0, (int) (200 - ($box[2] - $box[0]) / 2), (int) (150 + ($box[1] - $box[7]) / 2), $ring, $font, $initial);
+
+        @mkdir(\dirname($file), 0o755, true);
+
+        return imagepng($card, $file) ? $file : null;
+    }
+
+    /**
+     * Put two to four adults' photos together in one picture: two side by
+     * side, three or four in two rows. Built once and kept in the photo cache.
+     *
+     * @param   list<string>  $paths  Absolute paths of 3:4 member thumbnails.
+     *
+     * @return  string|null  The picture's path, or the first photo when it can't be built.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function mosaic(array $paths): ?string
+    {
+        $key  = implode('|', array_map(static fn(string $path): string => $path . '@' . (string) @filemtime($path), $paths));
+        $file = JPATH_ROOT . '/media/com_cwmconnect/photos/thumb/mosaic-' . sha1($key) . '.jpg';
+
+        if (is_file($file)) {
+            return $file;
+        }
+
+        // Each tile is a 300 x 400 thumbnail, with a 12 px white gutter.
+        $cols   = 2;
+        $rows   = \count($paths) > 2 ? 2 : 1;
+        $gutter = 12;
+        $canvas = @imagecreatetruecolor($cols * 300 + $gutter, $rows * 400 + ($rows - 1) * $gutter);
+
+        if ($canvas === false) {
+            return $paths[0];
+        }
+
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+
+        foreach ($paths as $n => $path) {
+            $tile = @imagecreatefromstring((string) @file_get_contents($path));
+
+            if ($tile === false) {
+                continue;
+            }
+
+            // Three photos: the third sits centred on the second row.
+            $x = \count($paths) === 3 && $n === 2 ? (int) (($cols * 300 + $gutter - 300) / 2) : ($n % $cols) * (300 + $gutter);
+            $y = intdiv($n, $cols) * (400 + $gutter);
+            imagecopyresampled($canvas, $tile, $x, $y, 0, 0, 300, 400, imagesx($tile), imagesy($tile));
+        }
+
+        @mkdir(\dirname($file), 0o755, true);
+
+        return imagejpeg($canvas, $file, 85) ? $file : $paths[0];
     }
 
     /**

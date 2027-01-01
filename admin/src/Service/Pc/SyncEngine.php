@@ -866,13 +866,21 @@ final class SyncEngine
 
         $avatarUrl = $this->mapper->extractAvatarUrl($person);
 
-        if ($avatarUrl === null) {
-            return;
-        }
-
         try {
             $currentHash = $this->repository->findImageHashByPcPersonId($pcPersonId);
-            $result      = $this->photoCache->cache($pcPersonId, $avatarUrl, $currentHash);
+
+            // No photo in Planning Center (none, or its generated initials): forget
+            // the one stored before, so a removed photo doesn't linger and a
+            // cached initials image isn't shown as a photo.
+            if ($avatarUrl === null || AvatarUrl::isPlaceholder($avatarUrl)) {
+                if ($currentHash !== null && $currentHash !== '') {
+                    $this->repository->updateImageByPcPersonId($pcPersonId, '', '');
+                }
+
+                return;
+            }
+
+            $result = $this->photoCache->cache($pcPersonId, $avatarUrl, $currentHash);
 
             if ($result === null) {
                 return;
