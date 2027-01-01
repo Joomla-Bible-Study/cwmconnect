@@ -454,8 +454,10 @@ try:
     check('... nor the adult who hid herself, nor the Viziers\' children', not any(x in text for x in ('Kitzia', 'Deirdra Hidden', 'Louvain')),
           str([x for x in ('Kitzia', 'Deirdra Hidden', 'Louvain') if x in text]))
     name, text = pdf_of(who['vz-bob'])
-    check("Bob's PDF lists his children under his family", 'Kitzia' in text and 'Louvain' in text and 'staff' not in name,
-          str([x for x in ('Kitzia', 'Louvain') if x not in text]))
+    # Every member is given the one members copy, as the general membership
+    # sees it: children are in the staff copy only, even a member's own.
+    check("Bob's PDF is the members copy, without children, his own included", not any(x in text for x in ('Kitzia', 'Louvain'))
+          and 'staff' not in name, str([x for x in ('Kitzia', 'Louvain') if x in text]))
     name, text = pdf_of(who['vz-lea'])
     check("Lea's PDF says STAFF COPY, by name and on its pages", 'staff-copy' in name and 'STAFF COPY' in text, name)
     check('... and that it is for church staff only', 'For church staff only' in text and 'For member use only' not in text)
@@ -480,7 +482,7 @@ try:
     check('... and the anniversaries, without the one a household hid', 'Ivy Open' in weddings and 'Grove' not in weddings, weddings[:200])
     check('... and never a year', '1980' not in births and not re.search(r'\b20(01|02)\b', weddings))
     births, _ = back(who['vz-bob'])
-    check("Bob's copy has his own child's birthday", 'Louvain' in births and 'Eve Birthday' not in births)
+    check("Bob's copy, the members copy, has no child's birthday, his own included", 'Louvain' not in births and 'Eve Birthday' not in births)
     births, weddings = back(who['vz-lea'])
     check("Lea's staff copy has every birthday and anniversary",
           all(x in births for x in ('Fay Shown', 'Eve Birthday', 'Deirdra', 'Louvain')) and 'Gus Grove & Hal Grove' in weddings,

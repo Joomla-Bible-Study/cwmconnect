@@ -90,6 +90,13 @@ class HtmlView extends BaseHtmlView
 
         $this->canViewMap = $this->getCurrentUser()->authorise(self::MAP_PERMISSION, 'com_cwmconnect');
 
+        // The "Preparing" page only starts the build and waits; it loads no list.
+        if ($this->getLayout() === 'prepare') {
+            parent::display($tpl);
+
+            return;
+        }
+
         if ($this->getLayout() === 'map') {
             $this->prepareMap($model);
             parent::display($tpl);
