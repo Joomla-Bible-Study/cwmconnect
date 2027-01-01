@@ -17,6 +17,10 @@ use Joomla\CMS\Language\Text;
 
 $currentLetter = null;
 
+// The width inside the margins: the layouts narrow to it on booklet pages.
+$contentWidth = $this->pageSize[0] - $this->margins['left'] - $this->margins['right'];
+$narrow       = $contentWidth < 150;
+
 // Base body size drives everything else via em units, so the "large print"
 // option scales the whole document.
 $fontBase = $this->appearance['fontBasePt'] ?? 10.0;
@@ -42,11 +46,16 @@ $divider = function (object $item) use (&$currentLetter): string {
  * Photo-detail entry: photo left, details right. $isStaff adds the position
  * line. Used by the staff section and the photo_detail listing.
  */
-$renderEntry = function (object $item, string $role = ''): void {
+$renderEntry = function (object $item, string $role = '', string $heading = ''): void {
     // No photo: the details stand alone rather than beside a blank tile.
     $photo = $this->memberPhotoPath($item);
     ?>
     <table class="entry">
+        <?php if ($heading !== '') : ?>
+            <?php // A section's heading is the first row of its first entry, which never splits, so it never ends a page alone.?>
+            <tr><td colspan="<?php echo $photo !== null ? 2 : 1; ?>" class="section-heading-cell"><?php echo $this->showContents ? '<tocentry content="' . $this->escape($heading) . '" />' : ''; ?><?php echo $this->escape($heading); ?></td></tr>
+            <tr><td colspan="<?php echo $photo !== null ? 2 : 1; ?>" style="height: 4mm;"></td></tr>
+        <?php endif; ?>
         <tr>
             <?php if ($photo !== null) : ?>
                 <td class="photo-cell">
@@ -61,7 +70,7 @@ $renderEntry = function (object $item, string $role = ''): void {
                 <?php endif; ?>
 
                 <?php foreach (array_filter([(string) ($item->telephone ?? ''), (string) ($item->mobile ?? '')]) as $phone) : ?>
-                    <div class="line"><?php echo $this->escape($phone); ?></div>
+                    <div class="line"><?php echo $this->escape($this->phone($phone)); ?></div>
                 <?php endforeach; ?>
 
                 <?php if (!empty($item->email_to)) : ?>
@@ -106,7 +115,7 @@ $renderCellInner = function (object $item): void {
                 <?php endif; ?>
 
                 <?php foreach (array_filter([(string) ($item->telephone ?? ''), (string) ($item->mobile ?? '')]) as $phone) : ?>
-                    <div class="line"><?php echo $this->escape($phone); ?></div>
+                    <div class="line"><?php echo $this->escape($this->phone($phone)); ?></div>
                 <?php endforeach; ?>
 
                 <?php if (!empty($item->email_to)) : ?>
@@ -121,14 +130,24 @@ $renderCellInner = function (object $item): void {
 /**
  * Render a list of members as a two-column grid (two entries per row). The
  * outer table paginates between rows; each cell avoids splitting internally.
+ * A letter heading shares an unbreakable block with the first row, so it
+ * never ends a page alone.
  */
-$renderTwoColumn = function (array $members) use ($renderCellInner): void {
+$renderTwoColumn = function (array $members, string $letter = '') use ($renderCellInner): void {
     $members = array_values($members);
     $count   = \count($members);
 
-    echo '<table class="entry-grid"><tbody>';
-
     for ($i = 0; $i < $count; $i += 2) {
+        if ($i === 0) {
+            echo '<table class="entry-grid" style="page-break-inside: avoid;"><tbody>';
+
+            if ($letter !== '') {
+                echo '<tr><td colspan="2" class="letter-cell"><div class="letter">' . $this->escape($letter) . '</div></td></tr>';
+            }
+        } elseif ($i === 2) {
+            echo '<table class="entry-grid"><tbody>';
+        }
+
         echo '<tr><td class="entry-cell">';
         $renderCellInner($members[$i]);
         echo '</td><td class="entry-cell">';
@@ -138,9 +157,11 @@ $renderTwoColumn = function (array $members) use ($renderCellInner): void {
         }
 
         echo '</td></tr>';
-    }
 
-    echo '</tbody></table>';
+        if ($i === 0 || $i + 2 >= $count) {
+            echo '</tbody></table>';
+        }
+    }
 };
 
 /**
@@ -194,7 +215,7 @@ $familyDetails = function (array $household): void {
     <?php foreach ($household['members'] as $member) : ?>
         <?php
         $contact = array_values(array_filter([
-            trim((string) ($member->telephone ?? '')) ?: trim((string) ($member->mobile ?? '')),
+            $this->phone(trim((string) ($member->telephone ?? '')) ?: trim((string) ($member->mobile ?? ''))),
             trim((string) ($member->email_to ?? '')),
         ]));
         ?>
@@ -211,7 +232,7 @@ $familyDetails = function (array $household): void {
  * 2 (large picture beside, one column). Without a picture, the details stand
  * alone instead of beside an empty tile.
  */
-$familyEntry = function (array $household) use ($familyDetails): void {
+$familyEntry = function (array $household) use ($familyDetails, $contentWidth): void {
     $src = $this->householdPhotoSrc($household);
 
     // The larger styles keep their columns even with a soft card in place of
@@ -235,12 +256,14 @@ $familyEntry = function (array $household) use ($familyDetails): void {
     }
 
     $wide = $this->familiesPerPage === 2;
+    // The large picture takes a little under half the width, at 4:3.
+    $photoWidth = (int) round($contentWidth * 0.44);
     ?>
     <table class="cell-entry<?php echo $wide ? ' fam-two' : ''; ?>">
         <tr>
             <?php if ($src !== null) : ?>
-                <td class="<?php echo $wide ? 'fam-two-photo' : 'cell-photo-cell fam-photo-cell'; ?>">
-                    <img class="photo" src="<?php echo $this->escape($src); ?>" style="<?php echo $wide ? 'height: 60mm; max-width: 82mm;' : 'max-width: 30mm; max-height: 30mm;'; ?>" alt="" />
+                <td class="<?php echo $wide ? 'fam-two-photo' : 'cell-photo-cell fam-photo-cell'; ?>"<?php echo $wide ? ' style="width: ' . ($photoWidth + 4) . 'mm;"' : ''; ?>>
+                    <img class="photo" src="<?php echo $this->escape($src); ?>" style="<?php echo $wide ? 'height: ' . (int) round($photoWidth * 0.73) . 'mm; max-width: ' . $photoWidth . 'mm;' : 'max-width: 30mm; max-height: 30mm;'; ?>" alt="" />
                 </td>
             <?php endif; ?>
             <td class="cell-details fam-details<?php echo $src === null ? ' fam-nophoto' : ''; ?>">
@@ -317,7 +340,7 @@ $renderGrid = function (array $items): void {
                                 <div class="grid-nophoto"><span><?php echo $this->escape($this->memberInitials($item)); ?></span></div>
                             <?php endif; ?>
                             <div class="grid-name"><?php echo $this->indexEntry($item); ?><?php echo $this->escape($this->memberName($item)); ?><?php if ($this->isHidden($item)) : ?> <span class="hidden-badge">hidden</span><?php endif; ?></div>
-                            <?php $phone = trim((string) ($item->telephone ?? '')) ?: trim((string) ($item->mobile ?? '')); ?>
+                            <?php $phone = $this->phone(trim((string) ($item->telephone ?? '')) ?: trim((string) ($item->mobile ?? ''))); ?>
                             <?php if ($phone !== '') : ?>
                                 <div class="grid-line"><?php echo $this->escape($phone); ?></div>
                             <?php endif; ?>
@@ -346,8 +369,8 @@ $renderRoster = function (array $items, bool $dividers, bool $index = false) use
         $heading = $dividers ? $divider($item) : '';
         $where   = array_filter([trim((string) ($item->address ?? '')), $this->memberLocality($item)]);
         $contact = array_filter([
-            trim((string) ($item->telephone ?? '')),
-            trim((string) ($item->mobile ?? '')),
+            $this->phone((string) ($item->telephone ?? '')),
+            $this->phone((string) ($item->mobile ?? '')),
             trim((string) ($item->email_to ?? '')),
         ]);
         ?>
@@ -377,10 +400,10 @@ $renderRoster = function (array $items, bool $dividers, bool $index = false) use
  *
  * @param  array<int, list<array{day: int, name: string}>>  $months
  */
-$monthList = function (array $months): void {
+$monthList = function (array $months) use ($narrow): void {
     $names = [1 => 'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
 
-    echo '<columns column-count="3" column-gap="6" />';
+    echo '<columns column-count="' . ($narrow ? 2 : 3) . '" column-gap="6" />';
 
     foreach ($months as $month => $lines) {
         foreach (array_values($lines) as $n => $line) {
@@ -479,7 +502,9 @@ $pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['b
     span.mpdf_toc_t_level_0 { font-size: 1.05em; font-weight: normal; color: #1a1a1a; }
     span.mpdf_toc_p_level_0 { font-size: 1.05em; color: <?php echo $accent; ?>; }
 
-    /* Section heading (e.g. "Church Board", "Church Families"). */
+    /* Section heading (e.g. "Church Board", "Church Families"); as a table
+       row where it opens the section's first entry. */
+    td.section-heading-cell { font-size: 1.6em; font-weight: bold; color: #1a1a1a; border-bottom: 1pt solid <?php echo $accent; ?>; padding: 0 0 1mm; }
     .section-heading {
         font-size: 1.6em; font-weight: bold; color: #1a1a1a;
         border-bottom: 1pt solid <?php echo $accent; ?>;
@@ -515,7 +540,7 @@ $pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['b
     .details .line { font-size: 0.95em; line-height: 1.35; }
     .details .position { font-style: italic; color: #555; }
     .details .muted { color: #777; }
-    .details .email { color: #1a5276; }
+    .details .email { color: <?php echo $accent; ?>; }
 
     .rule { border-bottom: 0.25pt solid #e2e2e2; margin-bottom: 4mm; }
 
@@ -540,7 +565,7 @@ $pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['b
     .cell-details .name { font-size: 1.05em; font-weight: bold; color: #1a1a1a; }
     .cell-details .line { font-size: 0.82em; line-height: 1.3; }
     .cell-details .muted { color: #777; }
-    .cell-details .email { color: #1a5276; }
+    .cell-details .email { color: <?php echo $accent; ?>; }
 
     /* Family entries. The name sits over a thin rule; without a picture the
        details take the whole cell. */
@@ -550,7 +575,7 @@ $pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['b
     td.letter-cell { padding: 0; border-bottom: 0.5pt solid #c9ced6; }
     td.letter-cell .letter { border-bottom: 0; margin-bottom: 0; }
     .fam-two td { vertical-align: top; }
-    .fam-two-photo { width: 86mm; padding-right: 5mm; }
+    .fam-two-photo { padding-right: 5mm; }
     .fam-two .fam-name { font-size: 1.35em; }
     .fam-two .line { font-size: 0.95em; }
     .fam-four { page-break-inside: avoid; }
@@ -583,12 +608,11 @@ $pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['b
     td.cal-line { font-size: 0.85em; line-height: 1.45; padding: 0.4mm 0 0; }
     span.cal-day { font-weight: bold; color: #1a1a1a; }
 
-    /* Index of names (mPDF's own index). */
-    div.mpdf_index_main { font-family: DejaVu Sans, sans-serif; font-size: 0.85em; line-height: 1.45; }
-    div.mpdf_index_letter { font-size: 1.15em; font-weight: bold; text-transform: uppercase; color: <?php echo $accent; ?>;
-        border-bottom: 0.5pt solid #c9ced6; margin: 3mm 0 1mm; page-break-after: avoid; }
-    div.mpdf_index_entry { color: #2b2b2b; }
-    a.mpdf_index_link { color: #2b2b2b; text-decoration: none; }
+    /* Index of names: each name a one-row table, its letter in the first. */
+    div.mpdf_index_main { font-family: DejaVu Sans, sans-serif; }
+    table.idx { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
+    td.idx-letter { font-size: 1em; font-weight: bold; color: <?php echo $accent; ?>; border-bottom: 0.5pt solid #c9ced6; padding: 3mm 0 0.6mm; }
+    td.idx-entry { font-size: 0.85em; line-height: 1.4; color: #2b2b2b; padding: 0.3mm 0 0; }
 
     /* Back cover. */
     .back { border: 0.75pt solid #c9ced6; height: <?php echo $frameHeight; ?>mm; padding: 30mm 14mm 0; text-align: center; }
@@ -651,7 +675,7 @@ $pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['b
         <?php if ($addressLines !== []) : ?>
             <div class="cover-line"><?php echo $this->escape(implode(' · ', $addressLines)); ?></div>
         <?php endif; ?>
-        <?php $coverContact = array_values(array_filter([trim((string) ($cover['phone'] ?? '')), trim((string) ($cover['website'] ?? ''))])); ?>
+        <?php $coverContact = array_values(array_filter([$this->phone((string) ($cover['phone'] ?? '')), trim((string) ($cover['website'] ?? ''))])); ?>
         <?php if ($coverContact !== []) : ?>
             <div class="cover-line"><?php echo $this->escape(implode(' · ', $coverContact)); ?></div>
         <?php endif; ?>
@@ -683,7 +707,7 @@ $pageMargins = $margins['top'] . 'mm ' . $margins['right'] . 'mm ' . $margins['b
     <?php
     $findUs = array_values(array_filter(array_merge(
         array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($cover['address'] ?? '')) ?: []),
-        [trim((string) ($cover['phone'] ?? '')), trim((string) ($cover['email'] ?? '')), trim((string) ($cover['website'] ?? ''))],
+        [$this->phone((string) ($cover['phone'] ?? '')), trim((string) ($cover['email'] ?? '')), trim((string) ($cover['website'] ?? ''))],
     )));
     ?>
     <?php if ($services !== [] || $findUs !== []) : ?>
@@ -744,10 +768,8 @@ foreach ($frontSections as $section) {
 
     $renderedSection = true;
 
-    $sectionHeading($section['heading']);
-
-    foreach ($section['members'] as $sectionMember) {
-        $renderEntry($sectionMember, $this->memberRole($sectionMember));
+    foreach (array_values($section['members']) as $n => $sectionMember) {
+        $renderEntry($sectionMember, $this->memberRole($sectionMember), $n === 0 ? $section['heading'] : '');
     }
 }
 
@@ -813,11 +835,7 @@ if ($this->pdfLayout === 'photo_grid') {
     }
 
     foreach ($grouped as $letter => $members) {
-        if ($letter !== '') {
-            echo '<div class="letter">' . $this->escape($letter) . '</div>';
-        }
-
-        $renderTwoColumn($members);
+        $renderTwoColumn($members, (string) $letter);
     }
 }
 
@@ -855,9 +873,9 @@ if ($this->showIndex) {
 // ── Back cover: no header or footer, like the front ────────────────────
 $churchName = trim((string) ($cover['name'] ?? ''));
 
-if ($this->showBackCover && $furnish && $churchName !== '') :
+if ($this->hasBackCover()) :
     $backAddress = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($cover['address'] ?? '')) ?: [])));
-    $backContact = array_values(array_filter([trim((string) ($cover['phone'] ?? '')), trim((string) ($cover['email'] ?? '')), trim((string) ($cover['website'] ?? ''))]));
+    $backContact = array_values(array_filter([$this->phone((string) ($cover['phone'] ?? '')), trim((string) ($cover['email'] ?? '')), trim((string) ($cover['website'] ?? ''))]));
     ?>
     <pagebreak page-selector="front" />
     <div class="back">

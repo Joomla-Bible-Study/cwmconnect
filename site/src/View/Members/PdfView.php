@@ -20,6 +20,8 @@ use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryPrivacy;
 use CWM\Component\Cwmconnect\Administrator\Service\Visibility\DirectoryViewer;
 use CWM\Component\Cwmconnect\Site\Model\MembersModel;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\PhotoThumbnailer;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryMpdf;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfBooklet;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfDocument;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfNoHttpClient;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfPresenter;
@@ -146,6 +148,7 @@ class PdfView extends BaseHtmlView
         $presenter->pageSize         = DirectoryPdfDocument::pageSize($params);
         $presenter->showContents     = (bool) $params->get('pdf_contents', 1);
         $presenter->serviceTimes     = trim((string) $params->get('pdf_service_times', ''));
+        $presenter->phoneFormat      = DirectoryPdfDocument::phoneFormat($params);
         $presenter->showIndex         = (bool) $params->get('pdf_index', 1);
         $presenter->showBirthdays     = (bool) $params->get('pdf_birthdays', 0);
         $presenter->showAnniversaries = (bool) $params->get('pdf_anniversaries', 0);
@@ -225,7 +228,7 @@ class PdfView extends BaseHtmlView
 
         try {
             // A client that refuses every request is a third layer: nothing is fetched over the network.
-            $mpdf = new \Mpdf\Mpdf(
+            $mpdf = new DirectoryMpdf(
                 $config,
                 new \Mpdf\Container\SimpleContainer(['httpClient' => new DirectoryPdfNoHttpClient()]),
             );
@@ -234,11 +237,26 @@ class PdfView extends BaseHtmlView
             $mpdf->SetAuthor(Text::_('COM_CWMCONNECT'));
 
             $mpdf->WriteHTML($html);
-        } catch (\Mpdf\MpdfException $e) {
-            // The detail can name a query, a path or a library internals: it goes to the log, not to the member.
+            $pdf = $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
+
+            // A booklet is padded to a multiple of four pages, and laid out to fold when asked.
+            if (DirectoryPdfDocument::isBooklet($params)) {
+                $pdf = DirectoryPdfBooklet::finish(
+                    $pdf,
+                    $config,
+                    DirectoryPdfDocument::foldedSheet($params),
+                    DirectoryPdfBooklet::notesHtml(Text::_('COM_CWMCONNECT_PDF_NOTES_HEADING'), $presenter->accent, $presenter->pageSize),
+                    $presenter->hasBackCover(),
+                );
+            }
+        } catch (\Exception $e) {
+            // mPDF's and the PDF reader's errors alike. The detail can name a
+            // query, a path or a library internals: it goes to the log, not to the member.
             Log::add($e->getMessage(), Log::ERROR, 'com_cwmconnect');
 
             throw new \RuntimeException(Text::_('COM_CWMCONNECT_PDF_ERROR_RENDER'), 500);
+        } finally {
+            $presenter->discardTemporaryPictures();
         }
 
         $filename = 'church-directory-' . ($viewer->seesAll ? 'staff-copy-' : '') . date('Y-m-d') . '.pdf';
@@ -246,10 +264,10 @@ class PdfView extends BaseHtmlView
         $app->setHeader('Content-Type', 'application/pdf', true);
         $app->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"', true);
         $app->setHeader('Cache-Control', 'private, max-age=0, must-revalidate', true);
+        $app->setHeader('Content-Length', (string) \strlen($pdf), true);
         $app->sendHeaders();
 
-        $mpdf->Output($filename, \Mpdf\Output\Destination::INLINE);
-        $presenter->discardTemporaryPictures();
+        echo $pdf;
 
         $app->close();
     }

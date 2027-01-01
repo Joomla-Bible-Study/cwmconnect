@@ -593,11 +593,36 @@
 			<option value="0">JNO</option>
 			<option value="1">JYES</option>
 		</field>
+		<field name="pdf_accent_preset"
+		       type="list"
+		       default="blue"
+		       label="COM_CWMCONNECT_FIELD_PDF_ACCENT_PRESET_LABEL"
+		       description="COM_CWMCONNECT_FIELD_PDF_ACCENT_PRESET_DESC"
+		>
+			<option value="blue">COM_CWMCONNECT_FIELD_PDF_ACCENT_BLUE</option>
+			<option value="forest">COM_CWMCONNECT_FIELD_PDF_ACCENT_FOREST</option>
+			<option value="burgundy">COM_CWMCONNECT_FIELD_PDF_ACCENT_BURGUNDY</option>
+			<option value="slate">COM_CWMCONNECT_FIELD_PDF_ACCENT_SLATE</option>
+			<option value="gold">COM_CWMCONNECT_FIELD_PDF_ACCENT_GOLD</option>
+			<option value="custom">COM_CWMCONNECT_FIELD_PDF_ACCENT_CUSTOM</option>
+		</field>
 		<field name="pdf_accent"
 		       type="color"
 		       default="#1f4e79"
 		       label="COM_CWMCONNECT_FIELD_PDF_ACCENT_LABEL"
-		       description="COM_CWMCONNECT_FIELD_PDF_ACCENT_DESC"/>
+		       description="COM_CWMCONNECT_FIELD_PDF_ACCENT_DESC"
+		       showon="pdf_accent_preset:custom"/>
+		<field name="pdf_phone_format"
+		       type="list"
+		       default="parens"
+		       label="COM_CWMCONNECT_FIELD_PDF_PHONE_FORMAT_LABEL"
+		       description="COM_CWMCONNECT_FIELD_PDF_PHONE_FORMAT_DESC"
+		>
+			<option value="parens">COM_CWMCONNECT_FIELD_PDF_PHONE_FORMAT_PARENS</option>
+			<option value="dashes">COM_CWMCONNECT_FIELD_PDF_PHONE_FORMAT_DASHES</option>
+			<option value="dots">COM_CWMCONNECT_FIELD_PDF_PHONE_FORMAT_DOTS</option>
+			<option value="asis">COM_CWMCONNECT_FIELD_PDF_PHONE_FORMAT_ASIS</option>
+		</field>
 		<field name="pdf_page_size"
 		       type="radio"
 		       default="letter"
@@ -605,7 +630,20 @@
 		       description="COM_CWMCONNECT_FIELD_PDF_PAGE_SIZE_DESC"
 		>
 			<option value="letter">COM_CWMCONNECT_FIELD_PDF_PAGE_SIZE_LETTER</option>
+			<option value="a4">COM_CWMCONNECT_FIELD_PDF_PAGE_SIZE_A4</option>
 			<option value="booklet">COM_CWMCONNECT_FIELD_PDF_PAGE_SIZE_BOOKLET</option>
+			<option value="booklet_a5">COM_CWMCONNECT_FIELD_PDF_PAGE_SIZE_BOOKLET_A5</option>
+		</field>
+		<field name="pdf_booklet_sheets"
+		       type="radio"
+		       layout="joomla.form.field.radio.switcher"
+		       default="1"
+		       label="COM_CWMCONNECT_FIELD_PDF_BOOKLET_SHEETS_LABEL"
+		       description="COM_CWMCONNECT_FIELD_PDF_BOOKLET_SHEETS_DESC"
+		       showon="pdf_page_size:booklet,booklet_a5"
+		>
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
 		</field>
 		<field name="pdf_color"
 		       type="radio"
