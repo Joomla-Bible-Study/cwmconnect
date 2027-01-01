@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Administrator\Service\Privacy;
 
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\CachedPhotos;
 use CWM\Component\Cwmconnect\Administrator\Service\Search\SearchIndexInterface;
 use Joomla\Database\DatabaseInterface;
@@ -231,6 +232,9 @@ final readonly class MemberErasure
         }
 
         $this->searchIndex?->membersRemoved([$memberId]);
+
+        // A prepared copy of the printed directory may still hold them.
+        DirectoryPdfCopies::purgeAll();
     }
 
     /**

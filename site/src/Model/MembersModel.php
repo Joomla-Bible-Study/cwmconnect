@@ -111,6 +111,7 @@ class MembersModel extends ListModel
         $id .= ':' . $this->getState('filter.dirheader_id');
         $id .= ':' . $this->getState('filter.household_id');
         $id .= ':' . $this->getState('viewer.user_id');
+        $id .= ':' . json_encode($this->getState('viewer.copy'));
 
         return parent::getStoreId($id);
     }
@@ -118,6 +119,8 @@ class MembersModel extends ListModel
     /**
      * Who the list is for. The current user, unless `viewer.user_id` names
      * someone else: a map feed's token owner, who comes without a session.
+     * A prepared copy of the printed directory (`viewer.copy`) is for nobody
+     * in particular: church leadership, or the general membership.
      *
      * @return  DirectoryViewer
      *
@@ -125,6 +128,12 @@ class MembersModel extends ListModel
      */
     public function getViewer(): DirectoryViewer
     {
+        $copy = $this->getState('viewer.copy');
+
+        if (\is_array($copy)) {
+            return new DirectoryViewer((bool) ($copy['seesAll'] ?? false));
+        }
+
         $userId = $this->getState('viewer.user_id');
 
         return $this->viewers[$userId === null ? 'session' : (int) $userId] ??= $userId === null
@@ -142,6 +151,14 @@ class MembersModel extends ListModel
      */
     public function getViewLevels(): array
     {
+        $copy = $this->getState('viewer.copy');
+
+        if (\is_array($copy)) {
+            $levels = array_values(array_map('intval', (array) ($copy['levels'] ?? [])));
+
+            return $levels === [] ? [0] : $levels;
+        }
+
         $userId = $this->getState('viewer.user_id');
 
         return $userId === null

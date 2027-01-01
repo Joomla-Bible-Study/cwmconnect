@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
 
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
 use CWM\Component\Cwmconnect\Administrator\Service\Image\ImageVariants;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\DatabaseMemberPairing;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
@@ -104,6 +105,9 @@ final class SyncRunner
         } catch (\Throwable) {
             // Office-list tagging must not abort the people sync.
         }
+
+        // The prepared copies of the printed directory may hold what the sync changed.
+        DirectoryPdfCopies::purgeAll();
 
         return $report;
     }

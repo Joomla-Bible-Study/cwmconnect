@@ -19,10 +19,17 @@ use CWM\Component\Cwmconnect\Site\Exception\FeedException;
 use CWM\Component\Cwmconnect\Site\Helper\MemberAccess;
 use CWM\Component\Cwmconnect\Site\Model\MembersModel;
 use CWM\Component\Cwmconnect\Site\Model\MyprofileModel;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfBuilder;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
+use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\Response\JsonResponse;
 use Joomla\CMS\Router\Route;
+use Joomla\CMS\Session\Session;
+use Joomla\Database\DatabaseInterface;
 
 /**
  * Members list controller with the "name + download a live map feed" task.
@@ -88,6 +95,52 @@ class MembersController extends BaseController
         $this->app->sendHeaders();
 
         echo $kml;
+        $this->app->close();
+    }
+
+    /**
+     * The "Preparing" page's request: make sure the signed-in member's copy
+     * of the printed directory is ready, building it when it isn't, then say
+     * so, for the page to send them on to the download. JSON either way.
+     *
+     * The session is closed before the build, so the member's other pages
+     * don't wait on it.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function preparepdf(): void
+    {
+        $this->app->setHeader('Content-Type', 'application/json; charset=utf-8', true);
+        $this->app->setHeader('Cache-Control', 'private, no-store, max-age=0', true);
+
+        if (!Session::checkToken()) {
+            $this->app->setHeader('Status', '403', true);
+            $this->app->sendHeaders();
+            echo new JsonResponse(null, Text::_('JINVALID_TOKEN_NOTICE'), true);
+            $this->app->close();
+        }
+
+        $db     = Factory::getContainer()->get(DatabaseInterface::class);
+        $params = ComponentHelper::getParams('com_cwmconnect');
+
+        [$kind, $levels] = DirectoryPdfCopies::forUser($this->app->getIdentity(), $db);
+
+        $this->app->getSession()->close();
+
+        try {
+            $copies = new DirectoryPdfCopies($db, (string) $this->app->get('tmp_path', sys_get_temp_dir()));
+            $copy   = $copies->obtain(new DirectoryPdfBuilder($db, $params, $this->app), $params, $kind, $levels);
+            $reply  = new JsonResponse(['ready' => true, 'built' => $copy['built']]);
+        } catch (\Throwable $e) {
+            // The detail can name a path or a query: it goes to the log, not to the member.
+            Log::add($e->getMessage(), Log::ERROR, 'com_cwmconnect');
+            $reply = new JsonResponse(null, Text::_('COM_CWMCONNECT_PDF_PREPARE_FAILED'), true);
+        }
+
+        $this->app->sendHeaders();
+        echo $reply;
         $this->app->close();
     }
 }

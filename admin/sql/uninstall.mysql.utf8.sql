@@ -13,4 +13,5 @@ DROP TABLE IF EXISTS `#__cwmconnect_invitations`;
 DROP TABLE IF EXISTS `#__cwmconnect_pc_field_map`;
 DROP TABLE IF EXISTS `#__cwmconnect_redeem_attempts`;
 DROP TABLE IF EXISTS `#__cwmconnect_enquiry_log`;
+DROP TABLE IF EXISTS `#__cwmconnect_pdf_copies`;
 DELETE FROM `#__mail_templates` WHERE `extension` = 'com_cwmconnect';

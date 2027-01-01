@@ -15,6 +15,7 @@ namespace CWM\Component\Cwmconnect\Administrator\View\Reports;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Helper\ContentHelper;
 use Joomla\CMS\Language\Text;
@@ -23,6 +24,7 @@ use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Toolbar\ToolbarHelper;
+use Joomla\Database\DatabaseInterface;
 
 /**
  * Reports landing view — exposes the export-trigger buttons.
@@ -36,6 +38,14 @@ class HtmlView extends BaseHtmlView
 
     /** @var CanDo|null */
     protected ?CanDo $canDo = null;
+
+    /**
+     * The prepared copies of the printed directory, for the build panel.
+     *
+     * @var    list<object>
+     * @since  __DEPLOY_VERSION__
+     */
+    protected array $copies = [];
 
     /**
      * Display the view.
@@ -52,6 +62,15 @@ class HtmlView extends BaseHtmlView
     {
         $this->state = $this->getModel()->getState();
         $this->canDo = ContentHelper::getActions('com_cwmconnect');
+
+        try {
+            $this->copies = new DirectoryPdfCopies(
+                Factory::getContainer()->get(DatabaseInterface::class),
+                (string) Factory::getApplication()->get('tmp_path', sys_get_temp_dir()),
+            )->copies();
+        } catch (\Throwable) {
+            // The table arrives with the update; until then there are none to show.
+        }
 
         $this->addToolbar();
         $this->registerAssets();

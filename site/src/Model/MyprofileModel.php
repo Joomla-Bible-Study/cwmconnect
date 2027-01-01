@@ -15,6 +15,7 @@ namespace CWM\Component\Cwmconnect\Site\Model;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
 use CWM\Component\Cwmconnect\Administrator\Helper\ActionLog;
 use CWM\Component\Cwmconnect\Administrator\Helper\PcLockedFields;
 use CWM\Component\Cwmconnect\Administrator\Service\FeedToken\FeedTokenService;
@@ -215,6 +216,9 @@ class MyprofileModel extends FormModel
         // the change is only logged.
         if ((string) ($item->hidden_fields ?? '') !== (string) $table->hidden_fields
             || (int) $item->display_in_directory !== (int) $table->display_in_directory) {
+            // A prepared copy of the printed directory may hold what they now hide.
+            DirectoryPdfCopies::purgeAll();
+
             ActionLog::add('COM_CWMCONNECT_ACTIONLOG_CHOICES_CHANGED', [
                 'id'       => (int) $item->id,
                 'title'    => (string) $item->name,

@@ -87,6 +87,57 @@ $token          = Session::getFormToken();
                        href="<?php echo Route::_('index.php?option=com_cwmconnect&task=reports.export&report=missing&cdtype=missingphotos&' . $token . '=1'); ?>">Missing Photos</a>
                 </div>
             </div>
+
+            <?php $canSeeAll = $user && ($user->authorise('cwmconnect.directory.full', 'com_cwmconnect') || $isAdmin); ?>
+            <div class="card mt-4" id="pdf-copies">
+                <div class="card-body">
+                    <h2 class="h4"><?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_HEADING'); ?></h2>
+                    <p><?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_DESC'); ?></p>
+                    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="copyMembers" name="copies[]" value="members" checked>
+                            <label class="form-check-label" for="copyMembers"><?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_MEMBERS'); ?></label>
+                        </div>
+                        <?php if ($canSeeAll) : ?>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="copyStaff" name="copies[]" value="staff" checked>
+                                <label class="form-check-label" for="copyStaff"><?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_STAFF'); ?></label>
+                            </div>
+                        <?php endif; ?>
+                        <button type="button" class="btn btn-primary" id="buildCopiesBtn"
+                                onclick="this.form.task.value = 'reports.buildcopies'; this.disabled = true; this.form.submit();
+                                         document.getElementById('buildCopiesStatus').classList.remove('d-none');">
+                            <span class="icon-refresh" aria-hidden="true"></span> <?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_BUILD'); ?>
+                        </button>
+                        <span id="buildCopiesStatus" class="d-none text-muted" role="status">
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            <?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_BUILDING'); ?>
+                        </span>
+                    </div>
+                    <?php if ($this->copies !== []) : ?>
+                        <table class="table table-sm w-auto mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col"><?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_COPY'); ?></th>
+                                    <th scope="col"><?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_PAGES'); ?></th>
+                                    <th scope="col"><?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_BUILT_AT'); ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($this->copies as $copy) : ?>
+                                    <tr>
+                                        <td><?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_' . strtoupper((string) $copy->kind)); ?></td>
+                                        <td><?php echo (int) $copy->pages; ?></td>
+                                        <td><?php echo $copy->built_at ? HTMLHelper::_('date', $copy->built_at, Text::_('DATE_FORMAT_LC2')) : ''; ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php else : ?>
+                        <p class="text-muted mb-0"><?php echo Text::_('COM_CWMCONNECT_REPORTS_COPIES_EMPTY'); ?></p>
+                    <?php endif; ?>
+                </div>
+            </div>
         <?php endif; ?>
 
         <input type="hidden" name="task" value=""/>

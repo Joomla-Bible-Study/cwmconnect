@@ -16,11 +16,17 @@ namespace CWM\Component\Cwmconnect\Administrator\Controller;
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Administrator\Model\ReportsModel;
+use CWM\Component\Cwmconnect\Site\Helper\RenderHelper;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfBuilder;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
+use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Response\JsonResponse;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
+use Joomla\Database\DatabaseInterface;
 use Joomla\Component\Actionlogs\Administrator\Model\ActionlogModel;
 
 /**
@@ -129,6 +135,77 @@ class ReportsController extends BaseController
         }
 
         $this->sendPdf($pdf);
+    }
+
+    /**
+     * Build the prepared copies of the printed directory the administrator
+     * ticked, so members download them at once instead of waiting: the
+     * members copy (what the general membership sees, for the Church Members
+     * group's view levels) and the staff copy (everything, for the building
+     * administrator's view levels, the copy they are given themselves). The
+     * staff copy needs the same permission as the staff print.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function buildcopies(): void
+    {
+        $this->checkToken();
+        $this->setRedirect(Route::_('index.php?option=com_cwmconnect&view=reports', false));
+
+        $kinds = array_values(array_intersect(
+            [DirectoryPdfCopies::STAFF, DirectoryPdfCopies::MEMBERS],
+            array_map('strval', (array) $this->input->get('copies', [], 'array')),
+        ));
+
+        if (\in_array(DirectoryPdfCopies::STAFF, $kinds, true) && !$this->maySeeAll()) {
+            $kinds = array_values(array_diff($kinds, [DirectoryPdfCopies::STAFF]));
+            $this->app->enqueueMessage(Text::_('COM_CWMCONNECT_REPORTS_COPIES_STAFF_DENIED'), 'warning');
+        }
+
+        if ($kinds === []) {
+            $this->app->enqueueMessage(Text::_('COM_CWMCONNECT_REPORTS_COPIES_NONE'), 'warning');
+
+            return;
+        }
+
+        $db      = Factory::getContainer()->get(DatabaseInterface::class);
+        $params  = ComponentHelper::getParams('com_cwmconnect');
+        $copies  = new DirectoryPdfCopies($db, (string) $this->app->get('tmp_path', sys_get_temp_dir()));
+        $builder = new DirectoryPdfBuilder($db, $params, $this->app);
+
+        foreach ($kinds as $kind) {
+            $levels = $kind === DirectoryPdfCopies::STAFF
+                ? RenderHelper::viewLevels($this->app->getIdentity())
+                // Registered when no member group is set, as on a site not yet using one.
+                : DirectoryPdfCopies::levelsForGroup($db, (int) $params->get('member_group', 0) ?: 2);
+
+            try {
+                $copy = $copies->obtain($builder, $params, $kind, $levels);
+                $this->app->enqueueMessage(Text::sprintf(
+                    $copy['built'] ? 'COM_CWMCONNECT_REPORTS_COPIES_BUILT' : 'COM_CWMCONNECT_REPORTS_COPIES_CURRENT',
+                    Text::_('COM_CWMCONNECT_REPORTS_COPIES_' . strtoupper($kind)),
+                ));
+            } catch (\Throwable $e) {
+                $this->app->enqueueMessage(Text::sprintf('COM_CWMCONNECT_REPORTS_COPIES_FAILED', Text::_('COM_CWMCONNECT_REPORTS_COPIES_' . strtoupper($kind)), $e->getMessage()), 'error');
+            }
+        }
+    }
+
+    /**
+     * Whether the user may see every member's details, as church leadership.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function maySeeAll(): bool
+    {
+        $user = $this->app->getIdentity();
+
+        return $user !== null
+            && ($user->authorise('cwmconnect.directory.full', 'com_cwmconnect') || $user->authorise('core.admin', 'com_cwmconnect'));
     }
 
     /**

@@ -6,6 +6,7 @@ Usage: privacy_e2e.py <site-id> [--finder]
 """
 import json
 import os
+import subprocess
 import sys
 
 src = open(__file__.replace('privacy_e2e.py', 'e2e_pairing.py')).read()
@@ -138,11 +139,21 @@ if use_finder:
     check('the save put them in Smart Search', indexed() > 0, str(indexed()))
 
 print('== Removal')
+# A prepared copy of the printed directory that still holds them.
+COPY_FILE = 'c0ffee' + '0' * 26 + '.pdf'
+os.makedirs(f'{SITE_DIR}/tmp/cwmconnect-pdf', exist_ok=True)
+open(f'{SITE_DIR}/tmp/cwmconnect-pdf/{COPY_FILE}', 'w').write('%PDF Pat Person')
+sql(f"REPLACE INTO {t('cwmconnect_pdf_copies')} (copy_key, kind, file, fingerprint, pages, built_at) "
+    f"VALUES ('members-privacy-probe', 'members', '{COPY_FILE}', '', 1, UTC_TIMESTAMP())")
+subprocess.run(['ddev', 'mutagen', 'sync'], cwd=SITE_DIR, capture_output=True)
 rid = int(sql(f"INSERT INTO {t('privacy_requests')} (email, requested_at, status, request_type) VALUES ('pp-user@example.com', UTC_TIMESTAMP(), 1, 'remove'); "
               f"SELECT LAST_INSERT_ID();")[0][0])
 _, _, body = admin.get(SITE + '/administrator/index.php?option=com_users&view=users')
 _, _, body = admin.get(SITE + '/administrator/index.php?option=com_privacy&task=request.remove&id=%d&%s=1' % (rid, form_token(body)))
 check('the removal ran', any('removed' in m.lower() for m in messages(body)), str(messages(body)))
+subprocess.run(['ddev', 'mutagen', 'sync'], cwd=SITE_DIR, capture_output=True)
+check('every prepared copy of the printed directory is deleted with them',
+      not os.path.exists(f'{SITE_DIR}/tmp/cwmconnect-pdf/{COPY_FILE}') and sql(f"SELECT COUNT(*) FROM {t('cwmconnect_pdf_copies')}")[0][0] == '0')
 r = row(mid)
 wrong = {c: r[c] for c, v in BLANK.items() if (r[c] if v is None else str(r[c])) != (None if v is None else str(v))
          and not (c in ('lat', 'lng') and r[c] is not None and float(r[c]) == 0.0)}

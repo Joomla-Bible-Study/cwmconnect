@@ -15,6 +15,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Model;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
 use CWM\Component\Cwmconnect\Administrator\Helper\PcLockedFields;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseFieldMapRepository;
@@ -502,6 +503,9 @@ class MemberModel extends AdminModel
             if (isset($data['published']) && $memberId > 0) {
                 $this->applyPrivacyRelease([$memberId], (int) $data['published']);
             }
+
+            // A prepared copy of the printed directory may hold what changed.
+            DirectoryPdfCopies::purgeAll();
         }
 
         return $save;
