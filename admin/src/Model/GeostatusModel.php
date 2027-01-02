@@ -15,6 +15,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Model;
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
 
+use CWM\Component\Cwmconnect\Administrator\Service\Geocode\PinStatus;
 use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Model\ListModel;
 use Joomla\Database\QueryInterface;
@@ -60,6 +61,7 @@ class GeostatusModel extends ListModel
                 'publish_up', 'a.publish_up',
                 'publish_down', 'a.publish_down',
                 'ul.name', 'linked_user',
+                'reason', 'pin_status',
             ];
         }
 
@@ -106,6 +108,10 @@ class GeostatusModel extends ListModel
             'filter.language',
             $this->getUserStateFromRequest($this->context . '.filter.language', 'filter_language', '', 'string')
         );
+        $this->setState(
+            'filter.reason',
+            $this->getUserStateFromRequest($this->context . '.filter.reason', 'filter_reason', '', 'cmd')
+        );
 
         parent::populateState($ordering, $direction);
     }
@@ -126,6 +132,7 @@ class GeostatusModel extends ListModel
         $id .= ':' . $this->getState('filter.published');
         $id .= ':' . $this->getState('filter.category_id');
         $id .= ':' . $this->getState('filter.language');
+        $id .= ':' . $this->getState('filter.reason');
 
         return parent::getStoreId($id);
     }
@@ -148,19 +155,29 @@ class GeostatusModel extends ListModel
                 'list.select',
                 'a.id, a.name, a.lname, a.alias, a.address, a.state, a.suburb, a.postcode, a.checked_out, '
                 . 'a.checked_out_time, a.catid, a.user_id, a.published, a.access, a.created, a.created_by, '
-                . 'a.ordering, a.featured, a.language, a.publish_up, a.publish_down'
+                . 'a.ordering, a.featured, a.language, a.publish_up, a.publish_down, a.country, a.lat, a.lng, a.geo_source'
             )
         );
         $query->from($db->quoteName('#__cwmconnect_details', 'a'));
-        $query->select($db->quoteName('u') . '.*');
+        $query->select($db->quoteName('u.status', 'lookup_message'));
         $query->join(
             'LEFT',
             $db->quoteName('#__cwmconnect_geoupdate', 'u')
             . ' ON ' . $db->quoteName('a.id') . ' = ' . $db->quoteName('u.member_id')
         );
 
-        $query->where($db->quoteName('a.lat') . ' = 0');
-        $query->where($db->quoteName('a.lng') . ' = 0');
+        // Where each member stands on the map; the same rule the totals use.
+        $status = PinStatus::sql($db);
+        $query->select($status . ' AS ' . $db->quoteName('pin_status'));
+
+        // No choice shows the members who need someone to act.
+        $reason = (string) $this->getState('filter.reason');
+
+        if ($reason === '') {
+            $query->where($status . ' IN (' . implode(',', array_map([$db, 'quote'], PinStatus::ATTENTION)) . ')');
+        } elseif (\in_array($reason, PinStatus::ALL, true)) {
+            $query->where($status . ' = ' . $db->quote($reason));
+        }
 
         $query->select($db->quoteName('ul.name', 'linked_user'))
             ->join(
@@ -248,6 +265,10 @@ class GeostatusModel extends ListModel
 
         $orderCol  = $this->state->get('list.ordering', 'a.name');
         $orderDirn = $this->state->get('list.direction', 'asc');
+
+        if ($orderCol === 'pin_status') {
+            $orderCol = $db->quoteName('pin_status');
+        }
 
         if ($orderCol === 'a.ordering' || $orderCol === 'category_title') {
             $orderCol = $db->quoteName('c.title') . ' ' . $orderDirn . ', ' . $db->quoteName('a.ordering');

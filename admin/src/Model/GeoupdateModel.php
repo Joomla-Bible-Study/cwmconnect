@@ -96,20 +96,44 @@ class GeoupdateModel extends BaseDatabaseModel
     private ?GeocoderInterface $geocoder = null;
 
     /**
+     * Find pins for members who have none.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const string MISSING = 'missing';
+
+    /**
+     * Look up again the pins placed before the geocoder checked its answers.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const string RECHECK = 'recheck';
+
+    /**
+     * What the current scan does: MISSING or RECHECK.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    private string $mode = self::MISSING;
+
+    /**
      * Reset and start a fresh scan. If $id is set, only that single row is
      * processed.
      *
-     * @param   int|null  $id  Member id to limit the scan to.
+     * @param   int|null  $id    Member id to limit the scan to.
+     * @param   string    $mode  MISSING to find pins for members with none,
+     *                           RECHECK to look up old unchecked pins again.
      *
      * @return  bool  True if more work remains after the first slice.
      *
      * @throws  \JsonException
      * @since   2.0.0
      */
-    public function startScanning(?int $id = null): bool
+    public function startScanning(?int $id = null, string $mode = self::MISSING): bool
     {
         $this->resetStack();
         $this->resetTimer();
+        $this->mode = $mode === self::RECHECK ? self::RECHECK : self::MISSING;
         $this->loadMembers($id);
 
         if (empty($this->membersStack)) {
@@ -297,6 +321,18 @@ class GeoupdateModel extends BaseDatabaseModel
 
         if ($id) {
             $query->where($db->quoteName('id') . ' = ' . (int) $id);
+        } elseif ($this->mode === self::RECHECK) {
+            // Pins placed before answers were checked, whose source isn't
+            // known. One whose re-check failed keeps its pin and shows as not
+            // found, so it isn't asked about again and again.
+            $query->where('CAST(' . $db->quoteName('lat') . ' AS DECIMAL(12,8)) <> 0')
+                ->where('CAST(' . $db->quoteName('lng') . ' AS DECIMAL(12,8)) <> 0')
+                ->where($db->quoteName('geo_source') . " = ''")
+                ->where('TRIM(COALESCE(' . $db->quoteName('address') . ", '')) <> ''")
+                ->where(
+                    'NOT EXISTS (SELECT 1 FROM ' . $db->quoteName('#__cwmconnect_geoupdate', 'g')
+                    . ' WHERE ' . $db->quoteName('g.member_id') . ' = ' . $db->quoteName('id') . ')',
+                );
         } else {
             // Full scan: only members that still need coordinates and actually
             // have an address — so a re-run retries failures + new members
@@ -361,7 +397,7 @@ class GeoupdateModel extends BaseDatabaseModel
         // call that can only return the same point. Not applied to a forced
         // single-row run ($id), where the caller wants a fresh lookup because
         // the address itself may have just changed.
-        if ($id === null && $this->hasCoordinates($memberId)) {
+        if ($id === null && $this->mode === self::MISSING && $this->hasCoordinates($memberId)) {
             return false;
         }
 
@@ -714,6 +750,7 @@ class GeoupdateModel extends BaseDatabaseModel
             'members' => $this->membersStack,
             'total'   => $this->totalMembers,
             'done'    => $this->doneMembers,
+            'mode'    => $this->mode,
         ], JSON_THROW_ON_ERROR);
 
         if (\function_exists('gzdeflate')) {
@@ -787,6 +824,7 @@ class GeoupdateModel extends BaseDatabaseModel
         );
         $this->totalMembers = (int) ($decoded['total'] ?? 0);
         $this->doneMembers  = (int) ($decoded['done']  ?? 0);
+        $this->mode         = ($decoded['mode'] ?? '') === self::RECHECK ? self::RECHECK : self::MISSING;
 
         return true;
     }

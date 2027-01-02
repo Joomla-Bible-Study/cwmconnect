@@ -58,8 +58,9 @@ class GeoupdateController extends BaseController
         /** @var GeoupdateModel $model */
         $model = $this->getModel('Geoupdate');
         $id    = (int) $this->app->getInput()->getInt('id', 0);
+        $mode  = $this->app->getInput()->getCmd('mode', GeoupdateModel::MISSING);
 
-        $more = $model->startScanning($id ?: null);
+        $more = $model->startScanning($id ?: null, $mode);
 
         $this->respond($more, $model);
     }

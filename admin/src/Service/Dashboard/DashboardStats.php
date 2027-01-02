@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Administrator\Service\Dashboard;
 
+use CWM\Component\Cwmconnect\Administrator\Service\Geocode\PinStatus;
 use Joomla\Database\DatabaseInterface;
 use Joomla\Database\ParameterType;
 
@@ -49,7 +50,7 @@ final class DashboardStats
      * @return  array{
      *     listed: int, hidden: int, children: int, households: int,
      *     requests: int, invitesPending: int, invitesAccepted: int,
-     *     mapped: int, unmapped: int, noAddress: int,
+     *     mapped: int, unmapped: int, noAddress: int, recheck: int,
      *     lastSync: ?string, lastSyncOk: ?bool
      * }
      *
@@ -108,6 +109,7 @@ final class DashboardStats
             'mapped'          => (int) ($members['mapped'] ?? 0),
             'unmapped'        => (int) ($members['unmapped'] ?? 0),
             'noAddress'       => (int) ($members['noAddress'] ?? 0),
+            'recheck'         => PinStatus::counts($db)[PinStatus::RECHECK],
             'lastSync'        => ($members['lastSync'] ?? null) ?: null,
             'lastSyncOk'      => $this->lastSyncOk(),
         ];
@@ -154,6 +156,11 @@ final class DashboardStats
         if ((int) ($stats['unmapped'] ?? 0) > 0) {
             $items[] = ['key' => 'COM_CWMCONNECT_DASHBOARD_ATTENTION_UNMAPPED', 'count' => (int) $stats['unmapped'],
                 'link' => 'index.php?option=com_cwmconnect&view=geostatus', 'level' => 'info'];
+        }
+
+        if ((int) ($stats['recheck'] ?? 0) > 0) {
+            $items[] = ['key' => 'COM_CWMCONNECT_DASHBOARD_ATTENTION_RECHECK', 'count' => (int) $stats['recheck'],
+                'link' => 'index.php?option=com_cwmconnect&view=geostatus&filter[reason]=' . PinStatus::RECHECK, 'level' => 'info'];
         }
 
         return $items;

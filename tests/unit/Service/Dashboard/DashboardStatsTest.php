@@ -64,4 +64,13 @@ final class DashboardStatsTest extends TestCase
     {
         self::assertSame([], DashboardStats::attention(['lastSync' => null, 'lastSyncOk' => false], false, self::now()));
     }
+
+    #[Test]
+    public function oldPinsToRecheckAreListedAfterAddressesOffTheMap(): void
+    {
+        $items = DashboardStats::attention(['requests' => 0, 'unmapped' => 2, 'recheck' => 5, 'lastSync' => '2027-01-19 08:00:00', 'lastSyncOk' => true], true, self::now());
+
+        self::assertSame(['COM_CWMCONNECT_DASHBOARD_ATTENTION_UNMAPPED', 'COM_CWMCONNECT_DASHBOARD_ATTENTION_RECHECK'], self::keys($items));
+        self::assertStringEndsWith('filter[reason]=recheck', $items[1]['link']);
+    }
 }

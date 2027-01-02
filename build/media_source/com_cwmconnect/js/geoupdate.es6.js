@@ -2,7 +2,8 @@
  * Geocoding worker driver for com_cwmconnect.
  *
  * Walks the geoupdate queue by POSTing to two endpoints:
- *   task=geoupdate.start  → reset + first slice
+ *   task=geoupdate.start  → reset + first slice (mode=missing finds pins for
+ *                           members with none, mode=recheck looks up old pins again)
  *   task=geoupdate.slice  → next slice
  *
  * The controller returns JSON { state, total, done, percent }. We loop on
@@ -13,7 +14,8 @@
  *     <h5 id="geoupdateHeading">…</h5>
  *     <div class="progress"><div id="geoupdateBar" ...></div></div>
  *     <p id="geoupdateStatus">…</p>
- *     <button type="button" data-geoupdate-start>Run</button>
+ *     <button type="button" data-geoupdate-start data-geoupdate-mode="missing">Find</button>
+ *     <button type="button" data-geoupdate-start data-geoupdate-mode="recheck">Re-check</button>
  *     <button type="button" data-geoupdate-close>Close</button>
  *   </section>
  *
@@ -39,7 +41,7 @@
         return fallback ? fallback.name : '';
     }
 
-    async function callTask(task, id) {
+    async function callTask(task, id, mode) {
         const token = getToken();
         if (!token) {
             throw new Error('CSRF token unavailable');
@@ -49,6 +51,9 @@
         body.set(token, '1');
         if (id) {
             body.set('id', String(id));
+        }
+        if (mode) {
+            body.set('mode', mode);
         }
 
         const response = await fetch(ENDPOINT_BASE, {
@@ -94,14 +99,14 @@
         }
     }
 
-    async function drive(root, id) {
-        const startButton = root.querySelector('[data-geoupdate-start]');
-        if (startButton) {
-            startButton.disabled = true;
-        }
+    async function drive(root, id, mode) {
+        const startButtons = root.querySelectorAll('[data-geoupdate-start]');
+        startButtons.forEach((button) => {
+            button.disabled = true;
+        });
 
         try {
-            let state = await callTask('geoupdate.start', id);
+            let state = await callTask('geoupdate.start', id, mode);
             renderProgress(state, root);
 
             while (state.state !== 'done') {
@@ -113,15 +118,17 @@
             if (heading) {
                 heading.textContent = heading.dataset.doneLabel || 'Done';
             }
+            // The totals and the list below are out of date now.
+            window.setTimeout(() => window.location.reload(), 1500);
         } catch (err) {
             const status = root.querySelector('#geoupdateStatus');
             if (status) {
                 status.textContent = 'Error: ' + err.message;
             }
         } finally {
-            if (startButton) {
-                startButton.disabled = false;
-            }
+            startButtons.forEach((button) => {
+                button.disabled = false;
+            });
         }
     }
 
@@ -152,7 +159,7 @@
             }
             event.preventDefault();
             const id = trigger.getAttribute('data-geoupdate-id') || 0;
-            drive(root, id ? Number(id) : 0);
+            drive(root, id ? Number(id) : 0, trigger.getAttribute('data-geoupdate-mode') || 'missing');
         });
     }
 
