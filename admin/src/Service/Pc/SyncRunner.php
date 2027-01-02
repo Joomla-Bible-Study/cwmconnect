@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
 
+use Joomla\CMS\Log\Log;
+use CWM\Component\Cwmconnect\Administrator\Helper\PcLockedFields;
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
 use CWM\Component\Cwmconnect\Administrator\Service\Image\ImageVariants;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\DatabaseMemberPairing;
@@ -104,6 +106,16 @@ final class SyncRunner
             }
         } catch (\Throwable) {
             // Office-list tagging must not abort the people sync.
+        }
+
+        // Members' hide choices follow what they share in Church Center, or
+        // get their own back once the church stops. Best-effort: a failure
+        // leaves the choices as they were.
+        try {
+            new DirectorySharingSync($this->buildClient(), $this->db, new FinderSearchIndex($this->db))
+                ->run(PcLockedFields::sharingEnabled());
+        } catch (\Throwable $e) {
+            Log::add('Church Center sharing was not applied: ' . $e->getMessage(), Log::WARNING, 'com_cwmconnect');
         }
 
         // The prepared copies of the printed directory may hold what the sync changed.

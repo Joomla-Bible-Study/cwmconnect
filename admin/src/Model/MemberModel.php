@@ -805,6 +805,11 @@ class MemberModel extends AdminModel
             $form->setFieldAttribute($fieldName, 'required', 'false');
         }
 
+        // Church Center decides what they share; say so beside the choices.
+        if (\in_array('hidden_fields', $locked['columns'], true)) {
+            $form->setFieldAttribute('hidden_fields', 'description', 'COM_CWMCONNECT_FIELD_HIDDEN_FIELDS_PC_DESC');
+        }
+
         foreach ($locked['customFields'] as $fieldName) {
             // com_fields adds custom fields under the `com_fields` form
             // path; the fourth setFieldAttribute() arg targets that path.

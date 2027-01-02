@@ -76,6 +76,11 @@ class MyprofileModel extends FormModel
             $form->setFieldAttribute($field, 'filter', 'raw');
         }
 
+        // Church Center decides what they share; say where to change it.
+        if (\in_array('hidden_fields', $locked, true)) {
+            $form->setFieldAttribute('hidden_fields', 'description', 'COM_CWMCONNECT_MYPROFILE_HIDDEN_FIELDS_PC_DESC');
+        }
+
         return $form;
     }
 
@@ -162,6 +167,12 @@ class MyprofileModel extends FormModel
             $this->setError(Text::_('COM_CWMCONNECT_MYPROFILE_ERROR_NOT_PAIRED'));
 
             return false;
+        }
+
+        // While Church Center decides what they share, the choices shown are
+        // only a record: whatever the form posts for them is not theirs to set.
+        if (\in_array('hidden_fields', PcLockedFields::forItem($item), true)) {
+            unset($data['hidden_fields']);
         }
 
         $violations = self::detectLockedFieldChanges($item, $data);

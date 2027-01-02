@@ -90,6 +90,7 @@ final readonly class MemberErasure
         'pc_membership'     => '',
         'pc_shared_info'    => null,
         'hidden_fields'     => '',
+        'own_hidden_fields' => null,
         'misc'              => null,
         'params'            => '',
         'attribs'           => '',

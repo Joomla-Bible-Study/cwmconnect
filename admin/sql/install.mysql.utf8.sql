@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS `#__cwmconnect_details` (
   `directory_scope`      ENUM('public', 'household', 'hidden')  NOT NULL DEFAULT 'public',
   `hidden_reason`        VARCHAR(20)                            NOT NULL DEFAULT '',
   `hidden_fields`        VARCHAR(255)                           NOT NULL DEFAULT '',
+  `own_hidden_fields`    VARCHAR(255)                           NULL     DEFAULT NULL,
   `pc_membership`        VARCHAR(50)                            NOT NULL DEFAULT '',
   `gender`               VARCHAR(20)                            NOT NULL DEFAULT '',
   `is_child`             TINYINT(1)                             NOT NULL DEFAULT 0,

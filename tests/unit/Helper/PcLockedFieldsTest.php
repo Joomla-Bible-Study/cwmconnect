@@ -96,4 +96,15 @@ final class PcLockedFieldsTest extends TestCase
 
         self::assertNotEmpty(PcLockedFields::forItem($item));
     }
+
+    #[Test]
+    public function locksTheHideChoicesWhileChurchCenterSharingIsFollowed(): void
+    {
+        $item = (object) ['pc_person_id' => 42, 'display_in_directory' => 1];
+
+        self::assertContains('hidden_fields', PcLockedFields::forItem($item, true));
+        self::assertNotContains('hidden_fields', PcLockedFields::forItem($item, false));
+        self::assertSame([], PcLockedFields::forItem((object) ['pc_person_id' => 0], true), 'a member added by hand keeps their own choices');
+        self::assertFalse(PcLockedFields::sharingEnabled(), 'off without the options to say otherwise');
+    }
 }
