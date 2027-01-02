@@ -65,49 +65,25 @@
         <submenu>
             <menu link="option=com_cwmconnect&amp;view=cpanel"
                   view="cpanel"
-                  alt="Cwmconnect/Cpanel">COM_CWMCONNECT_CPANEL</menu>
+                  alt="Cwmconnect/Dashboard">COM_CWMCONNECT_CPANEL</menu>
             <menu link="option=com_cwmconnect&amp;view=members"
                   view="members"
                   alt="Cwmconnect/Members">COM_CWMCONNECT_MEMBERS</menu>
+            <menu link="option=com_cwmconnect&amp;view=familyunits"
+                  view="familyunits"
+                  alt="Cwmconnect/Households">COM_CWMCONNECT_FAMILYUNIT</menu>
             <menu link="option=com_cwmconnect&amp;view=requests"
                   view="requests"
                   alt="Cwmconnect/Directory Requests">COM_CWMCONNECT_REQUESTS</menu>
             <menu link="option=com_cwmconnect&amp;view=invitations"
                   view="invitations"
                   alt="Cwmconnect/Directory Invitations">COM_CWMCONNECT_INVITATIONS</menu>
-            <menu link="option=com_categories&amp;extension=com_cwmconnect"
-                  view="categories"
-                  alt="Cwmconnect/Categories">COM_CWMCONNECT_CATEGORIES</menu>
-            <menu link="option=com_cwmconnect&amp;view=familyunits"
-                  view="familyunits"
-                  alt="Cwmconnect/Family Units">COM_CWMCONNECT_FAMILYUNIT</menu>
-            <menu link="option=com_cwmconnect&amp;view=dirheaders"
-                  view="dirheaders"
-                  alt="Cwmconnect/Directory Headers">COM_CWMCONNECT_DIRHEADER</menu>
-            <menu link="option=com_cwmconnect&amp;view=positions"
-                  view="positions"
-                  alt="Cwmconnect/Positions">COM_CWMCONNECT_POSITIONS</menu>
-            <menu link="option=com_cwmconnect&amp;view=kmls"
-                  view="kmls"
-                  alt="Cwmconnect/KML">COM_CWMCONNECT_KML</menu>
-            <menu link="option=com_cwmconnect&amp;view=geostatus"
-                  view="geostatus"
-                  alt="Cwmconnect/Geo Status">COM_CWMCONNECT_GEOSTATUS</menu>
             <menu link="option=com_cwmconnect&amp;view=reports"
                   view="reports"
                   alt="Cwmconnect/Reports">COM_CWMCONNECT_REPORTS</menu>
-            <menu link="option=com_cwmconnect&amp;view=feedtokens"
-                  view="feedtokens"
-                  alt="Cwmconnect/Feed Tokens">COM_CWMCONNECT_FEEDTOKENS</menu>
-            <menu link="option=com_cwmconnect&amp;view=pcmappings"
-                  view="pcmappings"
-                  alt="Cwmconnect/PC Field Mappings">COM_CWMCONNECT_PCMAPPINGS</menu>
-            <menu link="option=com_cwmconnect&amp;view=reconcile"
-                  view="reconcile"
-                  alt="Cwmconnect/Reconcile">COM_CWMCONNECT_RECONCILE</menu>
-            <menu link="option=com_cwmconnect&amp;view=info"
-                  view="info"
-                  alt="Cwmconnect/Info">COM_CWMCONNECT_INFO</menu>
+            <menu link="option=com_cwmconnect&amp;view=geostatus"
+                  view="geostatus"
+                  alt="Cwmconnect/Geo Status">COM_CWMCONNECT_GEOSTATUS</menu>
         </submenu>
 
         <files folder="admin">
