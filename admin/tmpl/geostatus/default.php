@@ -55,7 +55,7 @@ $google    = $this->provider['provider'] === 'google';
             <button type="button" class="btn btn-primary" data-geoupdate-start data-geoupdate-mode="missing">
                 <?php echo Text::plural('COM_CWMCONNECT_MAPLOC_RUN_MISSING', $toFind); ?>
             </button>
-            <button type="button" class="btn btn-outline-primary" data-geoupdate-start data-geoupdate-mode="recheck">
+            <button type="button" class="btn btn-primary" data-geoupdate-start data-geoupdate-mode="recheck">
                 <?php echo Text::plural('COM_CWMCONNECT_MAPLOC_RUN_RECHECK', $toCheck); ?>
             </button>
             <button type="button" class="btn btn-secondary" data-geoupdate-close>
