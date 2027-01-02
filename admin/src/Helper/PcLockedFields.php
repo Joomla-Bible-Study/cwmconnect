@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Administrator\Helper;
 
+use Joomla\CMS\Component\ComponentHelper;
+
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
 // phpcs:enable PSR1.Files.SideEffects
@@ -75,17 +77,19 @@ final class PcLockedFields
     ];
 
     /**
-     * Compute the locked-column set for a given item.
+     * The columns a Planning Center-linked member can't change themselves,
+     * because the sync writes them. Their hide choices too, while the church
+     * follows what each member shares in Church Center
+     * ({@see self::sharingEnabled()}).
      *
-     * @param   object|null  $item  Loaded member row. Pass `null` when the
-     *                               form is rendered for a brand-new record
-     *                               (id=0); nothing is ever locked there.
+     * @param   object|null  $item     The member row.
+     * @param   bool|null    $sharing  Whether Church Center sharing is followed; null reads the options.
      *
      * @return  list<string>
      *
      * @since   2.0.0
      */
-    public static function forItem(?object $item): array
+    public static function forItem(?object $item, ?bool $sharing = null): array
     {
         if ($item === null) {
             return [];
@@ -102,6 +106,25 @@ final class PcLockedFields
         // member's visibility, so an admin must stay free to hide an
         // individual — and that manual hide now survives re-sync (see
         // DatabaseMemberRepository::update()).
-        return self::BASE_LOCKED;
+        return ($sharing ?? self::sharingEnabled()) ? [...self::BASE_LOCKED, 'hidden_fields'] : self::BASE_LOCKED;
+    }
+
+    /**
+     * Whether members' hide choices follow what they share in Church Center:
+     * Planning Center is on and the church chose to follow it.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public static function sharingEnabled(): bool
+    {
+        try {
+            $params = ComponentHelper::getParams('com_cwmconnect');
+
+            return (bool) $params->get('pc_enabled', 0) && (bool) $params->get('pc_directory_sharing', 0);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

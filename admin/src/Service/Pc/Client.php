@@ -230,6 +230,52 @@ class Client
     }
 
     /**
+     * What each active person shares in Church Center's directory: their
+     * `directory_shared_info` switches, by Planning Center person id.
+     *
+     * Planning Center sends the switches only when asked for by name, and
+     * then nothing else, so this is a request of its own.
+     *
+     * @return  array<int, array<string, mixed>|null>  Null for a person it sent no switches for.
+     *
+     * @throws  ApiException  On HTTP / decoding failure or pagination runaway.
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function listDirectorySharing(): array
+    {
+        $url    = $this->buildUrl('/people/v2/people', [
+            'fields[Person]' => 'directory_shared_info',
+            'where[status]'  => 'active',
+            'per_page'       => '100',
+        ]);
+        $shared = [];
+        $hops   = 0;
+
+        do {
+            if (++$hops > 500) {
+                throw new ApiException('PC directory sharing pagination cap reached (500 pages).');
+            }
+
+            $page = $this->getJsonAbsolute($url);
+
+            foreach ((array) ($page['data'] ?? []) as $row) {
+                $id = \is_array($row) ? (int) ($row['id'] ?? 0) : 0;
+
+                if ($id > 0) {
+                    $info        = $row['attributes']['directory_shared_info'] ?? null;
+                    $shared[$id] = \is_array($info) ? $info : null;
+                }
+            }
+
+            $next = \is_array($page['links'] ?? null) ? ($page['links']['next'] ?? null) : null;
+            $url  = \is_string($next) && $next !== '' ? $next : null;
+        } while ($url !== null);
+
+        return $shared;
+    }
+
+    /**
      * Fetch the PC `Person` ids that belong to a People list, following
      * pagination. Used to map office lists (Elders, Deacons…) to directory roles.
      *
