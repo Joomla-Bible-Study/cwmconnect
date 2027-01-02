@@ -25,12 +25,42 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Geocode;
 final readonly class GeocodeResult
 {
     /**
+     * A pin on the street address itself.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const string STREET = 'street';
+
+    /**
+     * A pin on the town or ZIP code only, as a PO box gets.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const string ROUGH = 'rough';
+
+    /**
+     * The geocoder found a place in another state or ZIP area than the
+     * member's, so the answer was refused.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const string MISMATCH = 'MISMATCH';
+
+    /**
+     * The geocoder found only the town for a street address.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    public const string VAGUE = 'VAGUE';
+
+    /**
      * @param   bool        $found        Coordinates were resolved.
      * @param   bool        $rateLimited  Provider asked us to slow down / back off.
      * @param   float|null  $lat          Latitude when found.
      * @param   float|null  $lng          Longitude when found.
      * @param   string      $status       Short machine status (OK, ZERO_RESULTS, …).
      * @param   string      $message      Human-readable detail for the error log.
+     * @param   string      $precision    STREET or ROUGH when found, else ''.
      *
      * @since   2.0.0
      */
@@ -41,21 +71,23 @@ final readonly class GeocodeResult
         public ?float $lng,
         public string $status,
         public string $message,
+        public string $precision = '',
     ) {}
 
     /**
      * Coordinates resolved.
      *
-     * @param   float  $lat  Latitude.
-     * @param   float  $lng  Longitude.
+     * @param   float   $lat        Latitude.
+     * @param   float   $lng        Longitude.
+     * @param   string  $precision  STREET, or ROUGH for a town-level pin.
      *
      * @return  self
      *
      * @since   2.0.0
      */
-    public static function found(float $lat, float $lng): self
+    public static function found(float $lat, float $lng, string $precision = self::STREET): self
     {
-        return new self(true, false, $lat, $lng, 'OK', '');
+        return new self(true, false, $lat, $lng, 'OK', '', $precision);
     }
 
     /**

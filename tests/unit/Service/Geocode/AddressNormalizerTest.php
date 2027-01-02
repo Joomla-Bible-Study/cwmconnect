@@ -61,4 +61,41 @@ final class AddressNormalizerTest extends TestCase
             AddressNormalizer::compose('PO Box 981', 'Hendersonville', 'TN', 'US'),
         );
     }
+
+
+    #[Test]
+    public function theZipGoesIntoTheQuery(): void
+    {
+        self::assertSame('12 Example Rd, Sampletown, TN, 37015, US', AddressNormalizer::compose('12 Example Rd', 'Sampletown', 'TN', 'US', '37015-0001'));
+    }
+
+    #[Test]
+    public function zipCountryAndStateAreNormalised(): void
+    {
+        self::assertSame('37015', AddressNormalizer::zip('37015-0872'));
+        self::assertSame('SW1A 1AA', AddressNormalizer::zip(' SW1A 1AA '));
+        self::assertSame('us', AddressNormalizer::countryCode('U.S.A.'));
+        self::assertSame('ca', AddressNormalizer::countryCode('CA'));
+        self::assertSame('', AddressNormalizer::countryCode('Canada'));
+        self::assertSame('TN', AddressNormalizer::stateCode('tennessee'));
+        self::assertSame('TN', AddressNormalizer::stateCode('tn'));
+        self::assertSame('', AddressNormalizer::stateCode('Ontario'));
+    }
+
+    #[Test]
+    public function mismatchNamesWhatDisagrees(): void
+    {
+        self::assertSame('state', AddressNormalizer::mismatch('Tennessee', '37015', 'AL', '35401'));
+        self::assertSame('ZIP', AddressNormalizer::mismatch('TN', '37015', 'TN', '38401'));
+        self::assertSame('', AddressNormalizer::mismatch('TN', '37015', 'TN', '37035'));
+        self::assertSame('', AddressNormalizer::mismatch('', '', 'AL', '35401'));
+    }
+
+    #[Test]
+    public function poBoxesAreRecognised(): void
+    {
+        self::assertTrue(AddressNormalizer::isPoBox('P.O. Box 44'));
+        self::assertTrue(AddressNormalizer::isPoBox('Post Office Box 9'));
+        self::assertFalse(AddressNormalizer::isPoBox('12 Boxwood Ln'));
+    }
 }

@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS `#__cwmconnect_details` (
   `yahoo_msg`        VARCHAR(255)        NOT NULL DEFAULT '',
   `lat`              FLOAT(10, 6)        NOT NULL,
   `lng`              FLOAT(10, 6)        NOT NULL,
+  `geo_source`       VARCHAR(16)         NOT NULL DEFAULT '',
   `birthdate`        DATETIME            NOT NULL DEFAULT '0000-00-00 00:00:00',
   `anniversary`      DATETIME            NOT NULL DEFAULT '0000-00-00 00:00:00',
   `attribs`          VARCHAR(5120)       NOT NULL,

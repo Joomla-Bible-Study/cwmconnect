@@ -34,24 +34,40 @@ final readonly class GoogleGeocoder implements GeocoderInterface
     public function __construct(private Http $http, private string $apiKey) {}
 
     /**
-     * @inheritDoc
+     * Result types that mean the street address itself was found.
+     *
+     * @since  __DEPLOY_VERSION__
+     */
+    private const array STREET_TYPES = ['street_address', 'premise', 'subpremise', 'route', 'establishment', 'point_of_interest'];
+
+    /**
+     * {@inheritDoc}
+     *
+     * The country and ZIP code also go in as component filters, so Google
+     * keeps to them.
      *
      * @since   2.0.0
      */
-    public function geocode(string $street, string $city, string $state, string $country): GeocodeResult
+    #[\Override]
+    public function geocode(string $street, string $city, string $state, string $country, string $postcode = ''): GeocodeResult
     {
         if ($this->apiKey === '') {
             return GeocodeResult::error('REQUEST_DENIED', 'No Google Geocoding API key is configured.');
         }
 
-        $address = self::composeAddress($street, $city, $state, $country);
+        $address = self::composeAddress($street, $city, $state, $country, $postcode);
 
         if ($address === '') {
             return GeocodeResult::notFound('EMPTY', 'No address to geocode.');
         }
 
-        $url = 'https://maps.googleapis.com/maps/api/geocode/json?address='
-            . rawurlencode($address) . '&key=' . rawurlencode($this->apiKey);
+        $components = array_filter([
+            ($code = AddressNormalizer::countryCode($country)) !== '' ? 'country:' . strtoupper($code) : '',
+            ($zip = AddressNormalizer::zip($postcode)) !== '' ? 'postal_code:' . $zip : '',
+        ]);
+        $url = 'https://maps.googleapis.com/maps/api/geocode/json?address=' . rawurlencode($address)
+            . ($components !== [] ? '&components=' . rawurlencode(implode('|', $components)) : '')
+            . '&key=' . rawurlencode($this->apiKey);
 
         try {
             $response = $this->http->get($url);
@@ -69,33 +85,27 @@ final readonly class GoogleGeocoder implements GeocoderInterface
             return GeocodeResult::error('BAD_RESPONSE', 'Response was not valid JSON.');
         }
 
-        return self::parse($json);
+        return self::parse($json, $state, $postcode, AddressNormalizer::cleanStreet($street) !== '');
     }
 
     /**
-     * Map a decoded Google Geocoding response into a result. Pure — unit-tested
-     * without any network.
+     * Map Google's answer to a result. A street address, building or road is
+     * a street match; anything broader (the town, the ZIP area) is a ROUGH
+     * pin when the town was asked for and VAGUE when a street was.
      *
-     * @param   array<string, mixed>  $json  Decoded JSON body.
+     * @param   array    $json        Decoded response.
+     * @param   string   $state       The member's state.
+     * @param   string   $postcode    The member's ZIP code.
+     * @param   boolean  $wantStreet  Whether a street was asked for.
      *
      * @return  GeocodeResult
      *
      * @since   2.0.0
      */
-    public static function parse(array $json): GeocodeResult
+    public static function parse(array $json, string $state = '', string $postcode = '', bool $wantStreet = true): GeocodeResult
     {
         $status  = (string) ($json['status'] ?? '');
         $message = (string) ($json['error_message'] ?? '');
-
-        if ($status === 'OK') {
-            $location = $json['results'][0]['geometry']['location'] ?? null;
-
-            if (\is_array($location) && isset($location['lat'], $location['lng'])) {
-                return GeocodeResult::found((float) $location['lat'], (float) $location['lng']);
-            }
-
-            return GeocodeResult::error('OK', 'Result contained no location.');
-        }
 
         if ($status === 'OVER_QUERY_LIMIT') {
             return GeocodeResult::rateLimited($message);
@@ -105,16 +115,62 @@ final readonly class GoogleGeocoder implements GeocoderInterface
             return GeocodeResult::notFound($status, $message);
         }
 
-        return GeocodeResult::error($status !== '' ? $status : 'UNKNOWN', $message);
+        if ($status !== 'OK') {
+            return GeocodeResult::error($status !== '' ? $status : 'UNKNOWN', $message);
+        }
+
+        $first    = \is_array($json['results'][0] ?? null) ? $json['results'][0] : [];
+        $location = $first['geometry']['location'] ?? null;
+
+        if (!\is_array($location) || !isset($location['lat'], $location['lng'])) {
+            return GeocodeResult::error('OK', 'Result contained no location.');
+        }
+
+        $gotState = '';
+        $gotZip   = '';
+
+        foreach ((array) ($first['address_components'] ?? []) as $component) {
+            $types = (array) ($component['types'] ?? []);
+
+            if (\in_array('administrative_area_level_1', $types, true)) {
+                $gotState = (string) ($component['short_name'] ?? '');
+            } elseif (\in_array('postal_code', $types, true)) {
+                $gotZip = (string) ($component['short_name'] ?? '');
+            }
+        }
+
+        $mismatch = AddressNormalizer::mismatch($state, $postcode, $gotState, $gotZip);
+
+        if ($mismatch !== '') {
+            return GeocodeResult::notFound(
+                GeocodeResult::MISMATCH,
+                'The place found is in another ' . $mismatch . ': ' . (string) ($first['formatted_address'] ?? ''),
+            );
+        }
+
+        // An answer without types can't be judged, so it is taken as asked.
+        $types  = (array) ($first['types'] ?? []);
+        $street = $types === [] || array_intersect($types, self::STREET_TYPES) !== [];
+
+        if ($wantStreet && !$street) {
+            return GeocodeResult::notFound(GeocodeResult::VAGUE, 'Only the town was found for this street.');
+        }
+
+        return GeocodeResult::found(
+            (float) $location['lat'],
+            (float) $location['lng'],
+            $wantStreet ? GeocodeResult::STREET : GeocodeResult::ROUGH,
+        );
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      *
      * @since   2.0.0
      */
-    public static function composeAddress(string $street, string $city, string $state, string $country): string
+    #[\Override]
+    public static function composeAddress(string $street, string $city, string $state, string $country, string $postcode = ''): string
     {
-        return AddressNormalizer::compose($street, $city, $state, $country);
+        return AddressNormalizer::compose($street, $city, $state, $country, $postcode);
     }
 }

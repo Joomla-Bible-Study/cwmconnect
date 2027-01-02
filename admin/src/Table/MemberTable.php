@@ -140,6 +140,8 @@ class MemberTable extends Table
     public ?string $lat = null;
     /** @since 2.0.0 */
     public ?string $lng = null;
+    /** @since __DEPLOY_VERSION__ */
+    public ?string $geo_source = null;
     /** @since 2.0.0 */
     public ?string $birthdate = null;
     /** @since 2.0.0 */

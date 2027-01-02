@@ -16,6 +16,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Model;
 // phpcs:enable PSR1.Files.SideEffects
 
 use CWM\Component\Cwmconnect\Administrator\Service\Geocode\AddressNormalizer;
+use CWM\Component\Cwmconnect\Administrator\Service\Geocode\GeocodeResult;
 use CWM\Component\Cwmconnect\Administrator\Service\Geocode\GeocoderFactory;
 use CWM\Component\Cwmconnect\Administrator\Service\Geocode\GeocoderInterface;
 use Joomla\CMS\Component\ComponentHelper;
@@ -189,15 +190,17 @@ class GeoupdateModel extends BaseDatabaseModel
     {
         $db = $this->getDatabase();
 
-        // One source per household: the lowest-id member who has both an
-        // address of their own and a resolved point.
+        // One source per household: a member who has both an address of their
+        // own and a resolved point, a street pin before a rough one, then the
+        // lowest id.
         $query = $db->createQuery()
-            ->select($db->quoteName(['funitid', 'lat', 'lng']))
+            ->select($db->quoteName(['funitid', 'lat', 'lng', 'geo_source']))
             ->from($db->quoteName('#__cwmconnect_details'))
             ->where($db->quoteName('funitid') . ' > 0')
             ->where('TRIM(COALESCE(' . $db->quoteName('address') . ", '')) <> ''")
             ->where('CAST(' . $db->quoteName('lat') . ' AS DECIMAL(12,8)) <> 0')
             ->where('CAST(' . $db->quoteName('lng') . ' AS DECIMAL(12,8)) <> 0')
+            ->order('CASE WHEN ' . $db->quoteName('geo_source') . " = 'rough' THEN 1 ELSE 0 END ASC")
             ->order($db->quoteName('id') . ' ASC');
 
         $sources = [];
@@ -209,15 +212,19 @@ class GeoupdateModel extends BaseDatabaseModel
         $moved = 0;
 
         foreach ($sources as $funitid => $source) {
-            $lat = (string) $source->lat;
-            $lng = (string) $source->lng;
+            $lat       = (string) $source->lat;
+            $lng       = (string) $source->lng;
+            $precision = (string) $source->geo_source === GeocodeResult::ROUGH ? GeocodeResult::ROUGH : GeocodeResult::STREET;
 
             $update = $db->createQuery()
                 ->update($db->quoteName('#__cwmconnect_details'))
                 ->set($db->quoteName('lat') . ' = :lat')
                 ->set($db->quoteName('lng') . ' = :lng')
+                ->set($db->quoteName('geo_source') . ' = :precision')
                 ->where($db->quoteName('funitid') . ' = :funitid')
                 ->where('TRIM(COALESCE(' . $db->quoteName('address') . ", '')) = ''")
+                // A point set by hand stays.
+                ->where($db->quoteName('geo_source') . " <> 'manual'")
                 // Skip rows already on the point, so a no-op pass writes nothing.
                 ->where(
                     '(COALESCE(' . $db->quoteName('lat') . ", '') <> :latCmp"
@@ -225,6 +232,7 @@ class GeoupdateModel extends BaseDatabaseModel
                 )
                 ->bind(':lat', $lat, ParameterType::STRING)
                 ->bind(':lng', $lng, ParameterType::STRING)
+                ->bind(':precision', $precision, ParameterType::STRING)
                 ->bind(':latCmp', $lat, ParameterType::STRING)
                 ->bind(':lngCmp', $lng, ParameterType::STRING)
                 ->bind(':funitid', $funitid, ParameterType::INTEGER);
@@ -363,6 +371,7 @@ class GeoupdateModel extends BaseDatabaseModel
             (string) ($row->suburb ?? ''),
             (string) ($row->state ?? ''),
             (string) ($row->country ?? ''),
+            (string) ($row->postcode ?? ''),
         );
 
         // Bounded back-off retry on a rate-limit, staying inside the slice
@@ -379,12 +388,13 @@ class GeoupdateModel extends BaseDatabaseModel
                 (string) ($row->suburb ?? ''),
                 (string) ($row->state ?? ''),
                 (string) ($row->country ?? ''),
+                (string) ($row->postcode ?? ''),
             );
             $attempts++;
         }
 
         if ($result->found) {
-            $this->storeCoordinates($memberId, (float) $result->lat, (float) $result->lng);
+            $this->storeCoordinates($memberId, (float) $result->lat, (float) $result->lng, $result->precision);
 
             return false;
         }
@@ -392,6 +402,21 @@ class GeoupdateModel extends BaseDatabaseModel
         $this->logGeocodeError($memberId, $result->status, $result->message);
 
         return $result->rateLimited;
+    }
+
+    /**
+     * Use this geocoder instead of the configured one, as the live tests do
+     * so that they never call a real provider.
+     *
+     * @param   GeocoderInterface  $geocoder  The geocoder.
+     *
+     * @return  void
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    public function setGeocoder(GeocoderInterface $geocoder): void
+    {
+        $this->geocoder = $geocoder;
     }
 
     /**
@@ -412,15 +437,16 @@ class GeoupdateModel extends BaseDatabaseModel
     /**
      * Persist resolved coordinates and clear any prior error row.
      *
-     * @param   int    $memberId  Member row id.
-     * @param   float  $lat       Latitude.
-     * @param   float  $lng       Longitude.
+     * @param   int     $memberId   Member row id.
+     * @param   float   $lat        Latitude.
+     * @param   float   $lng        Longitude.
+     * @param   string  $precision  GeocodeResult::STREET or ROUGH.
      *
      * @return  void
      *
      * @since   2.0.0
      */
-    private function storeCoordinates(int $memberId, float $lat, float $lng): void
+    private function storeCoordinates(int $memberId, float $lat, float $lng, string $precision): void
     {
         $db     = $this->getDatabase();
         $latStr = sprintf('%.8F', $lat);
@@ -430,9 +456,11 @@ class GeoupdateModel extends BaseDatabaseModel
             ->update($db->quoteName('#__cwmconnect_details'))
             ->set($db->quoteName('lat') . ' = :lat')
             ->set($db->quoteName('lng') . ' = :lng')
+            ->set($db->quoteName('geo_source') . ' = :precision')
             ->where($db->quoteName('id') . ' = :id')
             ->bind(':lat', $latStr, ParameterType::STRING)
             ->bind(':lng', $lngStr, ParameterType::STRING)
+            ->bind(':precision', $precision, ParameterType::STRING)
             ->bind(':id', $memberId, ParameterType::INTEGER);
         $db->setQuery($update)->execute();
 
@@ -442,7 +470,7 @@ class GeoupdateModel extends BaseDatabaseModel
             ->bind(':id', $memberId, ParameterType::INTEGER);
         $db->setQuery($delete)->execute();
 
-        $this->backfillSameAddress($memberId, $latStr, $lngStr);
+        $this->backfillSameAddress($memberId, $latStr, $lngStr, $precision);
     }
 
     /**
@@ -490,16 +518,17 @@ class GeoupdateModel extends BaseDatabaseModel
      *
      * @param   int     $memberId  The member that was just geocoded.
      * @param   string  $latStr    Latitude, pre-formatted for the column.
-     * @param   string  $lngStr    Longitude, pre-formatted for the column.
+     * @param   string  $lngStr     Longitude, pre-formatted for the column.
+     * @param   string  $precision  GeocodeResult::STREET or ROUGH, copied too.
      *
      * @return  int  Number of sibling rows filled in.
      *
      * @since   2.0.0
      */
-    private function backfillSameAddress(int $memberId, string $latStr, string $lngStr): int
+    private function backfillSameAddress(int $memberId, string $latStr, string $lngStr, string $precision): int
     {
         $db     = $this->getDatabase();
-        $fields = $db->quoteName(['id', 'address', 'suburb', 'state', 'country']);
+        $fields = $db->quoteName(['id', 'address', 'suburb', 'state', 'postcode', 'country']);
 
         $source = $db->createQuery()
             ->select($fields)
@@ -556,9 +585,11 @@ class GeoupdateModel extends BaseDatabaseModel
             ->update($db->quoteName('#__cwmconnect_details'))
             ->set($db->quoteName('lat') . ' = :lat')
             ->set($db->quoteName('lng') . ' = :lng')
+            ->set($db->quoteName('geo_source') . ' = :precision')
             ->whereIn($db->quoteName('id'), $matches)
             ->bind(':lat', $latStr, ParameterType::STRING)
-            ->bind(':lng', $lngStr, ParameterType::STRING);
+            ->bind(':lng', $lngStr, ParameterType::STRING)
+            ->bind(':precision', $precision, ParameterType::STRING);
 
         $db->setQuery($update)->execute();
 
@@ -568,7 +599,7 @@ class GeoupdateModel extends BaseDatabaseModel
     /**
      * The geocoder query a member row would produce, lowercased for comparison.
      *
-     * @param   object  $row  Row carrying address / suburb / state / country.
+     * @param   object  $row  Row carrying address / suburb / state / postcode / country.
      *
      * @return  string
      *
@@ -581,6 +612,7 @@ class GeoupdateModel extends BaseDatabaseModel
             (string) ($row->suburb ?? ''),
             (string) ($row->state ?? ''),
             (string) ($row->country ?? ''),
+            (string) ($row->postcode ?? ''),
         ));
     }
 

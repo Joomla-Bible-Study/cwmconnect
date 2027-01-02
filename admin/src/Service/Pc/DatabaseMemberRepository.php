@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace CWM\Component\Cwmconnect\Administrator\Service\Pc;
 
+use CWM\Component\Cwmconnect\Administrator\Service\Geocode\PinChange;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\Exception\PcException;
 use CWM\Component\Cwmconnect\Administrator\Service\Search\SearchIndexInterface;
@@ -298,6 +299,43 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
     }
 
     /**
+     * Whether a sync's new values change the member's address, in which case
+     * the stored pin no longer fits. Also removes the member's failed lookup.
+     *
+     * @param   int    $id     Member id.
+     * @param   array  $attrs  The values the sync writes.
+     *
+     * @return  bool
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function clearsPin(int $id, array $attrs): bool
+    {
+        if (array_intersect_key($attrs, array_flip(PinChange::ADDRESS)) === []) {
+            return false;
+        }
+
+        $query = $this->db->createQuery()
+            ->select($this->db->quoteName([...PinChange::ADDRESS, 'lat', 'lng', 'geo_source']))
+            ->from($this->db->quoteName(self::TABLE))
+            ->where($this->db->quoteName('id') . ' = :id')
+            ->bind(':id', $id, ParameterType::INTEGER);
+        $before = $this->db->setQuery($query)->loadAssoc();
+
+        if (!\is_array($before) || !isset(PinChange::decide($before, $attrs)['set']['lat'])) {
+            return false;
+        }
+
+        $delete = $this->db->createQuery()
+            ->delete($this->db->quoteName('#__cwmconnect_geoupdate'))
+            ->where($this->db->quoteName('member_id') . ' = :id')
+            ->bind(':id', $id, ParameterType::INTEGER);
+        $this->db->setQuery($delete)->execute();
+
+        return true;
+    }
+
+    /**
      * Update an existing row in place. Its visibility (`display_in_directory`,
      * `published`) is left as it is: see below. `modified` moves only when
      * something Planning Center sent differs from what the row held.
@@ -318,6 +356,12 @@ final class DatabaseMemberRepository implements MemberRepositoryInterface
         // no PC-driven published change to push here; published=0 on a retained
         // synced row always means "an admin hid this person."
         unset($attrs['display_in_directory'], $attrs['published']);
+
+        // A new address makes the old pin wrong: clear it, and any failed
+        // lookup, so the geocoder finds the new place on its next run.
+        if ($this->clearsPin($id, $attrs)) {
+            $attrs += ['lat' => '0', 'lng' => '0', 'geo_source' => ''];
+        }
 
         // The time of the sync differs on every run, so it is written apart.
         // MySQL counts a row as affected only when one of its values changed,
