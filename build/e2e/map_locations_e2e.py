@@ -123,6 +123,8 @@ try:
     check('the default view shows the three that need attention', rows == want, str(rows))
     check('a lookup message is shown escaped', '&lt;b&gt;Elsewhere&lt;/b&gt;' in body and '<b>Elsewhere</b>' not in body)
     check('the page is titled Map Locations', 'Map Locations' in body and 'GeoUpdate' not in body)
+    check('both run buttons are solid, readable in dark mode',
+          len(re.findall(r'class="btn btn-primary" data-geoupdate-start', body)) == 2 and 'btn-outline-primary' not in body)
     check('the provider card explains the lookup service', 'id="maploc-provider"' in body and 'one lookup a second' in body)
     totals = {k: int(v) for k, v in re.findall(r'<li class="col" data-status="([a-z]+)">.*?data-count>(\d+)<', body, re.S)}
     check('the totals list every status', sorted(totals) == sorted(seeds), str(totals))
