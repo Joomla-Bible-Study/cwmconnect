@@ -80,4 +80,44 @@ class PhotoController extends BaseController
 
         PhotoAccess::stream($app, $path);
     }
+
+    /**
+     * Stream a household's family photo to a manager, for the household's
+     * edit form: a copy of the size asked for when the sync made one, else
+     * the photo itself, else the placeholder.
+     *
+     * @return  void
+     *
+     * @throws  NotAllowed
+     * @since   __DEPLOY_VERSION__
+     */
+    public function servehousehold(): void
+    {
+        $app = Factory::getApplication();
+
+        if (!$app->getIdentity()?->authorise('core.manage', 'com_cwmconnect')) {
+            throw new NotAllowed('JERROR_ALERTNOAUTHOR', 403);
+        }
+
+        $db        = Factory::getContainer()->get(DatabaseInterface::class);
+        $household = PhotoAccess::loadHousehold($db, $this->input->getInt('id', 0));
+        $image     = (string) ($household->image ?? '');
+        $size      = $this->input->getWord('size', '');
+        $path      = null;
+
+        if ($image !== '') {
+            $acceptsWebp = str_contains($this->input->server->getString('HTTP_ACCEPT', ''), 'image/webp');
+            $path        = PhotoAccess::resolveHouseholdImage($image, isset(ImageVariants::WHOLE_SIZES[$size]) ? $size : '', $acceptsWebp);
+        }
+
+        $path ??= PhotoAccess::placeholderPath();
+
+        if ($path === null) {
+            $app->setHeader('status', '404', true);
+            $app->sendHeaders();
+            $app->close();
+        }
+
+        PhotoAccess::stream($app, $path);
+    }
 }

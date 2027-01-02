@@ -34,9 +34,9 @@ if ($saveOrder && !empty($this->items)) {
 $this->getDocument()->getWebAssetManager()->addInlineStyle(
     // Sized here, not in a stylesheet: the list loads none of ours.
     '.cwm-photo-peek { position: relative; display: inline-block; vertical-align: middle; }'
-    . '.cwm-photo-peek .cd-h-img { width: 36px; height: 48px; object-fit: cover; }'
-    . '.cwm-photo-peek-large { display: none; position: absolute; z-index: 1050; left: 44px; top: -8px;'
-    . ' width: 180px; height: 240px; object-fit: cover; background: var(--body-bg, #fff); border: 1px solid var(--border-color, #ccc); }'
+    . '.cwm-photo-peek .cd-h-img { width: 60px; height: 80px; object-fit: cover; }'
+    . '.cwm-photo-peek-large { display: none; position: absolute; z-index: 1050; left: 68px; top: -12px;'
+    . ' width: 300px; height: 400px; object-fit: cover; background: var(--body-bg, #fff); border: 1px solid var(--border-color, #ccc); }'
     . '.cwm-photo-peek:hover .cwm-photo-peek-large, .cwm-photo-peek:focus .cwm-photo-peek-large { display: block; }'
 );
 ?>
@@ -135,9 +135,9 @@ $this->getDocument()->getWebAssetManager()->addInlineStyle(
                                         <?php if (!empty($item->image)) : ?>
                                             <?php // The thumbnail, and a larger copy that shows on hover or focus and loads only then.?>
                                             <span class="cwm-photo-peek ms-1" tabindex="0">
-                                                <img class="cd-h-img rounded" alt="" width="36" height="48" loading="lazy" decoding="async"
+                                                <img class="cd-h-img rounded" alt="" width="60" height="80" loading="lazy" decoding="async"
                                                      src="<?php echo Route::_('index.php?option=com_cwmconnect&task=photo.serve&size=thumb&id=' . (int) $item->id); ?>">
-                                                <img class="cwm-photo-peek-large rounded shadow" alt="<?php echo $this->escape($item->name); ?>" width="180" height="240" loading="lazy" decoding="async"
+                                                <img class="cwm-photo-peek-large rounded shadow" alt="<?php echo $this->escape($item->name); ?>" width="300" height="400" loading="lazy" decoding="async"
                                                      src="<?php echo Route::_('index.php?option=com_cwmconnect&task=photo.serve&size=medium&id=' . (int) $item->id); ?>">
                                             </span>
                                         <?php endif; ?>

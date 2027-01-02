@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<form>
+<form addfieldprefix="CWM\Component\Cwmconnect\Administrator\Field">
 	<fieldset>
 		<field name="id"
 		       type="text"
@@ -103,7 +103,7 @@
 		<field name="metadesc" type="textarea" label="JFIELD_META_DESCRIPTION_LABEL"
 		       description="JFIELD_META_DESCRIPTION_DESC" class="inputbox" rows="3"
 		       cols="30"/>
-		<field name="image" type="media" hide_none="1"
+		<field name="image" type="lockedmedia" task="photo.servehousehold" types="images"
 		       label="COM_CWMCONNECT_FIELD_PARAMS_IMAGE_LABEL"
 		       description="COM_CWMCONNECT_FIELD_PARAMS_IMAGE_DESC"/>
 	</fieldset>

@@ -38,6 +38,12 @@ use Joomla\CMS\Router\Route;
  * Only the locked branch is custom; an unlocked field falls straight through
  * to {@see MediaField} so standalone (non-PC) members keep the picker.
  *
+ * A value that is a bare file name, with no folder, is a photo the sync keeps
+ * in the private photo cache: the media picker can't show it (it looks under
+ * images/), so it gets the read-only preview too. The `task` attribute names
+ * the photo task that streams it (`photo.serve` for a member,
+ * `photo.servehousehold` for a household).
+ *
  * @since  2.0.0
  */
 class LockedmediaField extends MediaField
@@ -59,7 +65,9 @@ class LockedmediaField extends MediaField
      */
     protected function getInput(): string
     {
-        if (!$this->readonly && !$this->disabled) {
+        $cached = trim((string) $this->value) !== '' && !str_contains((string) $this->value, '/');
+
+        if (!$this->readonly && !$this->disabled && !$cached) {
             return parent::getInput();
         }
 
@@ -97,10 +105,11 @@ class LockedmediaField extends MediaField
         // Route::_() already returns an attribute-safe (&amp;-encoded) URL, and
         // the id is cast to int above — escaping it again would double-encode
         // the ampersands and break the query string.
-        $src = Route::_('index.php?option=com_cwmconnect&task=photo.serve&id=' . $memberId);
+        $task = preg_match('/^photo\.[a-z]+$/', (string) $this->element['task']) === 1 ? (string) $this->element['task'] : 'photo.serve';
+        $src  = Route::_('index.php?option=com_cwmconnect&task=' . $task . '&size=medium&id=' . $memberId);
 
         return '<div class="field-media-preview mb-2">'
-            . '<img class="media-preview" alt="" style="max-width:200px;max-height:200px"'
+            . '<img class="media-preview rounded" alt="" style="max-width:240px;max-height:240px"'
             . ' src="' . $src . '">'
             . '</div>';
     }

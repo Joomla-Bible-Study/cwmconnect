@@ -198,8 +198,23 @@ try:
         check('the hover size falls back to the photo when the sync made no copy of it', status == 200 and medium == original, f'{status} {len(medium)}b')
         _, _, body = fetch(admin, '/administrator/index.php?option=com_cwmconnect&view=members&filter[search]=' + urllib.parse.quote(f'id:{sid}'))
         body = body.decode('utf-8', 'replace')
-        check('... and the list sizes it, with the larger copy only on hover', 'size=thumb' in body and 'width="36"' in body
+        check('... and the list sizes it, with the larger copy only on hover', 'size=thumb' in body and 'width="60"' in body
               and 'cwm-photo-peek-large' in body and 'size=medium' in body and 'loading="lazy"' in body)
+    print("== a household's edit form shows its family photo")
+    family = sql(f"SELECT id FROM {t('cwmconnect_familyunit')} WHERE alias LIKE 'seed-dir-%' AND image LIKE 'seed-dir-family-%' LIMIT 1")
+    if family:
+        fid = int(family[0][0])
+        _, _, body = fetch(admin, f'/administrator/index.php?option=com_cwmconnect&task=familyunit.edit&id={fid}')
+        body = body.decode('utf-8', 'replace')
+        check('the form previews the photo through the gated photo task, not the media picker',
+              f'task=photo.servehousehold&amp;size=medium&amp;id={fid}' in body and '<joomla-field-media' not in body)
+        status, _, picture = fetch(admin, f'/administrator/index.php?option=com_cwmconnect&task=photo.servehousehold&size=medium&id={fid}')
+        check('... which streams the whole family photo, at most 800 x 600', status == 200 and jpeg_size(picture) is not None
+              and jpeg_size(picture)[0] <= 800 and jpeg_size(picture)[1] <= 600, f'{status} {jpeg_size(picture)}')
+        fetch(admin, f'/administrator/index.php?option=com_cwmconnect&task=familyunit.cancel&id={fid}')
+        _, _, guest = fetch(Client(), f'/administrator/index.php?option=com_cwmconnect&task=photo.servehousehold&id={fid}')
+        check('... and only to a manager', jpeg_size(guest) is None and not guest.startswith(b'\x89PNG'), f'{len(guest)}b')
+
 finally:
     cleanup()
     if level == '<none>':
