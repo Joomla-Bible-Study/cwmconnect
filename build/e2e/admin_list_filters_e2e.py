@@ -98,6 +98,9 @@ LISTS = [
 def listing(admin, view, **filters):
     query = [('option', 'com_cwmconnect'), ('view', view), ('list[limit]', '100')]
     query += [(f'filter[{k}]', v) for k, v in filters.items()]
+    if view == 'geostatus':
+        # Map Locations shows only members who need attention unless asked for all.
+        query.append(('filter[reason]', 'all'))
     _, status, body = admin.get(SITE + '/administrator/index.php?' + urllib.parse.urlencode(query))
     return status, body
 

@@ -65,6 +65,9 @@ try:
             sql(seed(f'{TAG} {n:02d}', f'{TAG.lower()}-{n:02d}', '*'))
 
         query = [('option', 'com_cwmconnect'), ('view', view), ('filter[search]', TAG), ('list[limit]', str(PER_PAGE))]
+        if view == 'geostatus':
+            # Map Locations shows only members who need attention unless asked for all.
+            query.append(('filter[reason]', 'all'))
         page_url, status, body = admin.get(SITE + '/administrator/index.php?' + urllib.parse.urlencode(query))
         check(f'{view}: the first page starts at row 1', first_row(body) == 1, f'HTTP {status}, {first_row(body)}')
 

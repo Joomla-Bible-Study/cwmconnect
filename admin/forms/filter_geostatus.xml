@@ -10,6 +10,23 @@
 			description="COM_CWMCONNECT_FILTER_SEARCH_DESC"
 			hint="JSEARCH_FILTER"
 		/>
+		<field
+			name="reason"
+			type="list"
+			label="COM_CWMCONNECT_MAPLOC_FILTER_REASON"
+			onchange="this.form.submit();"
+			>
+			<option value="">COM_CWMCONNECT_MAPLOC_FILTER_ATTENTION</option>
+			<option value="all">COM_CWMCONNECT_MAPLOC_FILTER_ALL</option>
+			<option value="notfound">COM_CWMCONNECT_MAPLOC_STATUS_NOTFOUND</option>
+			<option value="waiting">COM_CWMCONNECT_MAPLOC_STATUS_WAITING</option>
+			<option value="recheck">COM_CWMCONNECT_MAPLOC_STATUS_RECHECK</option>
+			<option value="rough">COM_CWMCONNECT_MAPLOC_STATUS_ROUGH</option>
+			<option value="street">COM_CWMCONNECT_MAPLOC_STATUS_STREET</option>
+			<option value="manual">COM_CWMCONNECT_MAPLOC_STATUS_MANUAL</option>
+			<option value="household">COM_CWMCONNECT_MAPLOC_STATUS_HOUSEHOLD</option>
+			<option value="noaddress">COM_CWMCONNECT_MAPLOC_STATUS_NOADDRESS</option>
+		</field>
 	</fields>
 
 	<fields name="list">

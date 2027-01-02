@@ -83,7 +83,7 @@
                   alt="Cwmconnect/Reports">COM_CWMCONNECT_REPORTS</menu>
             <menu link="option=com_cwmconnect&amp;view=geostatus"
                   view="geostatus"
-                  alt="Cwmconnect/Geo Status">COM_CWMCONNECT_GEOSTATUS</menu>
+                  alt="Cwmconnect/Map Locations">COM_CWMCONNECT_GEOSTATUS</menu>
         </submenu>
 
         <files folder="admin">

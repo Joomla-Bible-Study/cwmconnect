@@ -133,16 +133,16 @@ $tile(
                 <div class="card h-100" id="directory-tools-card">
                     <div class="card-header"><h3 class="card-title mb-0 h5"><?php echo Text::_('COM_CWMCONNECT_DASHBOARD_ACTIONS'); ?></h3></div>
                     <div class="card-body d-flex flex-wrap gap-2 align-content-start">
-                        <a class="btn btn-outline-primary" href="<?php echo Route::_('index.php?option=com_cwmconnect&view=reports#pdf-copies'); ?>">
+                        <a class="btn btn-outline-secondary" href="<?php echo Route::_('index.php?option=com_cwmconnect&view=reports#pdf-copies'); ?>">
                             <span class="icon-file-pdf" aria-hidden="true"></span> <?php echo Text::_('COM_CWMCONNECT_DASHBOARD_BUILD_PDF'); ?>
                         </a>
-                        <a class="btn btn-outline-primary" href="<?php echo Route::_('index.php?option=com_cwmconnect&view=geostatus'); ?>">
+                        <a class="btn btn-outline-secondary" href="<?php echo Route::_('index.php?option=com_cwmconnect&view=geostatus'); ?>">
                             <span class="icon-location" aria-hidden="true"></span> <?php echo Text::_('COM_CWMCONNECT_CPANEL_BTN_GEOSTATUS'); ?>
                         </a>
-                        <a class="btn btn-outline-primary" href="<?php echo Route::_('index.php?option=com_cwmconnect&view=reports'); ?>">
+                        <a class="btn btn-outline-secondary" href="<?php echo Route::_('index.php?option=com_cwmconnect&view=reports'); ?>">
                             <span class="icon-download" aria-hidden="true"></span> <?php echo Text::_('COM_CWMCONNECT_DASHBOARD_EXPORTS'); ?>
                         </a>
-                        <a class="btn btn-outline-primary" href="<?php echo Route::_('index.php?option=com_cwmconnect&task=member.add'); ?>">
+                        <a class="btn btn-outline-secondary" href="<?php echo Route::_('index.php?option=com_cwmconnect&task=member.add'); ?>">
                             <span class="icon-plus" aria-hidden="true"></span> <?php echo Text::_('COM_CWMCONNECT_DASHBOARD_ADD_MEMBER'); ?>
                         </a>
                     </div>
