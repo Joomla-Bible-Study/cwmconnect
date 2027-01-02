@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # HTTP smoke test of a package install on a cwm-site-create test site. Logs in to
-# the administrator and fetches every submenu view the component manifest lists,
+# the administrator and fetches every submenu view the component manifest lists
+# (and the pages the dashboard's Setup card links to),
 # plus Options and the new-member form; checks that guests meet the members-only
 # wall; then logs in to the site and fetches the member views. A page fails on an
 # HTTP error, a Joomla error page, a PHP warning, a danger alert or an untranslated
@@ -130,6 +131,13 @@ while read -r link; do
 done <<EOF
 $LINKS
 option=com_config&view=component&component=com_cwmconnect
+option=com_categories&extension=com_cwmconnect
+option=com_cwmconnect&view=dirheaders
+option=com_cwmconnect&view=positions
+option=com_cwmconnect&view=kmls
+option=com_cwmconnect&view=feedtokens
+option=com_cwmconnect&view=pcmappings
+option=com_cwmconnect&view=reconcile
 EOF
 
 page "option=com_cwmconnect&task=member.add (the edit form)" "$ADMIN" "$BASE/administrator/index.php?option=com_cwmconnect&task=member.add" -L

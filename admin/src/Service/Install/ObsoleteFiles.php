@@ -46,6 +46,8 @@ final readonly class ObsoleteFiles
         // Layouts no template ever rendered.
         '/components/com_cwmconnect/layouts/cwmconnect/pageheader.php',
         '/components/com_cwmconnect/layouts/cwmconnect/sectioncard.php',
+        // The Info page: what it said is on the dashboard now.
+        '/administrator/components/com_cwmconnect/src/Controller/InfoController.php',
     ];
 
     /**
@@ -54,7 +56,11 @@ final readonly class ObsoleteFiles
      * @var    list<string>
      * @since  2.0.1
      */
-    public const array FOLDERS = [];
+    public const array FOLDERS = [
+        // The Info page's view and template.
+        '/administrator/components/com_cwmconnect/src/View/Info',
+        '/administrator/components/com_cwmconnect/tmpl/info',
+    ];
 
     /**
      * @param   string        $root     The site root.

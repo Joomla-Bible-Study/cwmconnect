@@ -12,6 +12,8 @@ declare(strict_types=1);
 namespace CWM\Component\Cwmconnect\Administrator\View\Cpanel;
 
 use CWM\Component\Cwmconnect\Administrator\Helper\SchemaCheck;
+use CWM\Component\Cwmconnect\Administrator\Service\Dashboard\DashboardStats;
+use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Helper\ContentHelper;
@@ -21,6 +23,7 @@ use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Toolbar\ToolbarHelper;
+use Joomla\Database\DatabaseInterface;
 
 // phpcs:disable PSR1.Files.SideEffects
 \defined('_JEXEC') or die;
@@ -68,6 +71,30 @@ class HtmlView extends BaseHtmlView
     protected bool $pcEnabled = false;
 
     /**
+     * The directory at a glance ({@see DashboardStats::collect()}).
+     *
+     * @var    array<string, mixed>
+     * @since  __DEPLOY_VERSION__
+     */
+    protected array $stats = [];
+
+    /**
+     * What needs attention ({@see DashboardStats::attention()}).
+     *
+     * @var    list<array{key: string, count: int, link: string, level: string}>
+     * @since  __DEPLOY_VERSION__
+     */
+    protected array $attention = [];
+
+    /**
+     * The prepared copies of the printed directory.
+     *
+     * @var    list<object>
+     * @since  __DEPLOY_VERSION__
+     */
+    protected array $pdfCopies = [];
+
+    /**
      * Display the view.
      *
      * @param   string|null  $tpl  The template file to parse.
@@ -95,6 +122,16 @@ class HtmlView extends BaseHtmlView
 
         $params          = ComponentHelper::getParams('com_cwmconnect');
         $this->pcEnabled = (bool) $params->get('pc_enabled', 0);
+
+        $db              = Factory::getContainer()->get(DatabaseInterface::class);
+        $this->stats     = new DashboardStats($db)->collect();
+        $this->attention = DashboardStats::attention($this->stats, $this->pcEnabled, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+
+        try {
+            $this->pdfCopies = new DirectoryPdfCopies($db, (string) Factory::getApplication()->get('tmp_path', sys_get_temp_dir()))->copies();
+        } catch (\Throwable) {
+            // None to show until the update adds their table.
+        }
 
         $this->registerPcAssets();
         $this->addToolbar();
