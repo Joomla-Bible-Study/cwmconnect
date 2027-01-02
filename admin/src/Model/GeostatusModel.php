@@ -92,7 +92,7 @@ class GeostatusModel extends ListModel
         );
         $this->setState(
             'filter.access',
-            $this->getUserStateFromRequest($this->context . '.filter.access', 'filter_access', 0, 'int')
+            $this->getUserStateFromRequest($this->context . '.filter.access', 'filter_access', '', 'cmd')
         );
         $this->setState(
             'filter.published',
