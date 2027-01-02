@@ -78,7 +78,7 @@ plugins = sql(f"SELECT extension_id, enabled FROM {t('extensions')} WHERE {FINDE
 sql(f"DELETE FROM {t('cwmconnect_details')} WHERE alias IN {ALIASES} OR alias LIKE 'ma-new%'")
 # A test site only: back to the schema before this change, so the update runs. The update
 # re-runs every later file too, so the columns those add go first, as on a site that old.
-for column in ('own_hidden_fields', 'hidden_fields'):
+for column in ('geo_source', 'own_hidden_fields', 'hidden_fields'):
     if sql(f"SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
            f"AND TABLE_NAME = '{t('cwmconnect_details')}' AND COLUMN_NAME = '{column}'")[0][0] == '1':
         sql(f"ALTER TABLE {t('cwmconnect_details')} DROP COLUMN `{column}`")

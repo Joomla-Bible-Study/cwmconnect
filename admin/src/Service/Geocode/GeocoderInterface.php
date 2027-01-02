@@ -23,31 +23,35 @@ namespace CWM\Component\Cwmconnect\Administrator\Service\Geocode;
 interface GeocoderInterface
 {
     /**
-     * Resolve an address to coordinates.
+     * Resolve an address to coordinates. A street address gives a STREET pin
+     * or nothing; a PO box, or a row with no street, gives a ROUGH town pin.
+     * An answer in another state or ZIP area than the address is refused.
      *
-     * @param   string  $street   Street address line.
-     * @param   string  $city     City / suburb.
-     * @param   string  $state    State / region.
-     * @param   string  $country  Country.
+     * @param   string  $street    Street address line.
+     * @param   string  $city      City / suburb.
+     * @param   string  $state     State / region.
+     * @param   string  $country   Country.
+     * @param   string  $postcode  ZIP or postal code.
      *
      * @return  GeocodeResult
      *
      * @since   2.0.0
      */
-    public function geocode(string $street, string $city, string $state, string $country): GeocodeResult;
+    public function geocode(string $street, string $city, string $state, string $country, string $postcode = ''): GeocodeResult;
 
     /**
-     * Compose the four address parts into a single query string. Shared by the
+     * Compose the address parts into a single query string. Shared by the
      * providers and exposed so the worker can short-circuit empty addresses.
      *
      * @param   string  $street   Street address line.
      * @param   string  $city     City / suburb.
      * @param   string  $state    State / region.
-     * @param   string  $country  Country.
+     * @param   string  $country   Country.
+     * @param   string  $postcode  ZIP or postal code.
      *
      * @return  string
      *
      * @since   2.0.0
      */
-    public static function composeAddress(string $street, string $city, string $state, string $country): string;
+    public static function composeAddress(string $street, string $city, string $state, string $country, string $postcode = ''): string;
 }

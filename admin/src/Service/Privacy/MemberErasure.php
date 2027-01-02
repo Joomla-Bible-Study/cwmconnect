@@ -72,6 +72,7 @@ final readonly class MemberErasure
         'country'           => null,
         'lat'               => 0,
         'lng'               => 0,
+        'geo_source'        => '',
         'image'             => null,
         'image_filename'    => null,
         'image_hash'        => null,

@@ -17,6 +17,7 @@ namespace CWM\Component\Cwmconnect\Administrator\Model;
 
 use CWM\Component\Cwmconnect\Site\Service\DirectoryPdfCopies;
 use CWM\Component\Cwmconnect\Administrator\Helper\PcLockedFields;
+use CWM\Component\Cwmconnect\Administrator\Service\Geocode\PinChange;
 use CWM\Component\Cwmconnect\Administrator\Service\Pairing\MemberGroupSync;
 use CWM\Component\Cwmconnect\Administrator\Service\Pc\DatabaseFieldMapRepository;
 use CWM\Component\Cwmconnect\Administrator\Service\Privacy\DatabasePrivacySuppressions;
@@ -400,6 +401,11 @@ class MemberModel extends AdminModel
         // household it leaves and the one it joins.
         $previousVisibility = $this->choiceAndHousehold((int) ($data['id'] ?? 0));
 
+        // A changed address drops its old pin, typed coordinates are kept as
+        // set by hand, and the geocoder is asked only when there is no pin.
+        $pin  = PinChange::decide($this->storedPlace((int) ($data['id'] ?? 0)), $data);
+        $data = array_merge($data, $pin['set']);
+
         $rawCatid = trim((string) ($data['catid'] ?? ''));
         $catid    = (int) $rawCatid;
 
@@ -460,7 +466,7 @@ class MemberModel extends AdminModel
         if ($save) {
             $memberId = (int) ($data['id'] ?? $this->getState($this->getName() . '.id'));
 
-            if ($memberId > 0) {
+            if ($memberId > 0 && $pin['geocode']) {
                 try {
                     $factory = Factory::getApplication()
                         ->bootComponent('com_cwmconnect')
@@ -666,6 +672,34 @@ class MemberModel extends AdminModel
         $row = $db->setQuery($query)->loadObject();
 
         return [(string) ($row->hidden_fields ?? ''), (int) ($row->funitid ?? 0)];
+    }
+
+    /**
+     * A member's stored address, coordinates and pin source, or null for a
+     * member not saved yet.
+     *
+     * @param   int  $memberId  Member id.
+     *
+     * @return  array<string, string>|null
+     *
+     * @since   __DEPLOY_VERSION__
+     */
+    private function storedPlace(int $memberId): ?array
+    {
+        if ($memberId <= 0) {
+            return null;
+        }
+
+        $db    = $this->getDatabase();
+        $query = $db->createQuery()
+            ->select($db->quoteName([...PinChange::ADDRESS, 'lat', 'lng', 'geo_source']))
+            ->from($db->quoteName('#__cwmconnect_details'))
+            ->where($db->quoteName('id') . ' = :id')
+            ->bind(':id', $memberId, ParameterType::INTEGER);
+
+        $row = $db->setQuery($query)->loadAssoc();
+
+        return \is_array($row) ? array_map('strval', array_map(static fn($v) => $v ?? '', $row)) : null;
     }
 
     /**
